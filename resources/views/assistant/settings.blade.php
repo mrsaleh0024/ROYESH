@@ -4,7 +4,7 @@
         <header class="grid gap-3 rounded-2xl bg-green-950 p-5 text-white sm:p-8">
             <h1 class="text-2xl font-bold sm:text-3xl">مدیریت دستیار</h1>
             <p class="text-sm text-white/90">مصرف مدل‌ها، اتصال OpenAI و وضعیت بانک دانش</p>
-            <a class="inline-flex min-h-11 w-fit items-center rounded-xl bg-white px-4 text-sm font-bold text-green-950" href="{{ route('assistant.sources') }}">مدیریت منابع</a>
+            <a class="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-green-950" href="{{ route('assistant.sources') }}"><x-line-icon name="database" />مدیریت منابع</a>
         </header>
         @if (session('assistant_status'))<p role="status" class="rounded-xl border border-green-200 bg-green-50 p-3 text-sm">{{ session('assistant_status') }}</p>@endif
 

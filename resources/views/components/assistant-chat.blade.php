@@ -4,7 +4,7 @@
     class="assistant-panel grid min-w-0 overflow-hidden bg-white" aria-labelledby="rooyesh-dialog-title">
     <header class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
         <div class="flex min-w-0 items-center gap-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-900"><x-line-icon name="sprout" /></span>
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-900"><x-line-icon name="bot" /></span>
             <div class="min-w-0">
                 <h2 id="rooyesh-dialog-title" class="font-bold text-slate-900">دستیار رویش</h2>
                 <p x-text="contextName || 'جست‌وجو در پرونده‌های گلخانه‌ها'" class="break-words text-xs leading-6 text-slate-600"></p>
@@ -27,7 +27,7 @@
             <div data-chat-turn tabindex="-1" role="group" aria-label="پرسش و پاسخ" class="grid min-w-0 gap-3 outline-none">
                 <p x-text="turn.question" class="max-w-[90%] justify-self-start whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-teal-900 px-4 py-3 text-sm leading-7 text-white"></p>
                 <div class="grid min-w-0 gap-3 rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4 sm:p-5">
-                    <p class="flex items-center gap-2 text-sm font-bold text-teal-900"><x-line-icon name="sprout" /> دستیار رویش</p>
+                    <p class="flex items-center gap-2 text-sm font-bold text-teal-900"><x-line-icon name="bot" /> دستیار رویش</p>
                     <template x-if="!turn.result.findings?.length">
                         <p x-text="turn.result.text" class="whitespace-pre-wrap break-words text-sm leading-8 text-slate-800"></p>
                     </template>

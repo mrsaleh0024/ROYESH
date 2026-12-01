@@ -39,7 +39,7 @@
                 <button type="button" class="{{ $actionClasses }} border-transparent bg-slate-900 text-white hover:bg-slate-800"
                     aria-haspopup="dialog" aria-controls="assistant-dialog" data-assistant-record
                     @click="$dispatch('assistant-open', { opener: $el, endpoint: @js(route('assistant.chat', $greenhouse, false)), name: @js($greenhouse->name), id: @js($greenhouse->id), history: @js($canSeeVisits) })">
-                    <x-line-icon name="sprout" class="shrink-0" />دستیار پرونده
+                    <x-line-icon name="bot" class="shrink-0" />دستیار پرونده
                 </button>
                 @if ($canRecordVisits)
                     <a class="{{ $actionClasses }} border-transparent bg-green-600 text-white hover:bg-green-700 active:bg-green-700" href="{{ route('visits.create', $greenhouse) }}">
