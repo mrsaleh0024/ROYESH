@@ -13,69 +13,6 @@ import assistantHealth from './assistant-health';
 
 import recordPrompts from './record-prompts';
 
-let activeNavigation = null;
-let queuedNavigation = null;
-let navigationSwapped = false;
-let navigationFallback;
-
-// Livewire applies navigation responses as they arrive. Keep page swaps in
-// order so a slower dashboard request cannot overwrite a later destination.
-document.addEventListener('livewire:navigate', (event) => {
-    if (event.defaultPrevented) return;
-
-    const { url, history } = event.detail;
-    if (!activeNavigation) {
-        if (url.origin === window.location.origin) activeNavigation = url.href;
-        return;
-    }
-
-    event.preventDefault();
-    clearTimeout(navigationFallback);
-
-    if (history) {
-        // The browser has already moved to the requested history entry.
-        window.location.reload();
-        return;
-    }
-
-    queuedNavigation = url.href === activeNavigation ? null : url.href;
-    if (queuedNavigation) {
-        navigationFallback = setTimeout(() => window.location.assign(queuedNavigation), 4000);
-    }
-});
-
-document.addEventListener('livewire:navigating', () => {
-    navigationSwapped = true;
-});
-
-document.addEventListener('livewire:navigated', () => {
-    // Livewire also emits this event on the initial page load.
-    if (!navigationSwapped) return;
-
-    navigationSwapped = false;
-    activeNavigation = null;
-    clearTimeout(navigationFallback);
-
-    const destination = queuedNavigation;
-    queuedNavigation = null;
-    if (destination && destination !== window.location.href) {
-        queueMicrotask(() => window.Livewire.navigate(destination));
-    }
-});
-
-// Keep dashboard searches in the same navigation lifecycle as workspace links.
-document.addEventListener('submit', (event) => {
-    const form = event.target;
-    if (event.defaultPrevented || !form.matches('form[data-navigate-search]') || !window.Livewire?.navigate) {
-        return;
-    }
-
-    const url = new URL(form.action);
-    url.search = new URLSearchParams(new FormData(form)).toString();
-    event.preventDefault();
-    window.Livewire.navigate(url.toString());
-});
-
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('recordPrompts', recordPrompts);
     window.Alpine.data('catalogFilter', catalogFilter);

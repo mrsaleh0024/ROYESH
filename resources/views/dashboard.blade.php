@@ -22,7 +22,7 @@
                     <h2 id="records-heading" class="mt-2 text-xl font-bold text-gray-900">گلخانه‌ها</h2>
                 </div>
                 @can('create', \App\Models\Greenhouse::class)
-                    <a wire:navigate href="{{ route('greenhouses.create') }}" class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-green-700/20 bg-white px-4 py-2.5 text-sm font-semibold text-green-700 hover:border-green-700/40 hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700">
+                    <a href="{{ route('greenhouses.create') }}" class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-green-700/20 bg-white px-4 py-2.5 text-sm font-semibold text-green-700 hover:border-green-700/40 hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700">
                         <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
                         افزودن گلخانه
                     </a>
@@ -31,7 +31,7 @@
 
             <div class="mt-4 flex max-w-3xl flex-wrap items-end gap-2">
                 @if ($showSearch)
-                    <form method="GET" action="{{ route('dashboard') }}" data-navigate-search role="search" class="min-w-0 flex-1 basis-52">
+                    <form method="GET" action="{{ route('dashboard') }}" role="search" class="min-w-0 flex-1 basis-52">
                         @foreach ($filters as $key => $value)
                             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                         @endforeach
@@ -45,7 +45,7 @@
                 @endif
                 <x-greenhouse-filters :filters="$filters" :options="$filterOptions" :search="$search" :can-view-contact="$canViewContact" :can-see-visits="$canSeeVisits" />
                 @if ($search !== '')
-                    <a wire:navigate href="{{ route('dashboard', $filters) }}" class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-green-800 hover:underline">پاک کردن جست‌وجو</a>
+                    <a href="{{ route('dashboard', $filters) }}" class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-green-800 hover:underline">پاک کردن جست‌وجو</a>
                 @endif
             </div>
             @error('visit_from') <p role="alert" class="mt-2 text-sm text-red-800">{{ $message }}</p> @enderror
@@ -61,7 +61,7 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <h3 class="break-words text-base font-bold text-gray-900 md:text-lg">
-                                <a wire:navigate href="{{ route('greenhouses.show', $record) }}" class="inline-flex min-h-11 items-center hover:text-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700 md:min-h-0">{{ $record->name }}</a>
+                                <a href="{{ route('greenhouses.show', $record) }}" class="inline-flex min-h-11 items-center hover:text-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700 md:min-h-0">{{ $record->name }}</a>
                             </h3>
                             <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600 md:mt-2 md:text-sm">
                                 <bdi class="font-semibold text-green-800">{{ $record->greenhouse_code }}</bdi>
@@ -73,10 +73,10 @@
                     </div>
                     <div @class(['mt-2 grid gap-2 border-t border-gray-100 pt-2 md:mt-4 md:flex md:flex-wrap md:border-0 md:pt-0', 'grid-cols-3' => $canSeeVisits, 'grid-cols-2' => ! $canSeeVisits])>
                         @if ($canSeeVisits)
-                            <a wire:navigate href="{{ route($canRecordVisits ? 'visits.create' : 'visits.index', $record) }}" class="{{ $cardAction }} border-transparent bg-green-600 text-white hover:bg-green-700"><x-line-icon name="calendar-days" /><span>{{ $canRecordVisits ? 'ثبت بازدید' : 'بازدیدها' }}</span></a>
+                            <a href="{{ route($canRecordVisits ? 'visits.create' : 'visits.index', $record) }}" class="{{ $cardAction }} border-transparent bg-green-600 text-white hover:bg-green-700"><x-line-icon name="calendar-days" /><span>{{ $canRecordVisits ? 'ثبت بازدید' : 'بازدیدها' }}</span></a>
                         @endif
-                        <a wire:navigate href="{{ route('greenhouses.zones', $record) }}" class="{{ $cardSecondary }}"><x-line-icon name="layers" /><span>{{ $record->zones_count }} بخش</span></a>
-                        <a wire:navigate href="{{ route('greenhouses.cultivation', $record) }}" class="{{ $cardSecondary }}"><x-line-icon name="sprout" /><span>کشت‌ها و سوابق</span></a>
+                        <a href="{{ route('greenhouses.zones', $record) }}" class="{{ $cardSecondary }}"><x-line-icon name="layers" /><span>{{ $record->zones_count }} بخش</span></a>
+                        <a href="{{ route('greenhouses.cultivation', $record) }}" class="{{ $cardSecondary }}"><x-line-icon name="sprout" /><span>کشت‌ها و سوابق</span></a>
                     </div>
                     <div class="hidden md:block">
                     @if ($canEdit)

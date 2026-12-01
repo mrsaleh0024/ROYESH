@@ -8,7 +8,7 @@
         </a>
 
         @if ($result || $history)
-            <a wire:navigate href="{{ route('greenhouses.show', [$greenhouse, 'assistant' => 'file']) }}" class="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-green-900 px-3 text-sm font-bold text-white">
+            <a href="{{ route('greenhouses.show', [$greenhouse, 'assistant' => 'file']) }}" class="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-green-900 px-3 text-sm font-bold text-white">
                 <x-line-icon name="sprout" /> بازگشت به گفت‌وگو
             </a>
         @endif
@@ -27,7 +27,7 @@
                                 <h3 class="font-bold">شاهد {{ $card['number'] }}</h3>
                                 @if ($card['facts']['confirmed_experience'])<p class="text-xs font-semibold text-green-900">تجربه تأییدشده</p>@endif
                                 @if ($card['reference'])
-                                    <a wire:navigate href="{{ $card['reference']['url'] }}" class="min-h-11 w-fit py-2 text-sm font-semibold text-green-900 underline underline-offset-4"><bdi>{{ $card['reference']['code'] }}</bdi> {{ $card['reference']['date'] }}</a>
+                                    <a href="{{ $card['reference']['url'] }}" class="min-h-11 w-fit py-2 text-sm font-semibold text-green-900 underline underline-offset-4"><bdi>{{ $card['reference']['code'] }}</bdi> {{ $card['reference']['date'] }}</a>
                                 @else
                                     <p class="text-sm text-gray-600">مورد بی‌نام از بانک دانش</p>
                                 @endif
@@ -69,7 +69,7 @@
                                 @endforeach
                             </ul>
                         @endif
-                        <a wire:navigate class="inline-flex min-h-11 items-center text-sm font-semibold text-green-900 underline" href="{{ route('visits.show', [$greenhouse, $issue->visit_id]) }}">بازدید منبع</a>
+                        <a class="inline-flex min-h-11 items-center text-sm font-semibold text-green-900 underline" href="{{ route('visits.show', [$greenhouse, $issue->visit_id]) }}">بازدید منبع</a>
                     </details>
                 @empty
                     <p class="text-sm text-gray-600">مشکل بازی در بازدیدهای نهایی این پرونده پیدا نشد.</p>
@@ -80,7 +80,7 @@
                 <h2 class="text-lg font-bold">خط زمانی بازدیدها</h2>
                 @forelse ($history['visits'] as $visit)
                     <article class="grid gap-1 border-b border-gray-100 pb-3">
-                        <a wire:navigate class="w-fit py-2 text-sm font-semibold text-green-900 underline" href="{{ route('visits.show', [$greenhouse, $visit]) }}">{{ $greenhouse->greenhouse_code }} · {{ $visit->visited_at ? \App\Support\JalaliDate::fromGregorian($visit->visited_at) : 'بازدید نهایی' }}</a>
+                        <a class="w-fit py-2 text-sm font-semibold text-green-900 underline" href="{{ route('visits.show', [$greenhouse, $visit]) }}">{{ $greenhouse->greenhouse_code }} · {{ $visit->visited_at ? \App\Support\JalaliDate::fromGregorian($visit->visited_at) : 'بازدید نهایی' }}</a>
                         <p class="whitespace-pre-line break-words text-sm leading-7">{{ $visit->summary }}</p>
                     </article>
                 @empty
@@ -92,7 +92,7 @@
                 <section class="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4">
                     <h2 class="text-lg font-bold">گزارش‌های نهایی</h2>
                     @forelse ($history['reports'] as $version)
-                        <a wire:navigate class="w-fit py-2 text-sm font-semibold text-green-900 underline" href="{{ route('reports.show', [$greenhouse, $version->report, 'version' => $version->number]) }}"><bdi>{{ $version->report->number }}</bdi> · نسخه {{ $version->number }} · {{ \App\Support\JalaliDate::fromGregorian($version->report_date) }}</a>
+                        <a class="w-fit py-2 text-sm font-semibold text-green-900 underline" href="{{ route('reports.show', [$greenhouse, $version->report, 'version' => $version->number]) }}"><bdi>{{ $version->report->number }}</bdi> · نسخه {{ $version->number }} · {{ \App\Support\JalaliDate::fromGregorian($version->report_date) }}</a>
                     @empty
                         <p class="text-sm text-gray-600">گزارش نهایی در این پرونده پیدا نشد.</p>
                     @endforelse

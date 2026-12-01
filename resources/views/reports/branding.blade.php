@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:px-6">
-        <a wire:navigate href="{{ route('dashboard') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">داشبورد</a>
+        <a href="{{ route('dashboard') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">داشبورد</a>
         <h1 class="text-2xl font-bold">سربرگ گزارش</h1>
         @include('reports.feedback')
         <form method="POST" enctype="multipart/form-data" action="{{ route('admin.report-branding.update') }}" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">

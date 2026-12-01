@@ -17,7 +17,7 @@
                 <button type="button" autofocus x-on:click="$refs.dialog.close()" class="min-h-11 rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100">بستن</button>
             </div>
 
-            <form method="GET" action="{{ route('dashboard') }}" data-navigate-search class="space-y-4">
+            <form method="GET" action="{{ route('dashboard') }}" class="space-y-4">
                 @if ($search !== '')
                     <input type="hidden" name="q" value="{{ $search }}">
                 @endif
@@ -82,7 +82,7 @@
                 @endif
 
                 <div class="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-white py-2">
-                    <a wire:navigate href="{{ route('dashboard', $search === '' ? [] : ['q' => $search]) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 hover:underline">پاک کردن فیلترها</a>
+                    <a href="{{ route('dashboard', $search === '' ? [] : ['q' => $search]) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 hover:underline">پاک کردن فیلترها</a>
                     <button type="submit" class="min-h-11 rounded-xl bg-green-700 px-4 text-sm font-semibold text-white">اعمال فیلترها</button>
                 </div>
             </form>

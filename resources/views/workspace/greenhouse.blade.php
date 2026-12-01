@@ -5,7 +5,7 @@
         $canRecordVisits = $canSeeVisits && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::RecordVisits);
     @endphp
     <div class="mx-auto max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
-        <a href="{{ route('dashboard') }}" wire:navigate class="{{ $secondaryActionClasses }}">
+        <a href="{{ route('dashboard') }}" class="{{ $secondaryActionClasses }}">
             <x-line-icon name="chevron-left" class="shrink-0 rotate-180" />
             بازگشت به گلخانه‌ها
         </a>
@@ -15,7 +15,7 @@
                 <bdi class="inline-block max-w-full break-words rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-green-800">{{ $greenhouse->greenhouse_code }}</bdi>
                 <h1 id="greenhouse-title" class="mt-2 break-words text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{{ $greenhouse->name }}</h1>
                 @can('update', $greenhouse)
-                    <a class="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-green-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700" wire:navigate href="{{ route('greenhouses.complete', $greenhouse) }}">
+                    <a class="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-green-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700" href="{{ route('greenhouses.complete', $greenhouse) }}">
                         <x-line-icon name="clipboard" />ویرایش پرونده
                     </a>
                 @endcan
@@ -42,25 +42,25 @@
                     <x-line-icon name="sprout" class="shrink-0" />دستیار پرونده
                 </button>
                 @if ($canRecordVisits)
-                    <a class="{{ $actionClasses }} border-transparent bg-green-600 text-white hover:bg-green-700 active:bg-green-700" wire:navigate href="{{ route('visits.create', $greenhouse) }}">
+                    <a class="{{ $actionClasses }} border-transparent bg-green-600 text-white hover:bg-green-700 active:bg-green-700" href="{{ route('visits.create', $greenhouse) }}">
                         <x-line-icon name="calendar-days" class="shrink-0" />
                         ثبت بازدید
                     </a>
                 @endif
                 @if (app(\App\Services\ReportWorkspace::class)->canView(auth()->user(), $greenhouse))
-                    <a class="{{ $secondaryActionClasses }}" wire:navigate href="{{ route('reports.index', $greenhouse) }}"><x-line-icon name="clipboard-check" />گزارش‌ها</a>
+                    <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.index', $greenhouse) }}"><x-line-icon name="clipboard-check" />گزارش‌ها</a>
                 @endif
                 @if ($canSeeVisits)
-                    <a class="{{ $secondaryActionClasses }}" wire:navigate href="{{ route('visits.index', $greenhouse) }}">
+                    <a class="{{ $secondaryActionClasses }}" href="{{ route('visits.index', $greenhouse) }}">
                         <x-line-icon name="clipboard" class="shrink-0" />
                         سوابق بازدید
                     </a>
                 @endif
-                <a class="{{ $secondaryActionClasses }}" wire:navigate href="{{ route('greenhouses.zones', $greenhouse) }}">
+                <a class="{{ $secondaryActionClasses }}" href="{{ route('greenhouses.zones', $greenhouse) }}">
                     <x-line-icon name="layers" class="shrink-0" />
                     بخش‌ها و تجهیزات
                 </a>
-                <a class="{{ $secondaryActionClasses }}" wire:navigate href="{{ route('greenhouses.cultivation', $greenhouse) }}">
+                <a class="{{ $secondaryActionClasses }}" href="{{ route('greenhouses.cultivation', $greenhouse) }}">
                     <x-line-icon name="sprout" class="shrink-0" />
                     کشت‌ها و سوابق
                 </a>

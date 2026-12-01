@@ -8,7 +8,7 @@
     <div class="carousel-track" :style="'transform: translate3d(' + (index * 100) + '%,0,0)'">
         @foreach ($slides as $slide)
             <div role="group" aria-roledescription="اسلاید" aria-label="{{ $loop->iteration }} از ۳" :aria-hidden="index !== {{ $loop->index }}" :inert="index !== {{ $loop->index }}" class="editorial-slide">
-                <div class="slide-copy"><div class="slide-eyebrow"><span></span>{{ $slide['eyebrow'] }}</div><h2>{{ $slide['title'] }}</h2><p>{{ $slide['description'] }}</p><a wire:navigate href="{{ route($slide['route'], $greenhouse) }}" class="slide-action">{{ $slide['label'] }}<x-line-icon name="arrow-left" /></a><div class="slide-record"><x-line-icon name="warehouse" /><span>{{ $greenhouse->name }}</span></div></div>
+                <div class="slide-copy"><div class="slide-eyebrow"><span></span>{{ $slide['eyebrow'] }}</div><h2>{{ $slide['title'] }}</h2><p>{{ $slide['description'] }}</p><a href="{{ route($slide['route'], $greenhouse) }}" class="slide-action">{{ $slide['label'] }}<x-line-icon name="arrow-left" /></a><div class="slide-record"><x-line-icon name="warehouse" /><span>{{ $greenhouse->name }}</span></div></div>
                 <div class="slide-art"><img src="{{ asset('images/'.$slide['image']) }}" alt="" width="1200" height="800" draggable="false" class="slide-photo"><div class="photo-caption"><span>رویش</span><span>پرونده زنده گلخانه شما</span></div><span class="photo-outline" aria-hidden="true"></span></div>
             </div>
         @endforeach

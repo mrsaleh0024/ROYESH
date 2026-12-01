@@ -4,7 +4,7 @@
      x-on:invitation-ready.window="$nextTick(() => $refs.invitation?.focus())">
     <header class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-bold text-gray-900">مدیریت کارشناسان</h1>
-        <a href="{{ route('dashboard') }}" wire:navigate class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700">
+        <a href="{{ route('dashboard') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700">
             <x-line-icon name="arrow-left" /> داشبورد
         </a>
     </header>

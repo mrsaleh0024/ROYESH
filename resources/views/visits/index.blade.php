@@ -2,19 +2,19 @@
     <div class="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
             <div>
-                <a wire:navigate href="{{ route('greenhouses.show', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">{{ $greenhouse->name }}</a>
+                <a href="{{ route('greenhouses.show', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">{{ $greenhouse->name }}</a>
                 <h1 class="text-2xl font-bold text-gray-900">بازدیدهای گلخانه</h1>
             </div>
             @if (auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::RecordVisits))
                 <div class="flex flex-wrap items-center gap-2">
-                    <a wire:navigate href="{{ route('visits.create', $greenhouse) }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"><x-line-icon name="clipboard" />ثبت بازدید</a>
-                    <a wire:navigate href="{{ route('visits.create', ['greenhouse' => $greenhouse, 'mode' => 'scheduled']) }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 text-sm font-semibold text-green-800 hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700"><x-line-icon name="calendar-days" />برنامه‌ریزی</a>
+                    <a href="{{ route('visits.create', $greenhouse) }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"><x-line-icon name="clipboard" />ثبت بازدید</a>
+                    <a href="{{ route('visits.create', ['greenhouse' => $greenhouse, 'mode' => 'scheduled']) }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 text-sm font-semibold text-green-800 hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700"><x-line-icon name="calendar-days" />برنامه‌ریزی</a>
                 </div>
             @endif
         </header>
 
         @forelse ($visits as $visit)
-            <a wire:navigate href="{{ route('visits.show', [$greenhouse, $visit]) }}" class="flex min-h-20 items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 hover:border-green-700">
+            <a href="{{ route('visits.show', [$greenhouse, $visit]) }}" class="flex min-h-20 items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 hover:border-green-700">
                 <div class="min-w-0">
                     <h2 class="font-semibold">{{ $visit->status === 'scheduled' ? 'برنامه بازدید' : \App\Models\Visit::TYPES[$visit->type] }}</h2>
                     <p class="mt-1 text-sm text-gray-600">{{ $visit->expert?->name }}

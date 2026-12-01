@@ -9,7 +9,7 @@
         $assetUrl = fn ($key) => route('reports.asset', [$greenhouse, $report, $version->number, $key]);
     @endphp
     <div class="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6">
-        <a wire:navigate href="{{ route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">گزارش‌های {{ $greenhouse->name }}</a>
+        <a href="{{ route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">گزارش‌های {{ $greenhouse->name }}</a>
         @include('reports.feedback')
         <section class="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -19,14 +19,14 @@
             @if ($versions->count() > 1)
                 <nav class="flex flex-wrap gap-2" aria-label="نسخه‌های گزارش">
                     @foreach ($versions as $item)
-                        <a wire:navigate href="{{ route('reports.show', ['greenhouse' => $greenhouse, 'report' => $report, 'version' => $item->number]) }}" @if ($item->id === $version->id) aria-current="page" @endif class="{{ $button }} aria-[current=page]:border-green-700 aria-[current=page]:bg-green-50">نسخه {{ $item->number }}{{ $item->finalized_at ? '' : ' · پیش‌نویس' }}</a>
+                        <a href="{{ route('reports.show', ['greenhouse' => $greenhouse, 'report' => $report, 'version' => $item->number]) }}" @if ($item->id === $version->id) aria-current="page" @endif class="{{ $button }} aria-[current=page]:border-green-700 aria-[current=page]:bg-green-50">نسخه {{ $item->number }}{{ $item->finalized_at ? '' : ' · پیش‌نویس' }}</a>
                     @endforeach
                 </nav>
             @endif
             <div class="flex flex-wrap gap-2">
                 @if (!$version->finalized_at && !$greenhouse->trashed())
                     @if ($actor->hasWorkspacePermission($permissions::WriteReports))
-                        <a wire:navigate href="{{ route('reports.edit', $arguments) }}" class="{{ $button }}">ویرایش پیش‌نویس</a>
+                        <a href="{{ route('reports.edit', $arguments) }}" class="{{ $button }}">ویرایش پیش‌نویس</a>
                     @endif
                     @if ($actor->hasWorkspacePermission($permissions::FinalizeReports))
                         <form method="POST" action="{{ route('reports.finalize', $arguments) }}">

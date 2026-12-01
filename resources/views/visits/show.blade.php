@@ -5,7 +5,7 @@
     @endphp
     <div class="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6">
         @include('visits.feedback')
-        <a wire:navigate href="{{ route('visits.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">همه بازدیدهای {{ $greenhouse->name }}</a>
+        <a href="{{ route('visits.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">همه بازدیدهای {{ $greenhouse->name }}</a>
         <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h1 class="text-2xl font-bold">{{ $visit->status === 'scheduled' ? 'برنامه بازدید' : 'بازدید '.\App\Models\Visit::TYPES[$visit->type] }}</h1>
@@ -25,17 +25,17 @@
             @endif
             <div class="mt-4 flex flex-wrap gap-2">
                 @if ($visit->status === 'completed' && auth()->user()->hasWorkspacePermission($permissions::WriteReports))
-                    <a wire:navigate href="{{ route('reports.create', ['greenhouse' => $greenhouse, 'visit' => $visit->id]) }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 px-4 text-sm font-semibold text-green-800 hover:bg-green-50"><x-line-icon name="clipboard-check" />ساخت گزارش</a>
+                    <a href="{{ route('reports.create', ['greenhouse' => $greenhouse, 'visit' => $visit->id]) }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 px-4 text-sm font-semibold text-green-800 hover:bg-green-50"><x-line-icon name="clipboard-check" />ساخت گزارش</a>
                 @endif
                 @if ($canEdit)
-                    <a wire:navigate href="{{ route('visits.edit', [$greenhouse, $visit]) }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 px-4 text-sm font-semibold text-green-800 hover:bg-green-50"><x-line-icon name="clipboard" />{{ $visit->status === 'scheduled' ? 'ویرایش برنامه' : ($visit->status === 'draft' ? 'تکمیل ثبت بازدید' : 'ویرایش بازدید') }}</a>
+                    <a href="{{ route('visits.edit', [$greenhouse, $visit]) }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 px-4 text-sm font-semibold text-green-800 hover:bg-green-50"><x-line-icon name="clipboard" />{{ $visit->status === 'scheduled' ? 'ویرایش برنامه' : ($visit->status === 'draft' ? 'تکمیل ثبت بازدید' : 'ویرایش بازدید') }}</a>
                 @endif
                 @if ($visit->status === 'draft' && auth()->user()->hasWorkspacePermission($permissions::FinalizeVisits))
                     <form method="POST" action="{{ route('visits.status', [$greenhouse, $visit]) }}">@csrf
                         <button name="status" value="completed" class="min-h-11 rounded-lg bg-green-700 px-4 text-sm font-semibold text-white">نهایی‌سازی بازدید</button>
                     </form>
                 @elseif ($visit->status === 'scheduled' && $canEdit)
-                    <a wire:navigate href="{{ route('visits.edit', [$greenhouse, $visit, 'mode' => 'completed']) }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-700"><x-line-icon name="calendar-days" />ثبت انجام بازدید</a>
+                    <a href="{{ route('visits.edit', [$greenhouse, $visit, 'mode' => 'completed']) }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-700"><x-line-icon name="calendar-days" />ثبت انجام بازدید</a>
                     <form method="POST" action="{{ route('visits.status', [$greenhouse, $visit]) }}" class="flex flex-wrap gap-2">@csrf
                         <button name="status" value="cancelled" class="min-h-11 rounded-lg px-4 text-sm font-semibold text-red-700">لغو برنامه</button>
                     </form>

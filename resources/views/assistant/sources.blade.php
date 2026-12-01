@@ -2,7 +2,7 @@
     <x-slot:title>منابع بانک دانش</x-slot:title>
     <div class="mx-auto grid max-w-4xl gap-4 px-4 py-6 sm:px-6">
         <h1 class="text-2xl font-bold">منابع بانک دانش</h1>
-        <form method="GET" action="{{ route('assistant.sources') }}" data-navigate-search class="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+        <form method="GET" action="{{ route('assistant.sources') }}" class="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4">
             <label class="grid gap-1 text-sm font-bold" for="source-search">جست‌وجوی منابع
                 <input id="source-search" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100"
                     placeholder="نام یا کد گلخانه، شماره منبع یا علامت" class="min-h-11 min-w-0 rounded-xl border-gray-300 text-base font-normal">
@@ -33,7 +33,7 @@
             <div class="flex flex-wrap gap-2">
                 <button class="min-h-11 rounded-xl bg-green-900 px-4 text-sm font-bold text-white hover:bg-green-800">اعمال فیلتر</button>
                 @if (array_filter($filters))
-                    <a wire:navigate href="{{ route('assistant.sources') }}" class="inline-flex min-h-11 items-center rounded-xl border border-gray-300 px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50">پاک کردن فیلترها</a>
+                    <a href="{{ route('assistant.sources') }}" class="inline-flex min-h-11 items-center rounded-xl border border-gray-300 px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50">پاک کردن فیلترها</a>
                 @endif
             </div>
         </form>

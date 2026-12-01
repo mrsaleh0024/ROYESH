@@ -6,7 +6,7 @@
         $defaultDate = \App\Support\JalaliDate::fromGregorian($draft?->report_date ?? now('Asia/Tehran'));
     @endphp
     <div class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-        <a wire:navigate href="{{ $report ? route('reports.show', [$greenhouse, $report]) : route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">بازگشت به گزارش‌ها</a>
+        <a href="{{ $report ? route('reports.show', [$greenhouse, $report]) : route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">بازگشت به گزارش‌ها</a>
         <header>
             <h1 class="text-2xl font-bold">{{ $draft ? 'ویرایش پیش‌نویس' : 'گزارش جدید' }}</h1>
             <p class="mt-1 text-sm text-gray-600">{{ $greenhouse->name }} · {{ $content['customer_name'] ?? $greenhouse->customer?->full_name ?? 'مشتری جدید' }} · {{ $content['expert_name'] ?? auth()->user()->name }}</p>

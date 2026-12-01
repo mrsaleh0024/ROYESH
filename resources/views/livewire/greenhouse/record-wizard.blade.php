@@ -1,5 +1,5 @@
 <div x-data="formAccordion" x-on:click="toggle($event)" x-on:catalog-reveal="reveal($event.detail)" class="record-workspace mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-    <a wire:navigate href="{{ route('dashboard') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-green-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700">
+    <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-green-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700">
         <x-line-icon name="arrow-left" class="action-arrow action-arrow-back" /> بازگشت به داشبورد
     </a>
 
@@ -69,7 +69,7 @@
                 @endforeach
                 @error('options') <p class="mt-4 text-sm text-red-700">{{ $message }}</p> @enderror
             @else
-                <div class="py-4"><span aria-hidden="true" class="grid h-12 w-12 place-items-center rounded-full bg-green-50 text-xl font-bold text-green-700">✓</span><h2 id="step-heading" class="mt-5 text-2xl font-bold text-gray-900">این بخش‌ها ذخیره شدند</h2><p class="mt-3 max-w-lg text-sm leading-7 text-gray-600">هر زمان بخواهید می‌توانید برای تکمیل یا اصلاح اطلاعات غیرکلیدی برگردید. بخش‌های دیگر پرونده را از داشبورد دنبال کنید.</p><a wire:navigate href="{{ route('dashboard') }}" class="mt-7 inline-flex rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white hover:bg-green-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700">بازگشت به داشبورد</a></div>
+                <div class="py-4"><span aria-hidden="true" class="grid h-12 w-12 place-items-center rounded-full bg-green-50 text-xl font-bold text-green-700">✓</span><h2 id="step-heading" class="mt-5 text-2xl font-bold text-gray-900">این بخش‌ها ذخیره شدند</h2><p class="mt-3 max-w-lg text-sm leading-7 text-gray-600">هر زمان بخواهید می‌توانید برای تکمیل یا اصلاح اطلاعات غیرکلیدی برگردید. بخش‌های دیگر پرونده را از داشبورد دنبال کنید.</p><a href="{{ route('dashboard') }}" class="mt-7 inline-flex rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white hover:bg-green-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700">بازگشت به داشبورد</a></div>
             @endif
 
             @if ($step < 4)
