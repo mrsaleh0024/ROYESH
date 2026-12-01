@@ -361,14 +361,7 @@
     font-weight:550
 }
 .account-avatar{
-    display:grid;
-    place-items:center;
-    width:34px;
-    height:34px;
-    border-radius:12px;
-    background:rgb(var(--theme-primary)/.09);
-    color:var(--brand);
-    font-weight:700
+    color:var(--brand)
 }
 .icon-button{
     display:inline-grid;

@@ -32,7 +32,7 @@ new class extends Component
 <div class="navigation-frame">
     <header class="workspace-topbar">
         <div class="topbar-leading"><button type="button" class="icon-button mobile-menu-trigger" @click="menuOpen = true" aria-label="باز کردن منو" :aria-expanded="menuOpen" aria-controls="workspace-sidebar"><x-line-icon name="menu" /></button><span class="topbar-context">فضای کار / <strong>{{ $roleLabel }}</strong></span></div>
-        <div class="topbar-account"><span class="account-avatar">{{ mb_substr($userName, 0, 1) }}</span><span>{{ $userName }}</span></div>
+        <div class="topbar-account"><x-line-icon name="user" class="account-avatar" /><span>{{ $userName }}</span></div>
     </header>
     <div x-show="menuOpen" x-cloak x-transition:enter="overlay-enter" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="overlay-leave" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="mobile-menu-backdrop" @click="menuOpen = false" aria-hidden="true"></div>
     <aside id="workspace-sidebar" class="workspace-sidebar" :class="{ 'is-open': menuOpen }" :inert="!desktop && !menuOpen" x-trap.inert.noscroll="menuOpen" @keydown.escape.window="menuOpen = false" aria-label="منوی اصلی">
