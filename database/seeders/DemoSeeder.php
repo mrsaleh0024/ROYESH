@@ -152,12 +152,16 @@ class DemoSeeder extends Seeder
 
     private function seedAssistantUsage(User $senior): void
     {
-        foreach ([0, 1, 3, 6, 14, 32] as $daysAgo) {
-            foreach (['answer', 'embedding'] as $operation) {
+        foreach ([0 => 5, 1 => 3, 3 => 7, 6 => 2, 14 => 4, 32 => 6] as $daysAgo => $requests) {
+            for ($i = 0; $i < $requests; $i++) {
+                $operation = $i % 3 === 0 ? 'embedding' : 'answer';
+                $successful = $i !== 4;
                 DB::table('assistant_usage')->insert([
                     'user_id' => $senior->id, 'operation' => $operation, 'model' => 'demo-'.$operation,
-                    'input_tokens' => 280 + $daysAgo * 24, 'output_tokens' => $operation === 'answer' ? 130 + $daysAgo * 4 : 0,
-                    'successful' => true, 'duration_ms' => 300 + $daysAgo * 8, 'created_at' => now()->subDays($daysAgo),
+                    'input_tokens' => $successful ? 280 + $daysAgo * 24 : 0,
+                    'output_tokens' => $successful && $operation === 'answer' ? 130 + $daysAgo * 4 : 0,
+                    'successful' => $successful, 'error_code' => $successful ? null : 'rate_limit_exceeded',
+                    'duration_ms' => 300 + $daysAgo * 8, 'created_at' => now()->subDays($daysAgo),
                 ]);
             }
         }
