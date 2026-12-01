@@ -9,9 +9,9 @@ Set-Location -LiteralPath $PSScriptRoot
 if ($Mode -ne 'db') {
     # Keep the lock for the lifetime of this PowerShell process, including startup.
     $newDevInstance = $false
-    $devInstance = [Threading.Mutex]::new($true, 'Local\GreenhouseHub.Dev.8000', [ref]$newDevInstance)
+    $devInstance = [Threading.Mutex]::new($true, 'Local\ROYESH.Dev.8000', [ref]$newDevInstance)
     if (-not $newDevInstance) {
-        Write-Error 'GreenhouseHub is already starting or running. Use the existing dev window.'
+        Write-Error 'ROYESH is already starting or running. Use the existing dev window.'
     }
 
     $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
@@ -50,10 +50,17 @@ if (-not (Test-Path -LiteralPath '.env')) {
 }
 
 $settings = Get-Content -LiteralPath '.env' -Raw -Encoding UTF8
-foreach ($setting in @('APP_ENV=local', 'DB_CONNECTION=pgsql', 'DB_HOST=127.0.0.1', 'DB_PORT=5432', 'DB_DATABASE=greenhousehub', 'DB_USERNAME=greenhousehub')) {
+foreach ($setting in @('APP_ENV=local', 'DB_CONNECTION=pgsql', 'DB_HOST=127.0.0.1', 'DB_PORT=5432')) {
     if ($settings -notmatch ('(?m)^' + [regex]::Escape($setting) + '\r?$')) {
         throw "The local launcher requires $setting in .env."
     }
+}
+if ($settings -notmatch '(?m)^DB_USERNAME=([a-z][a-z0-9_]{0,62})\r?$') {
+    throw 'DB_USERNAME must be a lowercase PostgreSQL identifier.'
+}
+$databaseUser = $Matches[1]
+if ($settings -notmatch '(?m)^DB_DATABASE=(?!postgres\r?$|template[01]\r?$)[a-z][a-z0-9_]{0,62}\r?$') {
+    throw 'DB_DATABASE must identify a separate local PostgreSQL database.'
 }
 if ($settings -match '(?m)^DB_URL=\S') {
     throw 'Remove DB_URL from .env to use the project PostgreSQL cluster.'
@@ -114,7 +121,7 @@ if (-not $initialized) {
     $passwordFile = Join-Path $runtime 'init-password.txt'
     Set-Content -LiteralPath $passwordFile -Encoding ASCII -Value $password
     try {
-        Invoke-Checked (Join-Path $pgBin 'initdb.exe') '-D' $pgData '-U' 'greenhousehub' '--encoding=UTF8' '--locale=C' '--auth-host=scram-sha-256' '--auth-local=scram-sha-256' "--pwfile=$passwordFile"
+        Invoke-Checked (Join-Path $pgBin 'initdb.exe') '-D' $pgData '-U' $databaseUser '--encoding=UTF8' '--locale=C' '--auth-host=scram-sha-256' '--auth-local=scram-sha-256' "--pwfile=$passwordFile"
     } finally {
         Remove-Item -LiteralPath $passwordFile -ErrorAction SilentlyContinue
     }
@@ -131,11 +138,17 @@ require 'vendor/autoload.php';
 $settings = Dotenv\Dotenv::createArrayBacked(getcwd())->load();
 $server = new PDO(
     'pgsql:host=127.0.0.1;port=5432;dbname=postgres',
-    'greenhousehub',
+    $settings['DB_USERNAME'],
     $settings['DB_PASSWORD'],
 );
-if (! $server->query("SELECT 1 FROM pg_database WHERE datname = 'greenhousehub'")->fetchColumn()) {
-    $server->exec('CREATE DATABASE greenhousehub');
+$database = $settings['DB_DATABASE'];
+if (! preg_match('/\A[a-z][a-z0-9_]{0,62}\z/', $database) || in_array($database, ['postgres', 'template0', 'template1'], true)) {
+    throw new RuntimeException('Invalid local PostgreSQL database name.');
+}
+$lookup = $server->prepare('SELECT 1 FROM pg_database WHERE datname = ?');
+$lookup->execute([$database]);
+if (! $lookup->fetchColumn()) {
+    $server->exec('CREATE DATABASE "'.$database.'"');
 }
 '@ | php.exe
 if ($LASTEXITCODE -ne 0) {
