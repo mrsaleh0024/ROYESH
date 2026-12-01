@@ -94,6 +94,8 @@ class AssistantController extends Controller
             return [
                 'label' => JalaliDate::fromGregorian($date), 'requests' => (int) $rows->sum('requests'),
                 'errors' => (int) $rows->where('successful', false)->sum('requests'),
+                'answers' => (int) $rows->where('operation', 'answer')->where('successful', true)->sum('requests'),
+                'embeddings' => (int) $rows->where('operation', 'embedding')->where('successful', true)->sum('requests'),
                 'embedding' => (int) $rows->where('operation', 'embedding')->sum('input'),
                 'input' => (int) $rows->where('operation', 'answer')->sum('input'),
                 'output' => (int) $rows->where('operation', 'answer')->sum('output'),
@@ -113,7 +115,7 @@ class AssistantController extends Controller
             $first = $bucket->first()['label'];
             $last = $bucket->last()['label'];
             $point = ['label' => $first === $last ? $first : $first.' تا '.$last];
-            foreach (['requests', 'embedding', 'input', 'output'] as $field) {
+            foreach (['requests', 'errors', 'answers', 'embeddings', 'embedding', 'input', 'output'] as $field) {
                 $point[$field] = $bucket->sum($field);
             }
 

@@ -32,30 +32,10 @@
                 @if ($series->count() > $chartSeries->count())
                     <p class="text-xs leading-6 text-gray-600">در نمودار، چند روز در هر ستون تجمیع شده‌اند.</p>
                 @endif
-                @foreach (['requests' => 'درخواست‌ها', 'tokens' => 'مصرف توکن'] as $chart => $title)
-                    @php($peak = max(1, $chartSeries->max(fn ($day) => $chart === 'requests' ? $day['requests'] : $day['embedding'] + $day['input'] + $day['output'])))
-                    <figure class="grid gap-2 rounded-xl border border-gray-100 p-3" aria-hidden="true">
-                        <figcaption class="text-sm font-bold">{{ $title }}</figcaption>
-                        <div class="flex h-24 items-end gap-[2px] border-b border-gray-200 sm:gap-1">
-                            @foreach ($chartSeries as $day)
-                                @php($parts = $chart === 'requests' ? ['requests' => 'bg-green-800'] : ['embedding' => 'bg-green-600/65', 'input' => 'bg-green-800', 'output' => 'bg-stone-400'])
-                                <div class="flex h-full min-w-0 flex-1 flex-col items-center justify-end" title="{{ $day['label'] }} · {{ implode(' / ', array_map(fn ($field) => number_format($day[$field]), array_keys($parts))) }}">
-                                    @foreach ($parts as $field => $color)
-                                        <div class="w-full max-w-9 {{ $color }}" style="height: {{ 100 * $day[$field] / $peak }}%"></div>
-                                    @endforeach
-                                </div>
-                            @endforeach
-                        </div>
-                        <div class="flex justify-between text-xs text-gray-600"><span>{{ $series->first()['label'] }}</span><span>{{ $series->last()['label'] }}</span></div>
-                        @if ($chart === 'tokens')
-                            <div class="flex flex-wrap gap-3 text-xs text-gray-700">
-                                @foreach (['bg-green-600/65' => 'امبدینگ', 'bg-green-800' => 'ورودی پاسخ', 'bg-stone-400' => 'خروجی پاسخ'] as $color => $label)
-                                    <span class="inline-flex items-center gap-1"><span class="size-2 rounded-full {{ $color }}"></span>{{ $label }}</span>
-                                @endforeach
-                            </div>
-                        @endif
-                    </figure>
-                @endforeach
+                <x-assistant-usage-chart :points="$chartSeries" title="درخواست‌ها" total="requests"
+                    :fields="['answers' => ['پاسخ موفق', 'bg-green-800'], 'embeddings' => ['امبدینگ موفق', 'bg-green-600'], 'errors' => ['ناموفق', 'bg-amber-600']]" />
+                <x-assistant-usage-chart :points="$chartSeries" title="مصرف توکن"
+                    :fields="['embedding' => ['امبدینگ', 'bg-green-600'], 'input' => ['ورودی پاسخ', 'bg-green-800'], 'output' => ['خروجی پاسخ', 'bg-stone-500']]" />
                 <details>
                     <summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold text-green-950">جزئیات روزانه</summary>
                     <ul class="grid gap-2">

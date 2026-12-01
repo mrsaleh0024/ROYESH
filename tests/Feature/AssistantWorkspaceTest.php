@@ -21,6 +21,31 @@ class AssistantWorkspaceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_usage_chart_counts_request_categories_and_keeps_empty_days(): void
+    {
+        $this->withoutVite();
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(12, 0));
+        $senior = User::factory()->role(Role::SuperAdmin)->create();
+        $base = ['model' => 'demo', 'input_tokens' => 10, 'output_tokens' => 0, 'created_at' => now()];
+        DB::table('assistant_usage')->insert([
+            ['operation' => 'answer', 'successful' => true, 'output_tokens' => 3] + $base,
+            ['operation' => 'embedding', 'successful' => true] + $base,
+            ['operation' => 'answer', 'successful' => false, 'input_tokens' => 0] + $base,
+            ['operation' => 'answer', 'successful' => true, 'created_at' => now()->subDays(8)] + $base,
+        ]);
+
+        $this->actingAs($senior)->get(route('admin.assistant'))->assertOk()
+            ->assertViewHas('chartSeries', function ($points): bool {
+                $today = $points->last();
+
+                return $points->count() === 7 && $points->first()['requests'] === 0
+                    && $today['requests'] === 3 && $today['answers'] === 1 && $today['embeddings'] === 1 && $today['errors'] === 1
+                    && $today['embedding'] === 10 && $today['input'] === 10 && $today['output'] === 3;
+            });
+        $this->get(route('admin.assistant', ['days' => 30]))->assertOk()
+            ->assertViewHas('chartSeries', fn ($points) => $points->sum('requests') === 4);
+    }
+
     public function test_assistant_uses_anonymous_cross_file_evidence_and_preserves_exclusion(): void
     {
         $this->withoutVite();
