@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Auth;
 
-use App\Enums\OtpPurpose;
 use App\Exceptions\OtpSendException;
 use App\Livewire\Concerns\HasFarsiValidation;
 use App\Models\User;
@@ -55,7 +54,7 @@ class ForgotPassword extends Component
         // Always move to the code step: the response never reveals whether the number is registered.
         if ($this->eligibleUser($this->mobile)) {
             try {
-                $otp->send($this->mobile, OtpPurpose::PasswordReset);
+                $otp->send($this->mobile);
             } catch (OtpSendException $e) {
                 $this->addError('mobile', $e->getMessage());
 
@@ -83,7 +82,7 @@ class ForgotPassword extends Component
 
         $changed = DB::transaction(function () use ($otp): bool {
             $user = User::where('mobile', $this->confirmedMobile)->lockForUpdate()->first();
-            if (! $user?->canUseWorkspace() || ! $otp->verify($this->confirmedMobile, OtpPurpose::PasswordReset, $this->code)) {
+            if (! $user?->canUseWorkspace() || ! $otp->verify($this->confirmedMobile, $this->code)) {
                 return false;
             }
 
@@ -113,7 +112,7 @@ class ForgotPassword extends Component
         }
 
         try {
-            $otp->send($this->confirmedMobile, OtpPurpose::PasswordReset);
+            $otp->send($this->confirmedMobile);
         } catch (OtpSendException $e) {
             $this->addError('code', $e->getMessage());
 
@@ -135,7 +134,7 @@ class ForgotPassword extends Component
     {
         return view('livewire.auth.forgot-password', [
             'resendIn' => $this->confirmedMobile
-                ? app(OtpService::class)->secondsUntilResend($this->confirmedMobile, OtpPurpose::PasswordReset)
+                ? app(OtpService::class)->secondsUntilResend($this->confirmedMobile)
                 : 0,
         ]);
     }

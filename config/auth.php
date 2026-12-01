@@ -4,6 +4,8 @@ use App\Models\User;
 
 return [
     'senior_expert_mobile' => env('SUPER_ADMIN_MOBILE'),
+    'senior_expert_name' => env('SUPER_ADMIN_NAME', 'مدیر ارشد سیستم'),
+    'senior_expert_password' => env('SUPER_ADMIN_PASSWORD'),
 
     /*
     |--------------------------------------------------------------------------

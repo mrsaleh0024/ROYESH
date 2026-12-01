@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\OtpPurpose;
 use App\Exceptions\OtpSendException;
 use App\Services\Sms\SmsGateway;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -24,8 +23,6 @@ class OtpService
 
     public const MAX_SENDS_PER_IP_PER_HOUR = 30;
 
-    public const VERIFIED_TTL_SECONDS = 600;
-
     public function __construct(private readonly SmsGateway $sms) {}
 
     /**
@@ -33,24 +30,24 @@ class OtpService
      *
      * @throws OtpSendException when throttled or when delivery fails
      */
-    public function send(string $mobile, OtpPurpose $purpose): void
+    public function send(string $mobile): void
     {
         try {
-            Cache::lock("otp:send:{$mobile}", 15)->block(3, fn () => $this->deliver($mobile, $purpose));
+            Cache::lock("otp:send:{$mobile}", 15)->block(3, fn () => $this->deliver($mobile));
         } catch (LockTimeoutException) {
             throw new OtpSendException('ارسال کد در حال انجام است. لحظه‌ای صبر کنید.', 3);
         }
     }
 
-    private function deliver(string $mobile, OtpPurpose $purpose): void
+    private function deliver(string $mobile): void
     {
-        $this->ensureCanSend($mobile, $purpose);
+        $this->ensureCanSend($mobile);
 
         $code = str_pad((string) random_int(0, (10 ** self::LENGTH) - 1), self::LENGTH, '0', STR_PAD_LEFT);
-        $codeKey = $this->codeKey($mobile, $purpose);
+        $codeKey = $this->codeKey($mobile);
 
         Cache::put($codeKey, [
-            'hash' => $this->hash($mobile, $purpose, $code),
+            'hash' => $this->hash($mobile, $code),
             'attempts' => 0,
             'expires_at' => now()->getTimestamp() + self::EXPIRY_SECONDS,
         ], self::EXPIRY_SECONDS);
@@ -64,7 +61,7 @@ class OtpService
             throw new OtpSendException('ارسال پیامک با خطا مواجه شد. کمی بعد دوباره تلاش کنید.', 30);
         }
 
-        RateLimiter::hit($this->cooldownKey($mobile, $purpose), self::RESEND_COOLDOWN_SECONDS);
+        RateLimiter::hit($this->cooldownKey($mobile), self::RESEND_COOLDOWN_SECONDS);
         RateLimiter::hit($this->mobileKey($mobile), 3600);
         RateLimiter::hit($this->ipKey(), 3600);
     }
@@ -73,19 +70,19 @@ class OtpService
      * Check a code. Wrong guesses are counted without extending the expiry;
      * after MAX_VERIFY_ATTEMPTS the code is destroyed. A code works only once.
      */
-    public function verify(string $mobile, OtpPurpose $purpose, string $code): bool
+    public function verify(string $mobile, string $code): bool
     {
-        $key = $this->codeKey($mobile, $purpose);
+        $key = $this->codeKey($mobile);
 
         try {
-            return Cache::lock($key.':lock', 5)->block(3, function () use ($key, $mobile, $purpose, $code): bool {
+            return Cache::lock($key.':lock', 5)->block(3, function () use ($key, $mobile, $code): bool {
                 $data = Cache::get($key);
 
                 if (! is_array($data)) {
                     return false;
                 }
 
-                if (hash_equals($data['hash'], $this->hash($mobile, $purpose, $code))) {
+                if (hash_equals($data['hash'], $this->hash($mobile, $code))) {
                     Cache::forget($key);
 
                     return true;
@@ -109,51 +106,16 @@ class OtpService
         }
     }
 
-    public function secondsUntilResend(string $mobile, OtpPurpose $purpose): int
+    public function secondsUntilResend(string $mobile): int
     {
-        $key = $this->cooldownKey($mobile, $purpose);
+        $key = $this->cooldownKey($mobile);
 
         return RateLimiter::tooManyAttempts($key, 1) ? RateLimiter::availableIn($key) : 0;
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | "OTP passed" marker, stored server-side in the session.
-    |--------------------------------------------------------------------------
-    | Steps that follow a successful OTP (set password, reset password) must
-    | call consumeVerified(); a client-side flag alone is never trusted.
-    */
-
-    public function markVerified(string $mobile, OtpPurpose $purpose): void
+    private function ensureCanSend(string $mobile): void
     {
-        session()->put($this->verifiedKey($purpose), [
-            'mobile' => $mobile,
-            'expires_at' => now()->getTimestamp() + self::VERIFIED_TTL_SECONDS,
-        ]);
-    }
-
-    public function isVerified(string $mobile, OtpPurpose $purpose): bool
-    {
-        $marker = session()->get($this->verifiedKey($purpose));
-
-        return is_array($marker)
-            && ($marker['mobile'] ?? null) === $mobile
-            && ($marker['expires_at'] ?? 0) >= now()->getTimestamp();
-    }
-
-    /** One-time check: returns true at most once per successful OTP. */
-    public function consumeVerified(string $mobile, OtpPurpose $purpose): bool
-    {
-        $ok = $this->isVerified($mobile, $purpose);
-
-        session()->forget($this->verifiedKey($purpose));
-
-        return $ok;
-    }
-
-    private function ensureCanSend(string $mobile, OtpPurpose $purpose): void
-    {
-        $cooldown = $this->cooldownKey($mobile, $purpose);
+        $cooldown = $this->cooldownKey($mobile);
 
         if (RateLimiter::tooManyAttempts($cooldown, 1)) {
             $seconds = RateLimiter::availableIn($cooldown);
@@ -176,19 +138,19 @@ class OtpService
         }
     }
 
-    private function hash(string $mobile, OtpPurpose $purpose, string $code): string
+    private function hash(string $mobile, string $code): string
     {
-        return hash_hmac('sha256', $purpose->value.'|'.$mobile.'|'.$code, (string) config('app.key'));
+        return hash_hmac('sha256', 'password_reset|'.$mobile.'|'.$code, (string) config('app.key'));
     }
 
-    private function codeKey(string $mobile, OtpPurpose $purpose): string
+    private function codeKey(string $mobile): string
     {
-        return "otp:code:{$purpose->value}:{$mobile}";
+        return "otp:code:password_reset:{$mobile}";
     }
 
-    private function cooldownKey(string $mobile, OtpPurpose $purpose): string
+    private function cooldownKey(string $mobile): string
     {
-        return "otp:cooldown:{$purpose->value}:{$mobile}";
+        return "otp:cooldown:password_reset:{$mobile}";
     }
 
     private function mobileKey(string $mobile): string
@@ -199,10 +161,5 @@ class OtpService
     private function ipKey(): string
     {
         return 'otp:sends:ip:'.request()->ip();
-    }
-
-    private function verifiedKey(OtpPurpose $purpose): string
-    {
-        return "otp_verified_{$purpose->value}";
     }
 }
