@@ -49,9 +49,16 @@ return [
             'password' => 'credential',
             'status' => 'internal',
             'remember_token' => 'credential',
+            'workspace_permissions' => 'internal',
+            'invitation_hash' => 'credential',
+            'invitation_expires_at' => 'internal',
             'created_at' => 'safe',
             'updated_at' => 'safe',
             'deleted_at' => 'internal',
+        ],
+        'greenhouse_user' => [
+            'user_id' => 'internal',
+            'greenhouse_id' => 'internal',
         ],
         'expert_profiles' => [
             'id' => 'safe',

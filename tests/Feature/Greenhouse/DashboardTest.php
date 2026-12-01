@@ -18,10 +18,11 @@ class DashboardTest extends TestCase
     {
         $this->withoutVite();
         $this->seed(RoleSeeder::class);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه متعلق به من']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $otherCustomer = Customer::create(['full_name' => 'دیگری', 'mobile' => '09123456788']);
         Greenhouse::create(['customer_id' => $otherCustomer->id, 'name' => 'گلخانه خصوصی دیگر']);
 
@@ -37,6 +38,7 @@ class DashboardTest extends TestCase
         $expert = User::factory()->role(Role::Expert)->create();
         $customer = Customer::create(['full_name' => 'نام محرمانه', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه نمونه', 'address' => 'نشانی محرمانه']);
+        $expert->assignedGreenhouses()->attach($greenhouse);
 
         $this->actingAs($expert)->get(route('dashboard'))->assertOk()->assertSee('گلخانه نمونه')
             ->assertDontSee('نام محرمانه')->assertDontSee('09123456789')->assertDontSee('نشانی محرمانه')

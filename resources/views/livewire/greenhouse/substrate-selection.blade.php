@@ -11,6 +11,6 @@
         <div class="mt-5 flex flex-wrap items-end gap-3"><div class="min-w-0 flex-1"><label for="custom-substrate" class="block text-xs font-semibold text-gray-700">بستر دیگری دارید؟</label><input id="custom-substrate" wire:model="customLabels.substrate" maxlength="150" class="mt-2 w-full rounded-lg border-gray-300 px-3 py-2 text-sm focus:border-green-600 focus:ring-green-600">@error('customLabels.substrate')<p role="alert" class="mt-2 text-xs text-red-700">{{ $message }}</p>@enderror</div><button type="button" wire:click="addCustom('substrate')" wire:loading.attr="disabled" class="rounded-lg border border-green-600 px-4 py-2 text-sm font-semibold text-green-700 hover:bg-white disabled:opacity-60">افزودن بستر</button></div>
         @error('substrate_id')<p role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror
     </fieldset>
-    @include('livewire.greenhouse.substrate-fields')
+    @if ($canSeeLabResults) @include('livewire.greenhouse.substrate-fields') @endif
     <div class="mt-6"><livewire:shared.jalali-picker wire:model="harvest_started_on" label="تاریخ شروع برداشت" :key="'harvest-start-'.($editingId ?? 'new')" />@error('harvest_started_on')<p role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror</div>
 </details>

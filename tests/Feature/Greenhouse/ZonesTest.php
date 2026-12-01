@@ -24,10 +24,11 @@ class ZonesTest extends TestCase
     {
         $this->withoutVite();
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $equipment = CatalogItem::where('type', 'equipment')->firstOrFail();
 
         $component = Livewire::actingAs($owner)->test(Zones::class, ['greenhouse' => $greenhouse])
@@ -50,6 +51,7 @@ class ZonesTest extends TestCase
         $expert = User::factory()->role(Role::Expert)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $expert->assignedGreenhouses()->attach($greenhouse);
         $zone = Zone::create(['greenhouse_id' => $greenhouse->id, 'name' => 'سالن']);
 
         $this->actingAs($expert)->get(route('greenhouses.zones', $greenhouse))->assertOk()->assertSee('سالن')->assertDontSee('افزودن بخش');

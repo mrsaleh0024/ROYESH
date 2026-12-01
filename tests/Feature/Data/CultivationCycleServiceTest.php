@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Data;
 
-use App\Enums\Role;
 use App\Models\CatalogItem;
 use App\Models\Customer;
 use App\Models\Greenhouse;
@@ -24,10 +23,11 @@ class CultivationCycleServiceTest extends TestCase
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
         $this->travelTo(now()->setDate(2026, 11, 26));
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $crop = CatalogItem::where('type', 'crop')->firstOrFail();
         $service = app(CultivationCycleService::class);
         $data = ['crop_id' => $crop->id, 'planting_date' => '2026-01-01'];
@@ -45,11 +45,12 @@ class CultivationCycleServiceTest extends TestCase
     public function test_zone_from_another_greenhouse_is_rejected(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $first = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'اول']);
         $second = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'دوم']);
+        $owner->assignedGreenhouses()->attach($first);
         $zone = Zone::create(['greenhouse_id' => $second->id, 'name' => 'ناحیه']);
         $crop = CatalogItem::where('type', 'crop')->firstOrFail();
 

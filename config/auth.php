@@ -3,6 +3,7 @@
 use App\Models\User;
 
 return [
+    'senior_expert_mobile' => env('SUPER_ADMIN_MOBILE'),
 
     /*
     |--------------------------------------------------------------------------
@@ -64,7 +65,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => App\Models\User::class,
+            'model' => User::class,
         ],
 
         // 'users' => [

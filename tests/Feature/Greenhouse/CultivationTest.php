@@ -23,10 +23,11 @@ class CultivationTest extends TestCase
     {
         $this->withoutVite();
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $crop = CatalogItem::where('type', 'crop')->firstOrFail();
         $water = CatalogItem::where('type', 'substrate')->where('slug', 'water')->firstOrFail();
         Livewire::actingAs($owner)->test(Cultivation::class, ['greenhouse' => $greenhouse])->call('startNew')
@@ -41,15 +42,16 @@ class CultivationTest extends TestCase
         $this->assertSame('nft', $cycle->substrate_details['fields']['system']);
     }
 
-    public function test_owner_can_create_finish_and_request_a_correction(): void
+    public function test_expert_can_create_and_finish_an_assigned_cultivation(): void
     {
         $this->withoutVite();
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
         $this->travelTo(now()->setDate(2026, 11, 26));
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $crop = CatalogItem::where('type', 'crop')->firstOrFail();
 
         $component = Livewire::actingAs($owner)->test(Cultivation::class, ['greenhouse' => $greenhouse])
@@ -61,16 +63,13 @@ class CultivationTest extends TestCase
         $component->call('startFinish', $cycle->id)->set('end_date', '۱۴۰۵/۰۸/۲۹')
             ->call('finish')->assertHasNoErrors()->assertSee('پایان برداشت ثبت شد');
         $this->assertSame('2026-11-20', $cycle->fresh()->harvest_ended_on->format('Y-m-d'));
-        $component->call('startCorrection', $cycle->id)->set('correction_details', 'تاریخ برداشت نیاز به بررسی دارد')
-            ->call('sendCorrection')->assertHasNoErrors()->assertSee('درخواست اصلاح برای بررسی مدیر ثبت شد');
-        $this->assertDatabaseHas('correction_requests', ['cultivation_cycle_id' => $cycle->id, 'requested_by' => $owner->id, 'status' => 'pending']);
     }
 
     public function test_other_owner_cannot_open_the_cultivation_page(): void
     {
         $this->withoutVite();
         $this->seed(RoleSeeder::class);
-        $other = User::factory()->role(Role::GreenhouseOwner)->create();
+        $other = User::factory()->role(Role::Expert)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
 
@@ -81,10 +80,11 @@ class CultivationTest extends TestCase
     {
         $this->withoutVite();
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
 
         Livewire::actingAs($owner)->test(Cultivation::class, ['greenhouse' => $greenhouse])->call('startNew')
             ->set('customLabels.crop', 'محصول ویژه')->call('addCustom', 'crop')->assertHasNoErrors()

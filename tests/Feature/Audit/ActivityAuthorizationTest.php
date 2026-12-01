@@ -4,10 +4,8 @@ namespace Tests\Feature\Audit;
 
 use App\Enums\Role;
 use App\Models\Activity;
-use App\Models\CatalogItem;
-use App\Models\Customer;
+use App\Models\Greenhouse;
 use App\Models\User;
-use App\Services\ActivityLogger;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -16,86 +14,24 @@ class ActivityAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_activity_access_is_role_and_ownership_restricted(): void
+    public function test_only_senior_expert_can_view_audit_and_neither_role_can_change_it(): void
     {
         $this->seed(RoleSeeder::class);
-
-        $admin = User::factory()->role(Role::Admin)->create();
-        $superAdmin = User::factory()->role(Role::SuperAdmin)->create();
+        $senior = User::factory()->role(Role::SuperAdmin)->create();
         $expert = User::factory()->role(Role::Expert)->create();
-        $ownerA = User::factory()->role(Role::GreenhouseOwner)->create();
-        $ownerB = User::factory()->role(Role::GreenhouseOwner)->create();
-        $ownerWithoutLink = User::factory()->role(Role::GreenhouseOwner)->create();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه']);
+        $expert->assignedGreenhouses()->attach($greenhouse);
+        $activity = Activity::where('greenhouse_id', $greenhouse->id)->firstOrFail();
 
-        $customerA = Customer::create(['full_name' => 'مشتری الف', 'mobile' => '09120000001']);
-        $customerA->users()->attach($ownerA);
-        $customerB = Customer::create(['full_name' => 'مشتری ب', 'mobile' => '09120000002']);
-        $customerB->users()->attach($ownerB);
-
-        $activityA = app(ActivityLogger::class)->log($customerA, 'created', actor: $admin);
-        $activityB = app(ActivityLogger::class)->log($customerB, 'created', actor: $admin);
-        $orphan = app(ActivityLogger::class)->log(
-            CatalogItem::create(['type' => 'province', 'slug' => 'test-province', 'label_fa' => 'Test Province']),
-            'created',
-            actor: $admin,
-        );
-
-        $this->assertTrue($admin->can('viewAny', Activity::class));
-        $this->assertTrue($admin->can('view', $activityA));
-        $this->assertTrue($admin->can('view', $activityB));
-        $this->assertTrue($admin->can('view', $orphan));
-
-        $this->assertTrue($ownerA->can('viewAny', Activity::class));
-        $this->assertTrue($ownerA->can('view', $activityA));
-        $this->assertFalse($ownerA->can('view', $activityB));
-        $this->assertFalse($ownerA->can('view', $orphan));
-        $this->assertFalse($ownerA->can('create', Activity::class));
-        $this->assertFalse($ownerA->can('update', $activityA));
-        $this->assertFalse($ownerA->can('delete', $activityA));
-
-        $this->assertTrue($ownerB->can('view', $activityB));
-        $this->assertFalse($ownerB->can('view', $activityA));
-
-        $this->assertTrue($ownerWithoutLink->can('viewAny', Activity::class));
-        $this->assertFalse($ownerWithoutLink->can('view', $activityA));
-        $this->assertSame(0, Activity::visibleTo($ownerWithoutLink)->count());
-
+        $this->assertTrue($senior->can('viewAny', Activity::class));
+        $this->assertTrue($senior->can('view', $activity));
         $this->assertFalse($expert->can('viewAny', Activity::class));
-        $this->assertFalse($expert->can('view', $activityA));
-        $this->assertSame(0, Activity::visibleTo($expert)->count());
-
-        $this->assertTrue($superAdmin->can('viewAny', Activity::class));
-        $this->assertTrue($superAdmin->can('view', $activityA));
-        $this->assertTrue($superAdmin->can('view', $activityB));
-
-        foreach ([$admin, $superAdmin, $expert, $ownerA, $ownerB, $ownerWithoutLink] as $user) {
+        $this->assertFalse($expert->can('view', $activity));
+        foreach ([$senior, $expert] as $user) {
             $this->assertFalse($user->can('create', Activity::class));
-
-            foreach ([
-                'update',
-                'delete',
-                'forceDelete',
-                'restore',
-                'changeStatus',
-                'updateContact',
-                'reopen',
-                'viewInternalNotes',
-            ] as $ability) {
-                $this->assertFalse(
-                    $user->can($ability, $activityA),
-                    "Audit ability [{$ability}] must be denied.",
-                );
+            foreach (['update', 'delete', 'restore'] as $action) {
+                $this->assertFalse($user->can($action, $activity));
             }
         }
-
-        $ownerAVisible = Activity::visibleTo($ownerA)->pluck('id')->all();
-        $this->assertContains($activityA->id, $ownerAVisible);
-        $this->assertNotContains($activityB->id, $ownerAVisible);
-        $this->assertNotContains($orphan->id, $ownerAVisible);
-
-        $adminVisible = Activity::visibleTo($admin)->pluck('id')->all();
-        $this->assertContains($activityA->id, $adminVisible);
-        $this->assertContains($activityB->id, $adminVisible);
-        $this->assertContains($orphan->id, $adminVisible);
     }
 }

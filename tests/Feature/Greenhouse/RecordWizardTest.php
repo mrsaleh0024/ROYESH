@@ -22,11 +22,12 @@ class RecordWizardTest extends TestCase
     {
         $this->withoutVite();
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $admin = User::factory()->role(Role::Admin)->create();
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $city = CatalogItem::where('type', 'city')->firstOrFail();
         $otherProvince = CatalogItem::where('type', 'province')->whereKeyNot($city->parent_id)->firstOrFail();
         Livewire::actingAs($owner)->test(RecordWizard::class, ['greenhouse' => $greenhouse])
@@ -37,29 +38,15 @@ class RecordWizardTest extends TestCase
         $this->assertDatabaseHas('greenhouses', ['id' => $greenhouse->id, 'province_id' => $city->parent_id, 'city_id' => $city->id]);
     }
 
-    public function test_owner_can_request_a_key_information_correction(): void
-    {
-        $this->withoutVite();
-        $this->seed(RoleSeeder::class);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
-        $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
-        $customer->users()->attach($owner);
-        $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
-
-        Livewire::actingAs($owner)->test(RecordWizard::class, ['greenhouse' => $greenhouse])
-            ->set('correctionDetails', 'لطفاً شهر پرونده را اصلاح کنید')
-            ->call('requestCorrection')->assertHasNoErrors()->assertSee('در انتظار بررسی');
-        $this->assertDatabaseHas('correction_requests', ['greenhouse_id' => $greenhouse->id, 'requested_by' => $owner->id, 'cultivation_cycle_id' => null]);
-    }
-
     public function test_owner_saves_each_step_and_can_resume(): void
     {
         $this->withoutVite();
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $structure = CatalogItem::where('type', 'structure_type')->firstOrFail();
         $drip = CatalogItem::where('type', 'irrigation_type')->where('slug', 'drip')->firstOrFail();
 
@@ -82,14 +69,16 @@ class RecordWizardTest extends TestCase
     {
         $this->withoutVite();
         $this->seed(RoleSeeder::class);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
-        $other = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
+        $other = User::factory()->role(Role::Expert)->create();
         $expert = User::factory()->role(Role::Expert)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
 
         $this->actingAs($other)->get(route('greenhouses.complete', $greenhouse))->assertNotFound();
+        $expert->assignedGreenhouses()->attach($greenhouse);
         $this->actingAs($expert)->get(route('greenhouses.complete', $greenhouse))->assertForbidden();
     }
 
@@ -97,10 +86,11 @@ class RecordWizardTest extends TestCase
     {
         $this->withoutVite();
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
 
         Livewire::actingAs($owner)->test(RecordWizard::class, ['greenhouse' => $greenhouse])
             ->call('saveAndContinue')->set('customLabels.structure_type', 'سازه اختصاصی')

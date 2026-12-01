@@ -4,7 +4,6 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\Role;
 use App\Livewire\Auth\Login;
-use App\Livewire\Auth\TwoFactorChallenge;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -27,9 +26,9 @@ class LoginTest extends TestCase
         $this->get(route('login'))->assertOk()->assertSeeLivewire(Login::class);
     }
 
-    public function test_greenhouse_owner_and_expert_log_in_with_mobile_and_password(): void
+    public function test_senior_and_expert_log_in_with_mobile_and_password_without_otp(): void
     {
-        foreach ([Role::GreenhouseOwner, Role::Expert] as $role) {
+        foreach ([Role::SuperAdmin, Role::Expert] as $role) {
             $user = $this->userWithRole($role);
 
             Livewire::test(Login::class)
@@ -90,7 +89,7 @@ class LoginTest extends TestCase
 
     public function test_account_without_a_password_cannot_log_in(): void
     {
-        $user = User::factory()->withoutPassword()->role(Role::Admin)->create();
+        $user = User::factory()->withoutPassword()->role(Role::Expert)->create();
 
         Livewire::test(Login::class)
             ->set('mobile', $user->mobile)
@@ -99,21 +98,6 @@ class LoginTest extends TestCase
             ->assertHasErrors('password');
 
         $this->assertGuest();
-    }
-
-    public function test_unconfirmed_mobile_is_sent_to_verification_instead_of_logging_in(): void
-    {
-        $user = User::factory()->unverified()->role(Role::GreenhouseOwner)->create();
-
-        Livewire::test(Login::class)
-            ->set('mobile', $user->mobile)
-            ->set('password', 'Password1')
-            ->call('login')
-            ->assertRedirect(route('verify-mobile'));
-
-        $this->assertGuest();
-        $this->assertSame($user->mobile, session('pending_mobile'));
-        $this->assertNotNull($this->sms->lastCode($user->mobile));
     }
 
     public function test_login_is_rate_limited(): void
@@ -130,82 +114,6 @@ class LoginTest extends TestCase
         $component->set('password', 'Password1')->call('login')->assertHasErrors('mobile');
 
         $this->assertGuest();
-    }
-
-    /** @return array<string, array{Role}> */
-    public static function adminRoles(): array
-    {
-        return ['admin' => [Role::Admin], 'super admin' => [Role::SuperAdmin]];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('adminRoles')]
-    public function test_admin_level_accounts_are_not_logged_in_by_the_password_alone(Role $role): void
-    {
-        $user = $this->userWithRole($role);
-
-        Livewire::test(Login::class)
-            ->set('mobile', $user->mobile)
-            ->set('password', 'Password1')
-            ->call('login')
-            ->assertRedirect(route('two-factor'));
-
-        $this->assertGuest();
-        $this->assertNotNull($this->sms->lastCode($user->mobile));
-    }
-
-    public function test_two_factor_code_completes_the_admin_login(): void
-    {
-        $user = $this->userWithRole(Role::Admin);
-
-        Livewire::test(Login::class)
-            ->set('mobile', $user->mobile)
-            ->set('password', 'Password1')
-            ->call('login');
-
-        Livewire::test(TwoFactorChallenge::class)
-            ->set('code', $this->sms->lastCode($user->mobile))
-            ->call('verify')
-            ->assertRedirect(route('dashboard'));
-
-        $this->assertAuthenticatedAs($user);
-    }
-
-    public function test_wrong_two_factor_code_does_not_log_in(): void
-    {
-        $user = $this->userWithRole(Role::SuperAdmin);
-
-        Livewire::test(Login::class)
-            ->set('mobile', $user->mobile)
-            ->set('password', 'Password1')
-            ->call('login');
-
-        $real = $this->sms->lastCode($user->mobile);
-
-        Livewire::test(TwoFactorChallenge::class)
-            ->set('code', $real === '000000' ? '111111' : '000000')
-            ->call('verify')
-            ->assertHasErrors('code');
-
-        $this->assertGuest();
-    }
-
-    public function test_two_factor_page_requires_a_started_login(): void
-    {
-        $this->get(route('two-factor'))->assertRedirect(route('login'));
-    }
-
-    public function test_two_factor_state_expires(): void
-    {
-        $user = $this->userWithRole(Role::Admin);
-
-        Livewire::test(Login::class)
-            ->set('mobile', $user->mobile)
-            ->set('password', 'Password1')
-            ->call('login');
-
-        $this->travel(11)->minutes();
-
-        Livewire::test(TwoFactorChallenge::class)->assertRedirect(route('login'));
     }
 
     public function test_logout_clears_the_session(): void

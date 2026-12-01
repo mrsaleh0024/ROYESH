@@ -12,7 +12,6 @@ use App\Services\ActivityLogger;
 use App\Services\CatalogService;
 use App\Services\CultivationCycleService;
 use App\Services\GreenhouseRecordService;
-use App\Services\OwnerRegistrationService;
 use App\Services\ZoneService;
 use App\Support\AuditActorContext;
 use Database\Seeders\CatalogSeeder;
@@ -61,8 +60,8 @@ class AutomaticActorTrackingTest extends TestCase
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
 
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
-        $admin = User::factory()->role(Role::Admin)->create();
+        $owner = User::factory()->workspaceEditor()->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
 
         $customer = Customer::create([
             'full_name' => 'Audit customer',
@@ -75,6 +74,7 @@ class AutomaticActorTrackingTest extends TestCase
             'customer_id' => $customer->id,
             'name' => 'Audit greenhouse',
         ]);
+        $owner->assignedGreenhouses()->attach($greenhouse);
 
         $this->actingAs($admin);
 
@@ -154,8 +154,8 @@ class AutomaticActorTrackingTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
 
-        $admin = User::factory()->role(Role::Admin)->create();
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
+        $owner = User::factory()->workspaceEditor()->create();
 
         $item = CatalogItem::create([
             'type' => 'equipment',
@@ -181,56 +181,11 @@ class AutomaticActorTrackingTest extends TestCase
         $this->assertAuthenticatedAs($owner);
     }
 
-    public function test_registration_records_the_initiating_user(): void
-    {
-        $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
-
-        $province = CatalogItem::where('type', 'province')->firstOrFail();
-
-        $city = CatalogItem::where('type', 'city')
-            ->where('parent_id', $province->id)
-            ->firstOrFail();
-
-        $this->assertGuest();
-
-        $customer = app(OwnerRegistrationService::class)->register(
-            $owner,
-            [
-                'province_id' => $province->id,
-                'city_id' => $city->id,
-                'greenhouse_name' => 'Audit registration',
-            ],
-        );
-
-        $greenhouse = $customer->greenhouses()->sole();
-
-        $this->assertSame($owner->id, $customer->fresh()->created_by);
-        $this->assertSame($owner->id, $greenhouse->fresh()->created_by);
-
-        $this->assertDatabaseHas('activities', [
-            'subject_type' => 'customer',
-            'subject_id' => $customer->id,
-            'event' => 'created',
-            'actor_id' => $owner->id,
-        ]);
-
-        $this->assertDatabaseHas('activities', [
-            'subject_type' => 'greenhouse',
-            'subject_id' => $greenhouse->id,
-            'event' => 'created',
-            'actor_id' => $owner->id,
-        ]);
-
-        $this->assertGuest();
-    }
-
     public function test_greenhouse_update_rolls_back_when_audit_write_fails(): void
     {
         $this->seed(RoleSeeder::class);
 
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
 
         $customer = Customer::create([
             'full_name' => 'Audit rollback customer',
@@ -244,6 +199,7 @@ class AutomaticActorTrackingTest extends TestCase
             'name' => 'Original greenhouse',
             'area_m2' => 100,
         ]);
+        $owner->assignedGreenhouses()->attach($greenhouse);
 
         $before = Activity::count();
 

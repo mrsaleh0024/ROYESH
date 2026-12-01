@@ -2,8 +2,7 @@
 
 namespace App\Providers;
 
-use App\Support\AuditActorContext;
-use App\Enums\Role;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\Activity;
 use App\Models\CatalogItem;
 use App\Models\CultivationCycle;
@@ -19,10 +18,12 @@ use App\Policies\GreenhousePolicy;
 use App\Policies\ZonePolicy;
 use App\Services\Sms\LogSmsGateway;
 use App\Services\Sms\SmsGateway;
+use App\Support\AuditActorContext;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Livewire::addPersistentMiddleware([EnsureUserIsActive::class]);
+
         // Audit records are read-only, including for super administrators.
         // All other domain permissions retain the existing behaviour.
         Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
@@ -52,7 +55,7 @@ class AppServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return $user->hasRole(Role::SuperAdmin->value) ? true : null;
+            return $user->isSeniorExpert() ? true : null;
         });
         Relation::morphMap(['customer' => Customer::class, 'greenhouse' => Greenhouse::class, 'zone' => Zone::class, 'cultivation_cycle' => CultivationCycle::class, 'catalog_item' => CatalogItem::class]);
         Gate::policy(Greenhouse::class, GreenhousePolicy::class);

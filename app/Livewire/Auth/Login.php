@@ -2,12 +2,8 @@
 
 namespace App\Livewire\Auth;
 
-use App\Enums\OtpPurpose;
-use App\Enums\UserStatus;
-use App\Exceptions\OtpSendException;
 use App\Livewire\Concerns\HasFarsiValidation;
 use App\Models\User;
-use App\Services\OtpService;
 use App\Support\Mobile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -27,10 +23,12 @@ class Login extends Component
     private const DUMMY_HASH = '$2y$12$Wr.71r9JhVZtpxFM9lFwWOij6zqGWJ90Ye9aARDuAGwABBrqmnHOO';
 
     public string $mobile = '';
+
     public string $password = '';
+
     public bool $remember = false;
 
-    public function login(OtpService $otp): void
+    public function login(): void
     {
         $this->mobile = Mobile::normalize($this->mobile);
 
@@ -53,51 +51,16 @@ class Login extends Component
 
         RateLimiter::clear($this->throttleKey());
 
-        if ($user->status === UserStatus::Inactive) {
+        if (! $user->canUseWorkspace()) {
             throw ValidationException::withMessages([
-                'mobile' => 'حساب کاربری شما غیرفعال است. با پشتیبانی تماس بگیرید.',
+                'mobile' => 'حساب کاربری شما فعال نیست. با کارشناس ارشد تماس بگیرید.',
             ]);
-        }
-
-        // Password is correct but the mobile was never confirmed.
-        if (! $user->isActive() || ! $user->isMobileVerified()) {
-            $this->sendCode($otp, $user->mobile, OtpPurpose::Registration);
-            session()->put('pending_mobile', $user->mobile);
-
-            $this->redirect(route('verify-mobile'), navigate: false);
-
-            return;
-        }
-
-        // Admin-level accounts: the password alone never logs them in.
-        if ($user->requiresTwoFactor()) {
-            $this->sendCode($otp, $user->mobile, OtpPurpose::TwoFactor);
-            session()->put('two_factor', [
-                'user_id' => $user->getKey(),
-                'mobile' => $user->mobile,
-                'remember' => $this->remember,
-                'expires_at' => now()->getTimestamp() + 600,
-            ]);
-
-            $this->redirect(route('two-factor'), navigate: false);
-
-            return;
         }
 
         Auth::login($user, $this->remember);
         session()->regenerate();
 
         $this->redirectIntended(default: route('dashboard'), navigate: false);
-    }
-
-    /** A throttled/failed send must not block the next page: it offers "resend". */
-    private function sendCode(OtpService $otp, string $mobile, OtpPurpose $purpose): void
-    {
-        try {
-            $otp->send($mobile, $purpose);
-        } catch (OtpSendException $e) {
-            session()->flash('otp_error', $e->getMessage());
-        }
     }
 
     private function ensureIsNotRateLimited(): void

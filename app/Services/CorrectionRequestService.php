@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Role;
 use App\Models\CorrectionRequest;
 use App\Models\CultivationCycle;
 use App\Models\Greenhouse;
@@ -16,7 +15,6 @@ class CorrectionRequestService
 {
     public function request(User $owner, Greenhouse $greenhouse, string $details, ?CultivationCycle $cycle = null): CorrectionRequest
     {
-        abort_unless($owner->hasRole(Role::GreenhouseOwner->value), 403);
         Gate::forUser($owner)->authorize('update', $greenhouse);
         Validator::make(['details' => trim($details)], ['details' => ['required', 'string', 'min:5', 'max:2000']], [
             'details.required' => 'توضیح درخواست را وارد کنید.', 'details.min' => 'توضیح درخواست باید دست‌کم ۵ نویسه باشد.',
@@ -42,7 +40,7 @@ class CorrectionRequestService
 
     public function resolve(User $admin, CorrectionRequest $request, string $resolution): void
     {
-        abort_unless($admin->hasAnyRole([Role::Admin->value, Role::SuperAdmin->value]), 403);
+        abort_unless($admin->isSeniorExpert(), 403);
         Validator::make(['resolution' => trim($resolution)], ['resolution' => ['required', 'string', 'min:5', 'max:2000']], [
             'resolution.required' => 'توضیح نتیجه را وارد کنید.', 'resolution.min' => 'توضیح نتیجه باید دست‌کم ۵ نویسه باشد.',
             'resolution.max' => 'توضیح نتیجه بیش از حد طولانی است.',

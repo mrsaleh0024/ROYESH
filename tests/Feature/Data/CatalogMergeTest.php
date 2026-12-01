@@ -4,13 +4,13 @@ namespace Tests\Feature\Data;
 
 use App\Enums\Role;
 use App\Models\Activity;
-use App\Services\ActivityLogger;
 use App\Models\CatalogItem;
 use App\Models\CultivationCycle;
 use App\Models\Customer;
 use App\Models\Greenhouse;
 use App\Models\User;
 use App\Models\Zone;
+use App\Services\ActivityLogger;
 use App\Services\CatalogService;
 use Database\Seeders\CatalogSeeder;
 use Database\Seeders\RoleSeeder;
@@ -26,7 +26,7 @@ class CatalogMergeTest extends TestCase
     public function test_duplicate_equipment_needs_manager_decision_and_preserves_notes(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
         $zone = Zone::create(['greenhouse_id' => $greenhouse->id, 'name' => 'سالن']);
@@ -56,7 +56,7 @@ class CatalogMergeTest extends TestCase
     public function test_merging_crops_repoints_variety_when_labels_collide(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $target = CatalogItem::where('type', 'crop')->where('slug', 'tomato')->firstOrFail();
         $source = CatalogItem::create(['type' => 'crop', 'slug' => 'custom_crop', 'label_fa' => 'گوجه نمونه', 'status' => 'pending', 'source' => 'user']);
         $first = CatalogItem::create(['type' => 'variety', 'parent_id' => $source->id, 'slug' => 'variety_a', 'label_fa' => 'رقم یک', 'status' => 'pending', 'source' => 'user']);
@@ -83,8 +83,7 @@ class CatalogMergeTest extends TestCase
             'variety_id' => [$first->id, $second->id],
         ] as $column => [$old, $new]) {
             $this->assertTrue(
-                $logs->contains(fn (Activity $log): bool =>
-                    ($log->changes[$column]['old'] ?? null) === $old
+                $logs->contains(fn (Activity $log): bool => ($log->changes[$column]['old'] ?? null) === $old
                     && ($log->changes[$column]['new'] ?? null) === $new
                 ),
                 "Missing catalog audit for {$column}.",
@@ -96,7 +95,7 @@ class CatalogMergeTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
 
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $customer = Customer::create([
             'full_name' => 'Audit customer',
             'mobile' => '09120000001',
@@ -180,7 +179,7 @@ class CatalogMergeTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
 
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
 
         $customer = Customer::create([
             'full_name' => 'Audit customer',
@@ -253,7 +252,7 @@ class CatalogMergeTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
 
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
 
         $customer = Customer::create([
             'full_name' => 'Rollback customer',

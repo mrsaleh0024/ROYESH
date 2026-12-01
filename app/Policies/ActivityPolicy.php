@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,7 +9,12 @@ class ActivityPolicy extends DomainPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole([Role::Admin->value, Role::GreenhouseOwner->value]);
+        return $user->isSeniorExpert();
+    }
+
+    public function view(User $user, Model $model): bool
+    {
+        return $user->isSeniorExpert();
     }
 
     public function create(User $user): bool

@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
-use App\Support\AuditActorContext;
 use App\Enums\Role;
 use App\Models\Greenhouse;
 use App\Models\User;
+use App\Support\AuditActorContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -40,6 +40,10 @@ class GreenhouseRecordService
                 'altitude_m' => ['nullable', 'integer', 'between:-32768,32767'],
                 'commissioned_on' => ['nullable', 'date_format:Y-m-d'],
             ];
+
+            if (Gate::forUser($user)->denies('viewContact', $greenhouse)) {
+                unset($data['address']);
+            }
 
             $this->saveValidated($greenhouse, $data, $rules);
         }));

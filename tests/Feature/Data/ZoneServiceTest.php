@@ -22,10 +22,11 @@ class ZoneServiceTest extends TestCase
     public function test_owner_can_create_a_zone_and_update_its_equipment(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $equipment = CatalogItem::where('type', 'equipment')->firstOrFail();
         $service = app(ZoneService::class);
         $this->actingAs($owner);
@@ -41,7 +42,7 @@ class ZoneServiceTest extends TestCase
     public function test_invalid_equipment_cannot_be_saved(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
         $service = app(ZoneService::class);

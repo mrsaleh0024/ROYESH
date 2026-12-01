@@ -8,7 +8,6 @@ use App\Models\CatalogItem;
 use App\Models\Customer;
 use App\Models\Greenhouse;
 use App\Models\User;
-use App\Services\CorrectionRequestService;
 use App\Services\CustomerLinker;
 use App\Services\GreenhouseService;
 use App\Services\ZoneService;
@@ -25,8 +24,8 @@ class ActivityServiceActorTest extends TestCase
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
 
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
-        $admin = User::factory()->role(Role::Admin)->create();
+        $owner = User::factory()->workspaceEditor()->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
 
         $customer = Customer::create([
             'full_name' => 'Audit test customer',
@@ -39,6 +38,7 @@ class ActivityServiceActorTest extends TestCase
             'customer_id' => $customer->id,
             'name' => 'Audit test greenhouse',
         ]);
+        $owner->assignedGreenhouses()->attach($greenhouse);
 
         $zone = app(ZoneService::class)->save(
             $greenhouse,
@@ -75,7 +75,7 @@ class ActivityServiceActorTest extends TestCase
             ->sole();
 
         $this->assertSame($owner->id, $equipmentLog->actor_id);
-        $this->assertSame(Role::GreenhouseOwner->value, $equipmentLog->actor_role);
+        $this->assertSame(Role::Expert->value, $equipmentLog->actor_role);
 
         // The authenticated user differs from the service actor.
         $this->actingAs($admin);
@@ -93,7 +93,7 @@ class ActivityServiceActorTest extends TestCase
             ->sole();
 
         $this->assertSame($owner->id, $optionsLog->actor_id);
-        $this->assertSame(Role::GreenhouseOwner->value, $optionsLog->actor_role);
+        $this->assertSame(Role::Expert->value, $optionsLog->actor_role);
 
         $this->assertSame(
             [$option->id],
@@ -101,62 +101,6 @@ class ActivityServiceActorTest extends TestCase
         );
 
         $this->assertAuthenticatedAs($admin);
-    }
-
-    public function test_correction_events_record_the_correct_explicit_actors(): void
-    {
-        $this->seed(RoleSeeder::class);
-
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
-        $admin = User::factory()->role(Role::Admin)->create();
-
-        $customer = Customer::create([
-            'full_name' => 'Audit test customer',
-            'mobile' => '09120000002',
-        ]);
-
-        $customer->users()->attach($owner);
-
-        $greenhouse = Greenhouse::create([
-            'customer_id' => $customer->id,
-            'name' => 'Audit test greenhouse',
-        ]);
-
-        $this->actingAs($admin);
-
-        $request = app(CorrectionRequestService::class)->request(
-            $owner,
-            $greenhouse,
-            'Private correction details',
-        );
-
-        $requested = Activity::query()
-            ->where('subject_type', 'greenhouse')
-            ->where('subject_id', $greenhouse->id)
-            ->where('event', 'correction_requested')
-            ->sole();
-
-        $this->assertSame($owner->id, $requested->actor_id);
-        $this->assertSame(Role::GreenhouseOwner->value, $requested->actor_role);
-
-        $this->actingAs($owner);
-
-        app(CorrectionRequestService::class)->resolve(
-            $admin,
-            $request,
-            'Private resolution details',
-        );
-
-        $resolved = Activity::query()
-            ->where('subject_type', 'greenhouse')
-            ->where('subject_id', $greenhouse->id)
-            ->where('event', 'correction_resolved')
-            ->sole();
-
-        $this->assertSame($admin->id, $resolved->actor_id);
-        $this->assertSame(Role::Admin->value, $resolved->actor_role);
-
-        $this->assertAuthenticatedAs($owner);
     }
 
     public function test_customer_link_is_logged_with_the_verified_owner_as_actor(): void

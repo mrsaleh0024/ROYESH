@@ -8,7 +8,10 @@ use App\Livewire\Concerns\HasFarsiValidation;
 use App\Models\User;
 use App\Services\OtpService;
 use App\Support\Mobile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -27,7 +30,12 @@ class ForgotPassword extends Component
     public string $confirmedMobile = '';
 
     public string $mobile = '';
+
     public string $code = '';
+
+    public string $password = '';
+
+    public string $password_confirmation = '';
 
     public function sendCode(OtpService $otp): void
     {
@@ -59,22 +67,43 @@ class ForgotPassword extends Component
         $this->step = 'code';
     }
 
-    public function verifyCode(OtpService $otp): void
+    public function resetPassword(OtpService $otp): void
     {
         $this->code = Mobile::latinDigits($this->code);
-        $this->validate(['code' => ['required', 'digits:'.OtpService::LENGTH]]);
+        abort_unless($this->step === 'code', 403);
+        $this->validate([
+            'code' => ['required', 'digits:'.OtpService::LENGTH],
+            'password' => ['required', 'string', 'confirmed', Password::min(8), 'max:72'],
+        ], [
+            'password.required' => 'رمز عبور جدید را وارد کنید.',
+            'password.confirmed' => 'رمز عبور و تکرار آن یکسان نیستند.',
+            'password.min' => 'رمز عبور باید حداقل ۸ نویسه باشد.',
+            'password.max' => 'رمز عبور بیش از حد بلند است.',
+        ]);
 
-        if (! $otp->verify($this->confirmedMobile, OtpPurpose::PasswordReset, $this->code)) {
-            $this->code = '';
+        $changed = DB::transaction(function () use ($otp): bool {
+            $user = User::where('mobile', $this->confirmedMobile)->lockForUpdate()->first();
+            if (! $user?->canUseWorkspace() || ! $otp->verify($this->confirmedMobile, OtpPurpose::PasswordReset, $this->code)) {
+                return false;
+            }
+
+            $user->forceFill(['password' => $this->password, 'remember_token' => Str::random(60)])->save();
+            $user->forgetSessions();
+
+            return true;
+        });
+
+        if (! $changed) {
+            $this->reset('code', 'password', 'password_confirmation');
             $this->addError('code', 'کد وارد شده اشتباه یا منقضی شده است.');
 
             return;
         }
 
-        $otp->markVerified($this->confirmedMobile, OtpPurpose::PasswordReset);
-        session()->put('reset_mobile', $this->confirmedMobile);
-
-        $this->redirect(route('password.reset'), navigate: false);
+        $this->reset('code', 'password', 'password_confirmation');
+        session()->regenerate();
+        session()->flash('status', 'رمز عبور تغییر کرد. با رمز جدید وارد شوید.');
+        $this->redirectRoute('login', navigate: false);
     }
 
     public function resend(OtpService $otp): void
@@ -99,7 +128,7 @@ class ForgotPassword extends Component
     {
         $user = User::where('mobile', $mobile)->first();
 
-        return $user && $user->isActive() && $user->hasPassword() ? $user : null;
+        return $user && $user->canUseWorkspace() && $user->hasPassword() ? $user : null;
     }
 
     public function render()

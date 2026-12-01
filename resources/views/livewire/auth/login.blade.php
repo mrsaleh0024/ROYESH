@@ -6,6 +6,7 @@
         <x-auth.alert>{{ session('status') }}</x-auth.alert>
     @endif
 
+    @if (session('status')) <p role="status" class="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-900">{{ session('status') }}</p> @endif
     <form wire:submit="login" class="space-y-4">
         <x-auth.input label="شماره موبایل" name="mobile" type="tel" wire:model="mobile" ltr
                       inputmode="numeric" autocomplete="username" placeholder="09123456789" autofocus />
@@ -28,7 +29,5 @@
     </form>
 
     <div class="mt-6 space-y-2 border-t border-gray-100 pt-4 text-center text-sm text-gray-600">
-        <p>حساب کاربری ندارید؟ <a href="{{ route('register') }}" class="font-medium text-green-700 hover:underline">ثبت‌نام</a></p>
-        <p>حساب شما را مدیر ساخته است؟ <a href="{{ route('activate') }}" class="font-medium text-green-700 hover:underline">فعال‌سازی حساب</a></p>
     </div>
 </div>

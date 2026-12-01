@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\Role;
 use App\Enums\UserStatus;
+use App\Enums\WorkspacePermission;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -34,6 +35,17 @@ class UserFactory extends Factory
         return $this->afterCreating(function (User $user) use ($role) {
             $user->assignRole(RoleModel::findOrCreate($role->value, 'web'));
         });
+    }
+
+    public function workspaceEditor(): static
+    {
+        return $this->role(Role::Expert)->state(fn () => [
+            'workspace_permissions' => [
+                WorkspacePermission::EditGreenhouse->value,
+                WorkspacePermission::ViewContact->value,
+                WorkspacePermission::ViewLabResults->value,
+            ],
+        ]);
     }
 
     /** Self-registered account that has not confirmed its mobile yet. */

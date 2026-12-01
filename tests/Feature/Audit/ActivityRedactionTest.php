@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Audit;
 
-use App\Enums\Role;
 use App\Models\Activity;
 use App\Models\CatalogItem;
 use App\Models\Customer;
@@ -97,10 +96,11 @@ class ActivityRedactionTest extends TestCase
     public function test_nested_internal_equipment_notes_are_redacted_but_safe_fields_are_kept(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $equipment = CatalogItem::where('type', 'equipment')->firstOrFail();
         $this->actingAs($owner);
 

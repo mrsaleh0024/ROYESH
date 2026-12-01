@@ -2,13 +2,11 @@
 
 namespace App\Livewire\Greenhouse;
 
-use App\Enums\Role;
 use App\Models\CatalogItem;
-use App\Models\CorrectionRequest;
 use App\Models\Greenhouse;
+use App\Services\ActivityLogger;
 use App\Services\CatalogDirectory;
 use App\Services\CatalogService;
-use App\Services\CorrectionRequestService;
 use App\Services\GreenhouseRecordService;
 use App\Services\GreenhouseService;
 use App\Support\JalaliDate;
@@ -58,10 +56,6 @@ class RecordWizard extends Component
 
     public string $customNotice = '';
 
-    public string $correctionDetails = '';
-
-    public bool $showCorrection = false;
-
     public string $provinceId = '';
 
     public string $cityId = '';
@@ -77,32 +71,21 @@ class RecordWizard extends Component
         $this->customNotice = 'موقعیت اصلی گلخانه اصلاح شد.';
     }
 
-    public function requestCorrection(CorrectionRequestService $service): void
-    {
-        $this->resetErrorBag();
-        try {
-            $service->request(auth()->user(), $this->record(), $this->correctionDetails);
-        } catch (ValidationException $exception) {
-            $this->addError('correctionDetails', collect($exception->errors())->flatten()->first());
-
-            return;
-        }
-        $this->correctionDetails = '';
-        $this->showCorrection = false;
-        $this->customNotice = 'درخواست اصلاح برای بررسی مدیر ثبت شد.';
-    }
-
     public function mount(Greenhouse $greenhouse): void
     {
         $this->greenhouseId = $greenhouse->id;
         $requestedStep = (int) request()->query('step', 1);
         $this->step = in_array($requestedStep, [1, 2, 3], true) ? $requestedStep : 1;
         $greenhouse = $this->record();
+        app(ActivityLogger::class)->log($greenhouse, 'record_viewed', description: 'edit');
         $this->provinceId = (string) ($greenhouse->province_id ?? '');
         $this->cityId = (string) ($greenhouse->city_id ?? '');
         $this->name = $greenhouse->name;
-        foreach (['area_m2', 'address', 'latitude', 'longitude', 'altitude_m', 'structure_type_id', 'cultivation_type_id'] as $field) {
+        foreach (['area_m2', 'latitude', 'longitude', 'altitude_m', 'structure_type_id', 'cultivation_type_id'] as $field) {
             $this->{$field} = (string) ($greenhouse->{$field} ?? '');
+        }
+        if (Gate::allows('viewContact', $greenhouse)) {
+            $this->address = (string) $greenhouse->address;
         }
         $this->commissioned_on = $greenhouse->commissioned_on ? JalaliDate::fromGregorian($greenhouse->commissioned_on) : '';
         $items = DB::table('greenhouse_options')->join('catalog_items', 'catalog_items.id', '=', 'greenhouse_options.catalog_item_id')
@@ -196,19 +179,18 @@ class RecordWizard extends Component
     public function render()
     {
         $greenhouse = $this->record();
+        if (Gate::denies('viewContact', $greenhouse)) {
+            $this->address = '';
+        }
         $types = ['structure_type', 'cultivation_type', 'irrigation_type', 'heating_system', 'cooling_system', 'water_source', 'ventilation_system'];
         $attached = DB::table('greenhouse_options')->where('greenhouse_id', $greenhouse->id)->pluck('catalog_item_id')->all();
         $attached = array_merge($attached, array_filter([$greenhouse->structure_type_id, $greenhouse->cultivation_type_id]));
         $catalog = CatalogDirectory::visible($types, auth()->user(), $attached)->groupBy('type');
 
-        $corrections = auth()->user()->hasRole(Role::GreenhouseOwner->value)
-            ? CorrectionRequest::where('greenhouse_id', $greenhouse->id)->whereNull('cultivation_cycle_id')->where('requested_by', auth()->id())->latest()->limit(10)->get()
-            : collect();
-
-        $manager = auth()->user()->hasAnyRole([Role::Admin->value, Role::SuperAdmin->value]);
+        $manager = auth()->user()->isSeniorExpert();
         $provinces = $manager ? CatalogItem::where('type', 'province')->where('status', 'approved')->orderBy('label_fa')->get() : collect();
         $cities = $manager && $this->provinceId !== '' ? CatalogItem::where('type', 'city')->where('status', 'approved')->where('parent_id', $this->provinceId)->orderBy('label_fa')->get() : collect();
 
-        return view('livewire.greenhouse.record-wizard', ['greenhouse' => $greenhouse, 'catalog' => $catalog, 'corrections' => $corrections, 'provinces' => $provinces, 'cities' => $cities]);
+        return view('livewire.greenhouse.record-wizard', ['greenhouse' => $greenhouse, 'catalog' => $catalog, 'provinces' => $provinces, 'cities' => $cities]);
     }
 }

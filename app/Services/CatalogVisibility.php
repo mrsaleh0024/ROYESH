@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -11,7 +10,7 @@ class CatalogVisibility
 {
     public static function constrain(EloquentBuilder|QueryBuilder $query, User $user, array $attachedIds = []): void
     {
-        $staff = $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value, Role::Expert->value]);
+        $staff = $user->isSeniorExpert();
         $claims = array_keys(session()->get('catalog_claims.'.$user->id, []));
         $knownIds = array_values(array_unique(array_map('intval', array_merge($attachedIds, $claims))));
 

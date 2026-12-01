@@ -2,7 +2,8 @@
 
 namespace App\Models\Concerns;
 
-use App\Enums\Role;
+use App\Enums\WorkspacePermission;
+use App\Models\Greenhouse;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -11,26 +12,27 @@ trait VisibleToUser
 {
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value])) {
-            return $query;
-        }
-
-        if ($user->hasRole(Role::Expert->value)) {
-            return in_array($this->getTable(), ['greenhouses', 'zones', 'cultivation_cycles'], true)
-                ? $query
-                : $query->whereRaw('1 = 0');
-        }
-
-        if (! $user->hasRole(Role::GreenhouseOwner->value)) {
+        if (! $user->canUseWorkspace()) {
             return $query->whereRaw('1 = 0');
         }
 
-        $customerIds = DB::table('customer_user')->where('user_id', $user->id)->select('customer_id');
+        $assigned = $user->hasWorkspacePermission(WorkspacePermission::AllGreenhouses) ? null
+            : DB::table('greenhouse_user')->where('user_id', $user->id)->select('greenhouse_id');
+
+        if ($this->getTable() === 'greenhouses') {
+            return $assigned === null ? $query : $query->whereIn('greenhouses.id', $assigned);
+        }
+
+        $greenhouses = Greenhouse::query()->select('greenhouses.id');
+        if ($assigned !== null) {
+            $greenhouses->whereIn('greenhouses.id', $assigned);
+        }
 
         return match ($this->getTable()) {
-            'customers' => $query->whereIn('customers.id', $customerIds),
-            'greenhouses', 'activities' => $query->whereIn($this->getTable().'.customer_id', $customerIds),
-            'zones', 'cultivation_cycles' => $query->whereIn($this->getTable().'.greenhouse_id', DB::table('greenhouses')->whereIn('customer_id', $customerIds)->whereNull('deleted_at')->select('id')),
+            'zones', 'cultivation_cycles', 'activities' => $query->whereIn($this->qualifyColumn('greenhouse_id'), $greenhouses),
+            'customers' => $user->hasWorkspacePermission(WorkspacePermission::ViewContact)
+                ? $query->whereIn('customers.id', $greenhouses->select('greenhouses.customer_id'))
+                : $query->whereRaw('1 = 0'),
             default => $query->whereRaw('1 = 0'),
         };
     }

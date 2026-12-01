@@ -39,7 +39,7 @@ new class extends Component
         <div class="sidebar-caption">میز کار</div>
         <nav class="sidebar-links">
             @foreach ($items as $item)
-                @php($icon = match($item['route']) { 'dashboard' => 'layout-dashboard', 'admin.corrections' => 'clipboard-check', 'admin.catalog' => 'layers', 'admin.admins' => 'users', default => 'leaf' })
+                @php($icon = match($item['route']) { 'dashboard' => 'layout-dashboard', 'admin.activity' => 'clipboard-check', 'admin.catalog' => 'layers', 'admin.experts' => 'users', default => 'leaf' })
                 <a href="{{ route($item['route']) }}" wire:navigate @click="menuOpen = false" @if(request()->routeIs($item['route'])) aria-current="page" @endif class="sidebar-link {{ request()->routeIs($item['route']) ? 'is-active' : '' }}" title="{{ $item['label'] }}"><x-line-icon :name="$icon" /><span>{{ $item['label'] }}</span><x-line-icon name="chevron-left" class="sidebar-link-chevron" /></a>
             @endforeach
         </nav>

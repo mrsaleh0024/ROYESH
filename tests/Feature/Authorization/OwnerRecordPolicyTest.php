@@ -17,15 +17,16 @@ class OwnerRecordPolicyTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_owner_can_edit_only_their_own_open_cycle_and_greenhouse(): void
+    public function test_expert_can_edit_only_their_assigned_greenhouse_and_open_cycles(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
-        $other = User::factory()->role(Role::GreenhouseOwner)->create();
-        $admin = User::factory()->role(Role::Admin)->create();
+        $owner = User::factory()->workspaceEditor()->create();
+        $other = User::factory()->role(Role::Expert)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $crop = CatalogItem::where('type', 'crop')->firstOrFail();
         $cycle = CultivationCycle::create(['greenhouse_id' => $greenhouse->id, 'crop_id' => $crop->id, 'planting_date' => '2025-01-01']);
 

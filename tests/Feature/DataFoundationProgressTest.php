@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\Role;
 use App\Models\CatalogItem;
 use App\Models\Customer;
 use App\Models\Greenhouse;
@@ -82,14 +81,14 @@ class DataFoundationProgressTest extends TestCase
         }
     }
 
-    public function test_owner_visibility_requires_a_customer_link(): void
+    public function test_expert_visibility_requires_a_greenhouse_assignment(): void
     {
         $this->seed(RoleSeeder::class);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
         $this->assertFalse(Greenhouse::visibleTo($owner)->whereKey($greenhouse)->exists());
-        $customer->users()->attach($owner);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $this->assertTrue(Greenhouse::visibleTo($owner)->whereKey($greenhouse)->exists());
         $this->assertTrue($owner->can('view', $greenhouse));
         $this->assertTrue($owner->can('update', $greenhouse));

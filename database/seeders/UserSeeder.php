@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Role as RoleModel;
 
 class UserSeeder extends Seeder
 {
@@ -13,9 +14,6 @@ class UserSeeder extends Seeder
     {
         $this->seedSuperAdmin();
 
-        if (app()->environment(['local', 'testing'])) {
-            $this->seedDemoUsers();
-        }
     }
 
     /**
@@ -24,7 +22,11 @@ class UserSeeder extends Seeder
      */
     private function seedSuperAdmin(): void
     {
-        $mobile = env('SUPER_ADMIN_MOBILE');
+        if (User::role(RoleModel::findOrCreate(Role::SuperAdmin->value, 'web'))->exists()) {
+            return;
+        }
+
+        $mobile = config('auth.senior_expert_mobile');
         $password = env('SUPER_ADMIN_PASSWORD');
 
         if (! $mobile || ! $password) {
@@ -34,14 +36,6 @@ class UserSeeder extends Seeder
         }
 
         $this->makeUser($mobile, env('SUPER_ADMIN_NAME', 'مدیر ارشد سیستم'), $password, Role::SuperAdmin);
-    }
-
-    /** Local development accounts only. Password: Password1 */
-    private function seedDemoUsers(): void
-    {
-        $this->makeUser('09120000001', 'مدیر تست', 'Password1', Role::Admin);
-        $this->makeUser('09121111111', 'کارشناس تست', 'Password1', Role::Expert);
-        $this->makeUser('09123333333', 'گلخانه‌دار تست', 'Password1', Role::GreenhouseOwner);
     }
 
     private function makeUser(string $mobile, string $name, string $password, Role $role): void

@@ -34,7 +34,7 @@ class ActorTrackingTest extends TestCase
     public function test_activity_records_the_authenticated_actor_and_an_explicit_actor_wins(): void
     {
         $this->seed(RoleSeeder::class);
-        $actor = User::factory()->role(Role::Admin)->create();
+        $actor = User::factory()->role(Role::SuperAdmin)->create();
         $explicit = User::factory()->role(Role::GreenhouseOwner)->create();
 
         $this->actingAs($actor);
@@ -46,7 +46,7 @@ class ActorTrackingTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame($actor->id, $created->actor_id);
-        $this->assertSame(Role::Admin->value, $created->actor_role);
+        $this->assertSame(Role::SuperAdmin->value, $created->actor_role);
 
         $manual = app(ActivityLogger::class)->log($customer, 'updated', actor: $explicit);
 

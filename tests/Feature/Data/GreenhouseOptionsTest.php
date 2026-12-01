@@ -22,10 +22,11 @@ class GreenhouseOptionsTest extends TestCase
     public function test_saving_one_group_preserves_other_groups_and_no_op_is_not_logged(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $drip = CatalogItem::where('type', 'irrigation_type')->where('slug', 'drip')->firstOrFail();
         $heater = CatalogItem::where('type', 'heating_system')->where('slug', 'unit_heater_gas')->firstOrFail();
         $water = CatalogItem::where('type', 'water_source')->where('slug', 'well')->firstOrFail();
@@ -45,7 +46,7 @@ class GreenhouseOptionsTest extends TestCase
     public function test_none_cannot_be_selected_with_another_item_in_the_same_group(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
         $items = CatalogItem::where('type', 'heating_system')->whereIn('slug', ['none', 'unit_heater_gas'])->pluck('id')->all();

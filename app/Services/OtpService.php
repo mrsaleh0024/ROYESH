@@ -13,16 +13,20 @@ use Throwable;
 class OtpService
 {
     public const LENGTH = 6;
+
     public const EXPIRY_SECONDS = 120;
+
     public const MAX_VERIFY_ATTEMPTS = 5;
+
     public const RESEND_COOLDOWN_SECONDS = 60;
+
     public const MAX_SENDS_PER_MOBILE_PER_HOUR = 8;
+
     public const MAX_SENDS_PER_IP_PER_HOUR = 30;
+
     public const VERIFIED_TTL_SECONDS = 600;
 
-    public function __construct(private readonly SmsGateway $sms)
-    {
-    }
+    public function __construct(private readonly SmsGateway $sms) {}
 
     /**
      * Generate and send a code. Only a keyed hash of the code is stored.
@@ -30,6 +34,15 @@ class OtpService
      * @throws OtpSendException when throttled or when delivery fails
      */
     public function send(string $mobile, OtpPurpose $purpose): void
+    {
+        try {
+            Cache::lock("otp:send:{$mobile}", 15)->block(3, fn () => $this->deliver($mobile, $purpose));
+        } catch (LockTimeoutException) {
+            throw new OtpSendException('ارسال کد در حال انجام است. لحظه‌ای صبر کنید.', 3);
+        }
+    }
+
+    private function deliver(string $mobile, OtpPurpose $purpose): void
     {
         $this->ensureCanSend($mobile, $purpose);
 

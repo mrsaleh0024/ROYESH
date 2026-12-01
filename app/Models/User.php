@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Enums\UserStatus;
+use App\Enums\WorkspacePermission;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -30,6 +31,9 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'workspace_permissions',
+        'invitation_hash',
+        'invitation_expires_at',
     ];
 
     protected function casts(): array
@@ -38,6 +42,8 @@ class User extends Authenticatable
             'mobile_verified_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,
+            'workspace_permissions' => 'array',
+            'invitation_expires_at' => 'datetime',
         ];
     }
 
@@ -49,6 +55,27 @@ class User extends Authenticatable
     public function customers(): BelongsToMany
     {
         return $this->belongsToMany(Customer::class)->withPivot('is_primary')->withTimestamps();
+    }
+
+    public function assignedGreenhouses(): BelongsToMany
+    {
+        return $this->belongsToMany(Greenhouse::class);
+    }
+
+    public function canUseWorkspace(): bool
+    {
+        return $this->isActive() && $this->hasAnyRole([Role::SuperAdmin->value, Role::Expert->value]);
+    }
+
+    public function isSeniorExpert(): bool
+    {
+        return $this->isActive() && $this->hasRole(Role::SuperAdmin->value);
+    }
+
+    public function hasWorkspacePermission(WorkspacePermission $permission): bool
+    {
+        return $this->isSeniorExpert() || ($this->canUseWorkspace()
+            && in_array($permission->value, $this->workspace_permissions ?? [], true));
     }
 
     public function customer(): ?Customer
@@ -76,11 +103,6 @@ class User extends Authenticatable
         $name = $this->roles->first()?->name;
 
         return $name ? Role::tryFrom($name) : null;
-    }
-
-    public function requiresTwoFactor(): bool
-    {
-        return $this->hasAnyRole(Role::twoFactorValues());
     }
 
     /** Mark the mobile as verified and open the account. */

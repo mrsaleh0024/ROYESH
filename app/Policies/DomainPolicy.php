@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,17 +9,17 @@ class DomainPolicy
 {
     protected function staff(User $user): bool
     {
-        return $user->hasAnyRole([Role::Admin->value, Role::Expert->value]);
+        return $user->canUseWorkspace();
     }
 
     protected function admin(User $user): bool
     {
-        return $user->hasRole(Role::Admin->value);
+        return $user->isSeniorExpert();
     }
 
     public function viewAny(User $user): bool
     {
-        return $this->staff($user) || $user->hasRole(Role::GreenhouseOwner->value);
+        return $this->staff($user);
     }
 
     public function view(User $user, Model $model): bool
@@ -60,8 +59,7 @@ class DomainPolicy
 
     public function updateContact(User $user, Model $model): bool
     {
-        return $this->admin($user)
-            || ($user->hasRole(Role::GreenhouseOwner->value) && $this->view($user, $model));
+        return $this->admin($user);
     }
 
     public function reopen(User $user, Model $model): bool

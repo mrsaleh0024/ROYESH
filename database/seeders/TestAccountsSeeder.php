@@ -11,8 +11,8 @@ class TestAccountsSeeder extends Seeder
 {
     public function run(): void
     {
-        if (! app()->environment(['local', 'testing'])) {
-            $this->command?->warn('Test accounts can only be created in local or testing environments.');
+        if (! app()->environment('testing')) {
+            $this->command?->warn('Test accounts can only be created in the testing environment.');
 
             return;
         }
@@ -21,9 +21,7 @@ class TestAccountsSeeder extends Seeder
 
         foreach ([
             ['09000000001', 'مدیر ارشد آزمایشی', Role::SuperAdmin],
-            ['09000000002', 'مدیر آزمایشی', Role::Admin],
             ['09000000003', 'کارشناس آزمایشی', Role::Expert],
-            ['09000000004', 'گلخانه‌دار آزمایشی', Role::GreenhouseOwner],
         ] as [$mobile, $name, $role]) {
             if (User::withTrashed()->where('mobile', $mobile)->exists()) {
                 $this->command?->warn("The test number {$mobile} already exists; it was not changed.");
@@ -36,6 +34,5 @@ class TestAccountsSeeder extends Seeder
             $user->assignRole($role->value);
         }
 
-        $this->call(DemoFoundationSeeder::class);
     }
 }

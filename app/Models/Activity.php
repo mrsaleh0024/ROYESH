@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Models\Builders\ActivityBuilder;
 use App\Models\Concerns\VisibleToUser;
 use App\Support\ActivityChangeRedactor;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
@@ -58,7 +60,7 @@ class Activity extends Model
      * operations through the public Eloquent activity builder.
      */
     protected function insertAndSetId(
-        \Illuminate\Database\Eloquent\Builder $query,
+        Builder $query,
         $attributes
     ) {
         $keyName = $this->getKeyName();
@@ -69,6 +71,11 @@ class Activity extends Model
         );
 
         $this->setAttribute($keyName, $id);
+    }
+
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id')->withTrashed();
     }
 
     public function subject(): MorphTo

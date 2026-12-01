@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
-use App\Support\AuditActorContext;
 use App\Enums\Role;
 use App\Models\CatalogItem;
 use App\Models\CultivationCycle;
 use App\Models\Greenhouse;
 use App\Models\User;
+use App\Support\AuditActorContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -19,9 +19,6 @@ class CultivationCycleService
     public function save(Greenhouse $greenhouse, User $user, array $input, ?CultivationCycle $cycle = null): CultivationCycle
     {
         return app(AuditActorContext::class)->run($user, function () use ($greenhouse, $user, $input, $cycle) {
-            if ($cycle === null) {
-                abort_unless($user->hasRole(Role::GreenhouseOwner->value), 403);
-            }
             $allowed = ['zone_id', 'crop_id', 'variety_id', 'substrate_id', 'substrate_details', 'planting_date', 'expected_harvest_date', 'harvest_started_on', 'plant_count', 'planted_area_m2'];
             if (array_diff(array_keys($input), $allowed) !== []) {
                 throw ValidationException::withMessages(['cycle' => 'تغییر اطلاعات کلیدی از این بخش مجاز نیست.']);
@@ -71,8 +68,14 @@ class CultivationCycleService
                 }
 
                 $cycle ??= new CultivationCycle(['greenhouse_id' => $lockedGreenhouse->id]);
+                $canSeeLabResults = Gate::forUser($user)->allows('viewLabResults', $lockedGreenhouse);
+                if (! $canSeeLabResults && $cycle->substrate_details && (int) $cycle->substrate_id !== (int) ($values['substrate_id'] ?? null)) {
+                    throw ValidationException::withMessages(['substrate_id' => 'تغییر بستر این کشت به مجوز مشاهده نتایج آزمایش نیاز دارد.']);
+                }
                 $cycle->fill($values);
-                $cycle->substrate_details = SubstrateProfile::validate(CatalogItem::find($values['substrate_id'] ?? null), $details);
+                if ($canSeeLabResults) {
+                    $cycle->substrate_details = SubstrateProfile::validate(CatalogItem::find($values['substrate_id'] ?? null), $details);
+                }
                 if (! $cycle->harvest_ended_on && $cycle->status !== 'aborted') {
                     $cycle->status = ($values['harvest_started_on'] ?? null) ? 'harvesting' : (($values['planting_date'] > now()->toDateString()) ? 'planned' : 'growing');
                 }
@@ -86,7 +89,6 @@ class CultivationCycleService
     public function finish(Greenhouse $greenhouse, CultivationCycle $cycle, User $user, string $endDate, ?string $yieldKg = null): void
     {
         app(AuditActorContext::class)->run($user, function () use ($greenhouse, $cycle, $user, $endDate, $yieldKg) {
-            abort_unless($user->hasRole(Role::GreenhouseOwner->value), 403);
             DB::transaction(function () use ($greenhouse, $cycle, $user, $endDate, $yieldKg) {
                 $locked = CultivationCycle::whereKey($cycle->id)->where('greenhouse_id', $greenhouse->id)->lockForUpdate()->firstOrFail();
                 Gate::forUser($user)->authorize('update', $locked);

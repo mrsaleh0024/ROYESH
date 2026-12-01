@@ -23,9 +23,9 @@ class CatalogPickerTest extends TestCase
     public function test_owner_can_create_and_find_normalized_value_and_other_owner_does_not_see_it(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
-        $other = User::factory()->role(Role::GreenhouseOwner)->create();
-        $admin = User::factory()->role(Role::Admin)->create();
+        $owner = User::factory()->workspaceEditor()->create();
+        $other = User::factory()->workspaceEditor()->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $catalog = app(CatalogService::class);
 
         $item = $catalog->findOrCreateCustom(CatalogType::Crop, 'گياه ويژه', $owner);
@@ -39,7 +39,7 @@ class CatalogPickerTest extends TestCase
     public function test_custom_city_requires_its_province_and_is_auto_approved(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $province = CatalogItem::where('type', 'province')->where('slug', 'tehran')->firstOrFail();
         $city = app(CatalogService::class)->findOrCreateCustom(CatalogType::City, 'ورامین', $owner, $province->id);
         $this->assertSame('approved', $city->status);
@@ -52,11 +52,12 @@ class CatalogPickerTest extends TestCase
     public function test_a_second_owner_can_reuse_a_pending_value_only_after_entering_the_same_label(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $first = User::factory()->role(Role::GreenhouseOwner)->create();
-        $second = User::factory()->role(Role::GreenhouseOwner)->create();
+        $first = User::factory()->workspaceEditor()->create();
+        $second = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($second);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $second->assignedGreenhouses()->attach($greenhouse);
         $catalog = app(CatalogService::class);
         $item = $catalog->findOrCreateCustom(CatalogType::StructureType, 'سازه ویژه', $first);
 

@@ -4,6 +4,7 @@ namespace App\Livewire\Greenhouse;
 
 use App\Models\Greenhouse;
 use App\Models\Zone;
+use App\Services\ActivityLogger;
 use App\Services\CatalogDirectory;
 use App\Services\CatalogService;
 use App\Services\ZoneService;
@@ -53,7 +54,7 @@ class Zones extends Component
     public function mount(Greenhouse $greenhouse): void
     {
         $this->greenhouseId = $greenhouse->id;
-        $this->record();
+        app(ActivityLogger::class)->log($this->record(), 'record_viewed', description: 'zones');
     }
 
     public function startNew(): void
@@ -184,14 +185,25 @@ class Zones extends Component
     public function render()
     {
         $greenhouse = $this->record();
-        $zones = Zone::visibleTo(auth()->user())->where('greenhouse_id', $greenhouse->id)->orderBy('id')->paginate(12);
-        $attachedEquipment = $this->equipmentZoneId ? DB::table('zone_equipment')->where('zone_id', $this->zone($this->equipmentZoneId)->id)->pluck('equipment_id')->all() : [];
-        $equipment = CatalogDirectory::visible(['equipment'], auth()->user(), $attachedEquipment);
+        $canEdit = Gate::allows('manageZones', $greenhouse);
+        $canSeeNotes = Gate::allows('viewInternalNotes', $greenhouse);
+        $columns = ['id', 'greenhouse_id', 'code', 'name', 'area_m2', 'capacity_plants', 'status'];
+        if ($canSeeNotes) {
+            $columns[] = 'notes';
+        }
+        $zones = $greenhouse->zones()->select($columns)->orderBy('id')->paginate(12);
+        $equipment = collect();
+        if ($canEdit && $this->equipmentZoneId) {
+            $attachedEquipment = DB::table('zone_equipment')->where('zone_id', $this->zone($this->equipmentZoneId)->id)->pluck('equipment_id')->all();
+            $equipment = CatalogDirectory::visible(['equipment'], auth()->user(), $attachedEquipment);
+        }
         $editingZone = $this->editingId ? $this->zone($this->editingId) : null;
-        $zoneTypes = CatalogDirectory::visible(['zone_type'], auth()->user(), array_filter([$editingZone?->zone_type_id]));
+        $zoneTypes = $canEdit && $this->showForm
+            ? CatalogDirectory::visible(['zone_type'], auth()->user(), array_filter([$editingZone?->zone_type_id]))
+            : collect();
         $equipmentByZone = DB::table('zone_equipment')->join('catalog_items', 'catalog_items.id', '=', 'zone_equipment.equipment_id')
             ->whereIn('zone_id', $zones->pluck('id'))->orderBy('catalog_items.sort_order')->get(['zone_equipment.zone_id', 'zone_equipment.quantity', 'catalog_items.label_fa'])->groupBy('zone_id');
 
-        return view('livewire.greenhouse.zones', compact('greenhouse', 'zones', 'zoneTypes', 'equipment', 'equipmentByZone'));
+        return view('livewire.greenhouse.zones', compact('greenhouse', 'zones', 'zoneTypes', 'equipment', 'equipmentByZone', 'canEdit', 'canSeeNotes'));
     }
 }

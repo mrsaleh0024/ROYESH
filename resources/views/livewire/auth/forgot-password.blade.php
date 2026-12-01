@@ -20,14 +20,17 @@
             ارسال می‌شود.
         </p>
 
-        <form wire:submit="verifyCode" class="space-y-4">
+        <form wire:submit="resetPassword" class="space-y-4">
             <x-auth.input label="کد تأیید" name="code" wire:model="code" ltr inputmode="numeric"
                           autocomplete="one-time-code" maxlength="6" placeholder="------"
                           class="text-center text-lg tracking-[0.5em]" autofocus />
 
-            <x-auth.button target="verifyCode">
-                <span wire:loading.remove wire:target="verifyCode">تأیید کد</span>
-                <span wire:loading wire:target="verifyCode">در حال بررسی...</span>
+            <x-auth.input label="رمز عبور جدید" name="password" type="password" wire:model="password" autocomplete="new-password" required />
+            <x-auth.input label="تکرار رمز عبور" name="password_confirmation" type="password" wire:model="password_confirmation" autocomplete="new-password" required />
+
+            <x-auth.button target="resetPassword">
+                <span wire:loading.remove wire:target="resetPassword">ذخیره رمز جدید</span>
+                <span wire:loading wire:target="resetPassword">در حال بررسی...</span>
             </x-auth.button>
         </form>
 

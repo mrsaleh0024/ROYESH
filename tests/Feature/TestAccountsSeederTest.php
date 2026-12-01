@@ -19,9 +19,7 @@ class TestAccountsSeederTest extends TestCase
 
         foreach ([
             '09000000001' => Role::SuperAdmin,
-            '09000000002' => Role::Admin,
             '09000000003' => Role::Expert,
-            '09000000004' => Role::GreenhouseOwner,
         ] as $mobile => $role) {
             $user = User::where('mobile', $mobile)->firstOrFail();
             $this->assertTrue($user->hasRole($role->value));

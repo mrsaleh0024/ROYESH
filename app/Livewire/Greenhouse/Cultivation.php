@@ -4,14 +4,12 @@ namespace App\Livewire\Greenhouse;
 
 use App\Enums\Role;
 use App\Models\CatalogItem;
-use App\Models\CorrectionRequest;
 use App\Models\CultivationCycle;
 use App\Models\Greenhouse;
-use App\Models\Zone;
+use App\Services\ActivityLogger;
 use App\Services\CatalogDirectory;
 use App\Services\CatalogService;
 use App\Services\CatalogVisibility;
-use App\Services\CorrectionRequestService;
 use App\Services\CultivationCycleService;
 use App\Services\SubstrateProfile;
 use App\Support\JalaliDate;
@@ -43,8 +41,6 @@ class Cultivation extends Component
     public ?int $finishId = null;
 
     #[Locked]
-    public ?int $correctionId = null;
-
     public bool $showForm = false;
 
     public string $crop_id = '';
@@ -69,8 +65,6 @@ class Cultivation extends Component
 
     public string $yield_kg = '';
 
-    public string $correction_details = '';
-
     public string $notice = '';
 
     public array $customLabels = [];
@@ -85,12 +79,11 @@ class Cultivation extends Component
     public function mount(Greenhouse $greenhouse): void
     {
         $this->greenhouseId = $greenhouse->id;
-        $this->record();
+        app(ActivityLogger::class)->log($this->record(), 'record_viewed', description: 'cultivation');
     }
 
     public function startNew(): void
     {
-        abort_unless(auth()->user()->hasRole(Role::GreenhouseOwner->value), 403);
         Gate::authorize('manageCycles', $this->record());
         $this->resetForm();
         $this->showForm = true;
@@ -102,7 +95,7 @@ class Cultivation extends Component
         Gate::authorize('update', $cycle);
         $this->resetForm();
         $this->editingId = $cycle->id;
-        $this->substrateDetails = $cycle->substrate_details['fields'] ?? [];
+        $this->substrateDetails = Gate::allows('viewLabResults', $this->record()) ? ($cycle->substrate_details['fields'] ?? []) : [];
         if (! empty($this->substrateDetails['measurement_date'])) {
             $this->substrateDetails['measurement_date'] = JalaliDate::fromGregorian($this->substrateDetails['measurement_date']);
         }
@@ -157,7 +150,6 @@ class Cultivation extends Component
 
     public function startFinish(int $id): void
     {
-        abort_unless(auth()->user()->hasRole(Role::GreenhouseOwner->value), 403);
         $cycle = $this->cycle($id);
         Gate::authorize('update', $cycle);
         $this->resetForm();
@@ -186,33 +178,7 @@ class Cultivation extends Component
             return;
         }
         $this->resetForm();
-        $this->notice = 'پایان برداشت ثبت شد. برای اصلاح این سابقه می‌توانید درخواست بفرستید.';
-    }
-
-    public function startCorrection(int $id): void
-    {
-        $cycle = $this->cycle($id);
-        Gate::authorize('view', $cycle);
-        $this->resetForm();
-        $this->correctionId = $cycle->id;
-    }
-
-    public function sendCorrection(CorrectionRequestService $service): void
-    {
-        $greenhouse = $this->record();
-        $cycle = $this->cycle($this->correctionId ?? 0);
-        $this->resetErrorBag();
-        try {
-            $service->request(auth()->user(), $greenhouse, $this->correction_details, $cycle);
-        } catch (ValidationException $exception) {
-            foreach ($exception->errors() as $field => $messages) {
-                $this->addError($field === 'details' ? 'correction_details' : $field, $messages[0]);
-            }
-
-            return;
-        }
-        $this->resetForm();
-        $this->notice = 'درخواست اصلاح برای بررسی مدیر ثبت شد.';
+        $this->notice = 'پایان برداشت ثبت شد.';
     }
 
     public function cancel(): void
@@ -259,7 +225,7 @@ class Cultivation extends Component
     private function resetForm(): void
     {
         $this->substrateDetails = [];
-        $this->reset(['editingId', 'editingClosed', 'finishId', 'correctionId', 'showForm', 'crop_id', 'variety_id', 'zone_id', 'substrate_id', 'planting_date', 'expected_harvest_date', 'harvest_started_on', 'plant_count', 'planted_area_m2', 'end_date', 'yield_kg', 'correction_details', 'notice', 'customLabels']);
+        $this->reset(['editingId', 'editingClosed', 'finishId', 'showForm', 'crop_id', 'variety_id', 'zone_id', 'substrate_id', 'planting_date', 'expected_harvest_date', 'harvest_started_on', 'plant_count', 'planted_area_m2', 'end_date', 'yield_kg', 'notice', 'customLabels']);
         $this->resetErrorBag();
     }
 
@@ -289,31 +255,45 @@ class Cultivation extends Component
     public function render()
     {
         $greenhouse = $this->record();
-        $cycles = CultivationCycle::visibleTo(auth()->user())->where('greenhouse_id', $greenhouse->id)
-            ->with(['crop:id,label_fa', 'zone:id,name', 'substrate:id,label_fa,slug'])->orderByDesc('planting_date')->orderByDesc('id')->paginate(12);
+        $canEdit = Gate::allows('manageCycles', $greenhouse);
+        $canSeeNotes = Gate::allows('viewInternalNotes', $greenhouse);
+        $canSeeLabResults = Gate::allows('viewLabResults', $greenhouse);
+        if (! $canSeeLabResults) {
+            $this->substrateDetails = [];
+        }
+        $columns = ['id', 'greenhouse_id', 'cycle_code', 'crop_id', 'zone_id', 'status', 'planting_date',
+            'expected_harvest_date', 'harvest_started_on', 'harvest_ended_on', 'plant_count', 'substrate_id'];
+        if ($canSeeLabResults) {
+            $columns[] = 'substrate_details';
+        }
+        if ($canSeeNotes) {
+            $columns[] = 'notes';
+        }
+        $cycles = $greenhouse->cycles()->select($columns)
+            ->with(['crop:id,label_fa', 'zone:id,name', 'substrate:id,label_fa,slug'])
+            ->orderByDesc('planting_date')->orderByDesc('id')->paginate(12);
         $editing = $this->editingId ? $this->cycle($this->editingId) : null;
         if ($editing) {
             Gate::authorize('update', $editing);
         }
         $attached = array_filter([$editing?->crop_id, $editing?->variety_id, $editing?->substrate_id]);
-        $catalog = CatalogDirectory::visible(['crop', 'substrate'], auth()->user(), $attached)->groupBy('type');
+        $catalog = $canEdit && $this->showForm
+            ? CatalogDirectory::visible(['crop', 'substrate'], auth()->user(), $attached)->groupBy('type')
+            : collect();
         $varieties = collect();
-        if (ctype_digit($this->crop_id)) {
+        if ($canEdit && $this->showForm && ctype_digit($this->crop_id)) {
             $varietyQuery = CatalogItem::where('type', 'variety')->where('parent_id', (int) $this->crop_id);
             CatalogVisibility::constrain($varietyQuery, auth()->user(), $attached);
             $varieties = $varietyQuery->orderBy('label_fa')->get();
         }
-        $corrections = collect();
-        if (auth()->user()->hasRole(Role::GreenhouseOwner->value)) {
-            $corrections = CorrectionRequest::where('greenhouse_id', $greenhouse->id)
-                ->where('requested_by', auth()->id())->whereIn('cultivation_cycle_id', $cycles->pluck('id'))
-                ->orderByDesc('id')->get()->groupBy('cultivation_cycle_id');
-        }
 
         return view('livewire.greenhouse.cultivation', [
+            'canEdit' => $canEdit,
+            'canSeeNotes' => $canSeeNotes,
+            'canSeeLabResults' => $canSeeLabResults,
             'substrateProfile' => SubstrateProfile::forItem($catalog->get('substrate', collect())->firstWhere('id', (int) $this->substrate_id)),
-            'greenhouse' => $greenhouse, 'cycles' => $cycles, 'catalog' => $catalog, 'corrections' => $corrections, 'varieties' => $varieties,
-            'zones' => Zone::where('greenhouse_id', $greenhouse->id)->orderBy('code')->get(['id', 'name', 'code']),
+            'greenhouse' => $greenhouse, 'cycles' => $cycles, 'catalog' => $catalog, 'varieties' => $varieties,
+            'zones' => $canEdit && $this->showForm ? $greenhouse->zones()->orderBy('code')->get(['id', 'name', 'code']) : collect(),
         ]);
     }
 }

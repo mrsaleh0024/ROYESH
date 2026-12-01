@@ -23,11 +23,12 @@ class CorrectionRequestTest extends TestCase
     public function test_owner_requests_a_closed_cycle_correction_and_admin_resolves_it(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
-        $admin = User::factory()->role(Role::Admin)->create();
+        $owner = User::factory()->workspaceEditor()->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $crop = CatalogItem::where('type', 'crop')->firstOrFail();
         $cycle = CultivationCycle::create(['greenhouse_id' => $greenhouse->id, 'crop_id' => $crop->id, 'planting_date' => '2025-01-01', 'harvest_ended_on' => '2025-07-01']);
 
@@ -45,7 +46,7 @@ class CorrectionRequestTest extends TestCase
     public function test_owner_cannot_request_a_correction_for_another_owners_greenhouse(): void
     {
         $this->seed(RoleSeeder::class);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری دیگر', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه دیگر']);
 
@@ -56,10 +57,11 @@ class CorrectionRequestTest extends TestCase
     public function test_owner_cannot_submit_an_open_cycle_as_locked_history(): void
     {
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $cycle = CultivationCycle::create(['greenhouse_id' => $greenhouse->id, 'crop_id' => CatalogItem::where('type', 'crop')->firstOrFail()->id, 'planting_date' => '2025-01-01']);
 
         $this->expectException(ValidationException::class);

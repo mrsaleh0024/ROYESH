@@ -35,34 +35,19 @@
                     <button type="button" wire:click="correctLocation" wire:loading.attr="disabled" wire:target="correctLocation" class="mt-4 rounded-lg border border-green-700 px-4 py-2 text-sm font-semibold text-green-700 disabled:opacity-60">ذخیره موقعیت</button>
                 </div>
             @endif
-            @if (auth()->user()->hasRole('greenhouse_owner') && $step === 1)
-                <div class="mb-6 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-7 text-gray-700">
-                    <p>برای اصلاح شماره تماس ثبت‌نام، مالکیت یا استان و شهر، درخواست خود را برای مدیر بفرستید.</p>
-                    <button type="button" wire:click="$toggle('showCorrection')" class="mt-2 font-semibold text-green-700 hover:underline">{{ $showCorrection ? 'بستن فرم درخواست' : 'درخواست اصلاح اطلاعات کلیدی' }}</button>
-                    @if ($showCorrection)
-                        <label for="key-correction" class="mt-4 block font-semibold">توضیح درخواست</label>
-                        <textarea id="key-correction" wire:model="correctionDetails" rows="3" maxlength="2000" class="mt-2 w-full rounded-xl border-gray-300 text-sm focus:border-green-600 focus:ring-green-600"></textarea>
-                        @error('correctionDetails')<p role="alert" class="mt-2 text-red-700">{{ $message }}</p>@enderror
-                        <button type="button" wire:click="requestCorrection" wire:loading.attr="disabled" wire:target="requestCorrection" class="mt-3 rounded-lg bg-green-700 px-4 py-2 font-semibold text-white disabled:opacity-60">ارسال درخواست</button>
-                    @endif
-                    @foreach ($corrections as $correction)
-                        <div class="mt-4 border-t border-gray-200 pt-3"><p class="font-semibold">{{ $correction->status === 'pending' ? 'در انتظار بررسی' : 'بررسی‌شده' }}</p><p class="whitespace-pre-wrap">{{ $correction->details }}</p>@if ($correction->resolution)<p>پاسخ مدیر: {{ $correction->resolution }}</p>@endif</div>
-                    @endforeach
-                </div>
-            @endif
             @if ($errors->any())
                 <div role="alert" class="mb-6 rounded-xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">برخی اطلاعات نیاز به بررسی دارند. پیام کنار هر بخش را ببینید.</div>
             @endif
 
             @if ($step === 1)
                 <p class="text-xs font-semibold text-green-700">بخش اول</p>
-                <h2 id="step-heading" class="mt-2 text-xl font-bold text-gray-900">با گلخانه شما آشنا شویم</h2>
+                <h2 id="step-heading" class="mt-2 text-xl font-bold text-gray-900">اطلاعات پایه گلخانه</h2>
                 <p class="mt-2 text-sm leading-7 text-gray-600">نام گلخانه برای شناسایی پرونده لازم است؛ بقیه موارد را هر زمان خواستید کامل کنید.</p>
                 <div class="mt-8 grid gap-6 sm:grid-cols-2">
                     <div class="sm:col-span-2"><label for="record-name" class="block text-sm font-semibold text-gray-800">نام گلخانه <span class="text-red-700">*</span></label><input id="record-name" wire:model="name" aria-required="true" @error('name') aria-invalid="true" aria-describedby="name-error" @enderror class="mt-2 w-full rounded-xl border-gray-300 px-4 py-3 text-sm focus:border-green-600 focus:ring-green-600">@error('name') <p id="name-error" class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror</div>
                     <div><label for="record-area" class="block text-sm font-semibold text-gray-800">مساحت گلخانه</label><div class="relative mt-2"><input id="record-area" type="number" min="0.01" step="0.01" inputmode="decimal" wire:model="area_m2" aria-describedby="area-hint" class="w-full rounded-xl border-gray-300 px-4 py-3 pe-20 text-sm focus:border-green-600 focus:ring-green-600"><span class="absolute inset-y-0 end-4 flex items-center text-xs text-gray-500">متر مربع</span></div><p id="area-hint" class="mt-2 text-xs leading-6 text-gray-500">مساحت تقریبی را هم می‌توانید ثبت کنید.</p>@error('area_m2') <p class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror</div>
                     <div><livewire:shared.jalali-picker wire:model="commissioned_on" label="تاریخ شروع بهره‌برداری" /><p id="commissioned-hint" class="mt-2 text-xs leading-6 text-gray-500">اختیاری، به تاریخ شمسی: سال/ماه/روز</p>@error('commissioned_on') <p class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror</div>
-                    <div class="sm:col-span-2"><label for="record-address" class="block text-sm font-semibold text-gray-800">نشانی دقیق</label><textarea id="record-address" rows="3" wire:model="address" class="mt-2 w-full rounded-xl border-gray-300 px-4 py-3 text-sm focus:border-green-600 focus:ring-green-600" placeholder="نشانی، مسیر دسترسی یا نشانه‌ای نزدیک گلخانه"></textarea>@error('address') <p class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror</div>
+                    @can('viewContact', $greenhouse) <div class="sm:col-span-2"><label for="record-address" class="block text-sm font-semibold text-gray-800">نشانی دقیق</label><textarea id="record-address" rows="3" wire:model="address" class="mt-2 w-full rounded-xl border-gray-300 px-4 py-3 text-sm focus:border-green-600 focus:ring-green-600" placeholder="نشانی، مسیر دسترسی یا نشانه‌ای نزدیک گلخانه"></textarea>@error('address') <p class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror</div> @endcan
                 </div>
                 <details class="mt-7 rounded-xl bg-gray-50 p-4"><summary class="cursor-pointer text-sm font-semibold text-gray-800">موقعیت جغرافیایی و ارتفاع <span class="font-normal text-gray-500">(اختیاری)</span></summary><p class="mt-3 text-xs leading-6 text-gray-600">اگر مختصات را می‌دانید، عرض و طول را با هم وارد کنید.</p><div class="mt-4 grid gap-4 sm:grid-cols-3">@foreach (['latitude' => 'عرض جغرافیایی', 'longitude' => 'طول جغرافیایی', 'altitude_m' => 'ارتفاع از سطح دریا (متر)'] as $field => $label)<div><label for="{{ $field }}" class="block text-xs font-semibold text-gray-700">{{ $label }}</label><input id="{{ $field }}" wire:model="{{ $field }}" dir="ltr" inputmode="decimal" class="mt-2 w-full rounded-lg border-gray-300 text-sm focus:border-green-600 focus:ring-green-600">@error($field) <p class="mt-2 text-xs text-red-700">{{ $message }}</p> @enderror</div>@endforeach</div></details>
             @elseif ($step === 2)

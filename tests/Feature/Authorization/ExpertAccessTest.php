@@ -23,6 +23,7 @@ class ExpertAccessTest extends TestCase
         $expert = User::factory()->role(Role::Expert)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $expert->assignedGreenhouses()->attach($greenhouse);
 
         $this->assertTrue($expert->can('view', $greenhouse));
         $this->assertFalse($expert->can('create', Greenhouse::class));
@@ -43,21 +44,20 @@ class ExpertAccessTest extends TestCase
         $expert = User::factory()->role(Role::Expert)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
+        $expert->assignedGreenhouses()->attach($greenhouse);
 
         $this->expectException(AuthorizationException::class);
         app(GreenhouseService::class)->syncOptions($greenhouse, [], $expert);
     }
 
-    public function test_admin_and_super_admin_can_still_update_greenhouses(): void
+    public function test_senior_expert_can_update_greenhouses(): void
     {
         $this->seed(RoleSeeder::class);
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
 
-        foreach ([Role::Admin, Role::SuperAdmin] as $role) {
-            $user = User::factory()->role($role)->create();
-            $this->assertTrue($user->can('update', $greenhouse));
-            $this->assertTrue($user->can('updateContact', $customer));
-        }
+        $senior = User::factory()->role(Role::SuperAdmin)->create();
+        $this->assertTrue($senior->can('update', $greenhouse));
+        $this->assertTrue($senior->can('updateContact', $customer));
     }
 }

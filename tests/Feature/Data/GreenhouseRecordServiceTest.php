@@ -20,10 +20,11 @@ class GreenhouseRecordServiceTest extends TestCase
     public function test_owner_can_save_non_key_fields_but_cannot_change_ownership(): void
     {
         $this->seed(RoleSeeder::class);
-        $owner = User::factory()->role(Role::GreenhouseOwner)->create();
+        $owner = User::factory()->workspaceEditor()->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $customer->users()->attach($owner);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'نام اول']);
+        $owner->assignedGreenhouses()->attach($greenhouse);
         $service = app(GreenhouseRecordService::class);
 
         $service->saveBasics($greenhouse, $owner, ['name' => 'نام دوم', 'area_m2' => '200.50']);
@@ -40,7 +41,7 @@ class GreenhouseRecordServiceTest extends TestCase
     public function test_coordinate_pair_is_validated_before_saving(): void
     {
         $this->seed(RoleSeeder::class);
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
         $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه']);
 

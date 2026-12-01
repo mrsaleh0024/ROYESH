@@ -3,7 +3,6 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\CatalogType;
-use App\Enums\Role;
 use App\Models\CatalogItem;
 use App\Services\CatalogService;
 use Illuminate\Support\Facades\Validator;
@@ -127,7 +126,7 @@ class CatalogManager extends Component
 
     private function authorizeManager(): void
     {
-        abort_unless(auth()->user()?->hasAnyRole([Role::Admin->value, Role::SuperAdmin->value]), 403);
+        abort_unless(auth()->user()?->isSeniorExpert(), 403);
     }
 
     public function render()

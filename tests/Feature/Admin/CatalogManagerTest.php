@@ -24,7 +24,7 @@ class CatalogManagerTest extends TestCase
     {
         $this->withoutVite();
         $this->seed(RoleSeeder::class);
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $item = CatalogItem::create(['type' => 'crop', 'slug' => 'custom_abc', 'label_fa' => 'محصول نمونه', 'status' => 'pending', 'source' => 'user']);
 
         Livewire::actingAs($admin)->test(CatalogManager::class)->call('startReview', $item->id)
@@ -36,7 +36,7 @@ class CatalogManagerTest extends TestCase
     {
         $this->withoutVite();
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
-        $admin = User::factory()->role(Role::Admin)->create();
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
         $source = CatalogItem::create(['type' => 'equipment', 'slug' => 'custom_fan', 'label_fa' => 'فن ویژه', 'status' => 'pending', 'source' => 'user']);
         $target = CatalogItem::where('type', 'equipment')->where('slug', 'exhaust_fan')->firstOrFail();
         $customer = Customer::create(['full_name' => 'مشتری', 'mobile' => '09123456789']);
