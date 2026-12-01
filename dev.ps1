@@ -6,6 +6,20 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
+if ($Mode -ne 'db') {
+    # Keep the lock for the lifetime of this PowerShell process, including startup.
+    $newDevInstance = $false
+    $devInstance = [Threading.Mutex]::new($true, 'Local\GreenhouseHub.Dev.8000', [ref]$newDevInstance)
+    if (-not $newDevInstance) {
+        Write-Error 'GreenhouseHub is already starting or running. Use the existing dev window.'
+    }
+
+    $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+    if ($listeners.Port -contains 8000) {
+        Write-Error 'Port 8000 is already in use. Close the existing server before starting GreenhouseHub.'
+    }
+}
+
 function Invoke-Checked {
     param([string]$Program, [Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
 
