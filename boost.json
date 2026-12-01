@@ -1,7 +1,6 @@
 {
     "agents": [
-        "codex",
-        "grok_build"
+        "codex"
     ],
     "cloud": true,
     "guidelines": true,
