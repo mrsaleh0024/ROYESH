@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\WorkspacePermission;
 use App\Models\Greenhouse;
 use App\Services\DashboardFilters;
+use App\Services\DashboardWorklist;
 use App\Services\VisitWorkspace;
 use App\Support\PersianText;
 use Illuminate\Contracts\View\View;
@@ -12,7 +13,7 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, DashboardFilters $dashboardFilters, VisitWorkspace $visits): View
+    public function __invoke(Request $request, DashboardFilters $dashboardFilters, VisitWorkspace $visits, DashboardWorklist $worklist): View
     {
         $user = $request->user();
         $canEdit = $user->hasWorkspacePermission(WorkspacePermission::EditGreenhouse);
@@ -29,9 +30,10 @@ class DashboardController extends Controller
         } else {
             $search = '';
         }
-        $dashboardFilters->apply($visibleGreenhouses, $filters);
-
         $params = $search === '' ? $filters : ['q' => $search] + $filters;
+        $work = $canSeeVisits ? $worklist->forDashboard($request, $user, Greenhouse::visibleTo($user), $params) : null;
+
+        $dashboardFilters->apply($visibleGreenhouses, $filters);
         $records = $visibleGreenhouses
             ->select('id', 'greenhouse_code', 'name', 'area_m2', 'status', 'completeness_percent', 'updated_at')
             ->withCount('zones')
@@ -47,6 +49,7 @@ class DashboardController extends Controller
             'filters' => $filters,
             'filterOptions' => $filterOptions,
             'canEdit' => $canEdit,
+            'work' => $work,
             'archivedRecords' => $user->isSeniorExpert()
                 ? Greenhouse::onlyTrashed()->select('id', 'name', 'greenhouse_code')->latest('deleted_at')->paginate(10, ['*'], 'archived')->appends($params)
                 : collect(),

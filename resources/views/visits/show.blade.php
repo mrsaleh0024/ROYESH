@@ -93,7 +93,7 @@
             <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
                 <h2 class="font-bold">مشکلات و اقدامات</h2>
                 @forelse ($visit->issues as $issue)
-                    <article id="issue-{{ $issue->id }}" class="space-y-3 rounded-xl border border-gray-200 p-3 sm:p-4">
+                    <article id="issue-{{ $issue->id }}" class="scroll-mt-20 space-y-3 rounded-xl border border-gray-200 p-3 target:ring-2 target:ring-green-600 sm:p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <h3 class="break-words font-semibold">{{ $issue->title }}</h3>
                             <span class="rounded-full bg-gray-100 px-2 py-1 text-xs">{{ \App\Models\VisitIssue::STATUSES[$issue->status] }}</span>
@@ -109,7 +109,7 @@
                         @endif
                         <ul class="space-y-2">
                             @foreach ($issue->actions as $action)
-                                <li class="rounded-lg bg-gray-50 p-3">
+                                <li id="action-{{ $action->id }}" class="scroll-mt-20 rounded-lg bg-gray-50 p-3 target:ring-2 target:ring-green-600">
                                     <p class="font-semibold">{{ $action->title }}</p>
                                     <p class="mt-1 text-xs text-gray-700">{{ \App\Models\VisitAction::STATUSES[$action->status] }} · {{ $action->expert?->name }} @if($action->due_on) · مهلت <bdi>{{ \App\Support\JalaliDate::fromGregorian($action->due_on) }}</bdi> @endif</p>
                                     @if($action->description)<p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ $action->description }}</p>@endif

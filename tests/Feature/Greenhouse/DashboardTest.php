@@ -17,6 +17,100 @@ class DashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_worklist_limits_findings_to_visible_greenhouses_and_can_filter_unaddressed_issues(): void
+    {
+        $this->withoutVite();
+        $expert = User::factory()->role(Role::Expert)->create([
+            'workspace_permissions' => [WorkspacePermission::ViewVisits->value],
+        ]);
+        $colleague = User::factory()->role(Role::Expert)->create();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه ارجاع‌شده']);
+        $private = Greenhouse::create(['name' => 'گلخانه خصوصی']);
+        $archived = Greenhouse::create(['name' => 'گلخانه بایگانی']);
+        $expert->assignedGreenhouses()->attach([$greenhouse->id, $archived->id]);
+
+        foreach ([$greenhouse, $private, $archived] as $record) {
+            $visit = $record->visits()->create(['expert_id' => $colleague->id, 'type' => 'initial', 'status' => 'completed']);
+            $visit->issues()->forceCreate(['greenhouse_id' => $record->id, 'title' => 'مشکل '.$record->name, 'description' => 'علائم ثبت‌شده']);
+        }
+
+        $archived->delete();
+        $visit = $greenhouse->visits()->sole();
+        $issue = $visit->issues()->forceCreate([
+            'greenhouse_id' => $greenhouse->id, 'title' => 'مشکل دارای اقدام', 'description' => 'علائم ثبت‌شده', 'status' => 'in_progress',
+        ]);
+        $issue->actions()->create(['expert_id' => $colleague->id, 'title' => 'تهویه شبانه']);
+        $visit->issues()->forceCreate([
+            'greenhouse_id' => $greenhouse->id, 'title' => 'پرونده رفع شده', 'description' => 'علائم ثبت‌شده', 'status' => 'closed',
+        ]);
+
+        $this->actingAs($expert)->get(route('dashboard', ['work_expert' => $expert->id]))->assertOk()
+            ->assertViewHas('work', fn ($work) => $work['counts']['issues'] === 2 && $work['expert'] === null)
+            ->assertSee('مشکل گلخانه ارجاع‌شده')->assertSee('آخرین اقدام · تهویه شبانه')
+            ->assertSee(route('visits.show', [$greenhouse, $visit]).'#issue-'.$issue->id)
+            ->assertDontSee('مشکل گلخانه خصوصی')->assertDontSee('مشکل گلخانه بایگانی')
+            ->assertDontSee('پرونده رفع شده')->assertDontSee('id="work-expert"', false);
+
+        $this->get(route('dashboard', ['work' => 'issues', 'work_without_action' => '1']))->assertOk()
+            ->assertSee('مشکل گلخانه ارجاع‌شده')->assertDontSee('مشکل دارای اقدام');
+
+        $this->actingAs($colleague)->get(route('dashboard', ['work' => 'issues']))->assertOk()
+            ->assertViewHas('work', null)->assertDontSee('id="worklist"', false);
+    }
+
+    public function test_worklist_prioritizes_todays_visits_in_tehran_and_senior_can_filter_by_expert(): void
+    {
+        $this->withoutVite();
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(18, 0));
+        $senior = User::factory()->role(Role::SuperAdmin)->create();
+        $expert = User::factory()->role(Role::Expert)->create([
+            'workspace_permissions' => [WorkspacePermission::ViewVisits->value],
+        ]);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه برنامه‌ریزی']);
+        $expert->assignedGreenhouses()->attach($greenhouse);
+        $base = ['expert_id' => $expert->id, 'type' => 'periodic', 'status' => 'scheduled'];
+        $yesterday = $greenhouse->visits()->create($base + ['scheduled_at' => '2026-11-30 20:29:59', 'schedule_note' => 'موعد قبلی']);
+        $today = $greenhouse->visits()->create($base + ['scheduled_at' => '2026-11-30 20:30:00', 'schedule_note' => 'موعد امروز']);
+        $greenhouse->visits()->create($base + ['scheduled_at' => '2026-12-01 20:30:00', 'schedule_note' => 'موعد فردا']);
+        $greenhouse->visits()->create(['expert_id' => $senior->id] + $base + ['scheduled_at' => '2026-12-01 12:00:00', 'schedule_note' => 'موعد کارشناس ارشد']);
+
+        $this->actingAs($senior)->get(route('dashboard', ['work' => 'visits', 'work_expert' => $expert->id]))->assertOk()
+            ->assertViewHas('work', fn ($work) => $work['counts']['visits'] === 2)
+            ->assertSeeInOrder(['موعد امروز', 'موعد قبلی'])
+            ->assertSee(route('visits.edit', [$greenhouse, $today, 'mode' => 'completed']))
+            ->assertDontSee('موعد فردا')->assertDontSee('موعد کارشناس ارشد');
+
+        $this->actingAs($expert)->get(route('dashboard', ['work' => 'visits', 'work_expert' => $senior->id]))->assertOk()
+            ->assertViewHas('work', fn ($work) => $work['counts']['visits'] === 3)
+            ->assertSee(route('visits.show', [$greenhouse, $yesterday]))
+            ->assertDontSee(route('visits.edit', [$greenhouse, $today, 'mode' => 'completed']));
+    }
+
+    public function test_worklist_paginates_completed_actions_missing_a_result_or_outcome(): void
+    {
+        $this->withoutVite();
+        $senior = User::factory()->role(Role::SuperAdmin)->create();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه ارزیابی']);
+        $visit = $greenhouse->visits()->create(['expert_id' => $senior->id, 'type' => 'initial', 'status' => 'completed']);
+        $issue = $visit->issues()->forceCreate(['greenhouse_id' => $greenhouse->id, 'title' => 'عارضه برگ', 'description' => 'علائم']);
+        $base = ['expert_id' => $senior->id, 'status' => 'completed'];
+        foreach (range(1, 5) as $index) {
+            $last = $issue->actions()->create($base + ['title' => 'اقدام بدون ارزیابی '.$index, 'result' => ' ']);
+        }
+        $issue->actions()->create($base + ['title' => 'با نتیجه متنی', 'result' => 'بهبود یافت']);
+        $issue->actions()->create($base + ['title' => 'با ارزیابی ساختاریافته', 'outcome' => 'improved']);
+        $issue->actions()->create(['status' => 'pending'] + $base + ['title' => 'اقدام در انتظار اجرا']);
+
+        $this->actingAs($senior)->get(route('dashboard', ['work' => 'actions']))->assertOk()
+            ->assertViewHas('work', fn ($work) => $work['counts']['actions'] === 5)
+            ->assertSee('موارد بعدی')->assertDontSee('اقدام بدون ارزیابی 5')
+            ->assertDontSee('با نتیجه متنی')->assertDontSee('با ارزیابی ساختاریافته')->assertDontSee('اقدام در انتظار اجرا');
+
+        $this->get(route('dashboard', ['work' => 'actions', 'work_page' => 2]))->assertOk()
+            ->assertSee('اقدام بدون ارزیابی 5')->assertSee('موارد قبلی')
+            ->assertSee(route('visits.show', [$greenhouse, $visit]).'#action-'.$last->id);
+    }
+
     public function test_search_is_available_only_with_more_than_two_visible_greenhouses(): void
     {
         $this->withoutVite();

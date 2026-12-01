@@ -5,21 +5,23 @@
                 <x-line-icon name="clipboard" /><p>{{ session('greenhouse_notice') }}</p>
             </div>
         @endif
-        <div class="flex flex-wrap items-end justify-between gap-5">
+        <div class="flex flex-wrap items-end justify-between gap-2 sm:gap-5">
             <div>
                 <p class="flex items-center gap-2 text-sm font-semibold text-green-700"><x-line-icon name="greenhouse" /> فضای کار شما</p>
                 <h1 class="mt-2 text-2xl font-bold leading-10 text-gray-900 sm:text-3xl">{{ auth()->user()->name }}، خوش آمدید</h1>
-                <p class="mt-2 text-sm leading-7 text-gray-600">وضعیت پرونده‌های گلخانه را اینجا دنبال کنید.</p>
             </div>
-            <span class="rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-green-700">{{ auth()->user()->primaryRole()?->label() }}</span>
+            <span class="hidden rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-green-700 sm:inline-block">{{ auth()->user()->primaryRole()?->label() }}</span>
         </div>
 
+        @if ($work)
+            <x-dashboard-worklist :work="$work" />
+        @endif
 
         <section aria-labelledby="records-heading" class="mt-10">
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <p class="text-xs font-semibold text-green-700">{{ $records->total() }} {{ $search === '' && $filters === [] ? 'پرونده' : 'نتیجه' }}</p>
-                    <h2 id="records-heading" class="mt-2 text-xl font-bold text-gray-900">گلخانه‌ها</h2>
+                    <h2 id="records-heading" class="mt-2 scroll-mt-4 text-xl font-bold text-gray-900">گلخانه‌ها</h2>
                 </div>
                 @can('create', \App\Models\Greenhouse::class)
                     <a href="{{ route('greenhouses.create') }}" class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-green-700/20 bg-white px-4 py-2.5 text-sm font-semibold text-green-700 hover:border-green-700/40 hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700">
