@@ -30,7 +30,7 @@
                     x-init="$nextTick(() => { const context = new URLSearchParams(location.search).get('assistant'); if (context === 'open') $dispatch('assistant-open', {}); if (context === 'file') document.querySelector('[data-assistant-record]')?.click() })">
                     <button type="button" @click="$dispatch('assistant-open', { opener: $el })" aria-label="گفت‌وگو با دستیار رویش"
                         aria-haspopup="dialog" aria-controls="assistant-dialog"
-                        class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-slate-900 px-3.5 text-sm font-bold text-white shadow-lg hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900 sm:left-6">
+                        class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-green-700/25 bg-white px-3.5 text-sm font-bold text-green-800 shadow-md hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700 sm:left-6">
                         <x-line-icon name="bot" class="!size-[22px] shrink-0" />
                         <span class="hidden sm:inline">دستیار رویش</span>
                     </button>

@@ -21,11 +21,11 @@
     width: min(30rem, calc(100% - 2rem));
     padding: 0;
     overflow: hidden;
-    box-shadow: 0 24px 70px rgb(15 23 42 / 0.24);
+    box-shadow: var(--shadow-float);
 }
 
 .assistant-dialog::backdrop {
-    background: rgb(15 23 42 / 0.30);
+    background: rgb(var(--theme-text) / 0.30);
 }
 
 .assistant-panel {
