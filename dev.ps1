@@ -16,7 +16,7 @@ if ($Mode -ne 'db') {
 
     $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
     if ($listeners.Port -contains 8000) {
-        Write-Error 'Port 8000 is already in use. Close the existing server before starting GreenhouseHub.'
+        Write-Error 'Port 8000 is already in use. Close the existing server before starting ROYESH.'
     }
 }
 
