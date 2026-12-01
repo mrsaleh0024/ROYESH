@@ -94,7 +94,9 @@ class VisitWorkspaceTest extends TestCase
         $other->visits()->create(['expert_id' => $expert->id, 'type' => 'periodic', 'status' => 'completed', 'visited_at' => $day->copy()->addDay()]);
         $date = JalaliDate::fromGregorian($day);
         $this->actingAs($expert)->get(route('dashboard', ['open_issue' => '1', 'visit_from' => $date, 'visit_to' => $date]))
-            ->assertOk()->assertSee($greenhouse->name)->assertDontSee($other->name);
+            ->assertOk()
+            ->assertViewHas('records', fn ($records) => $records->pluck('id')->all() === [$greenhouse->id])
+            ->assertViewHas('work', fn ($work) => $work['counts']['issues'] === 2);
     }
 
     public function test_visit_plan_uses_only_a_date_and_note_and_can_be_completed_directly(): void
