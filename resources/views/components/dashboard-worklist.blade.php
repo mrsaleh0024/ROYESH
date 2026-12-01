@@ -3,8 +3,8 @@
 @php
     $sections = [
         'issues' => ['label' => 'مشکلات باز', 'icon' => 'layers', 'heading' => 'مشکلات در جریان', 'empty' => 'مشکل بازی در این نما وجود ندارد.'],
-        'visits' => ['label' => 'موعد بازدید', 'icon' => 'calendar-days', 'heading' => 'بازدیدهای امروز و عقب‌افتاده', 'empty' => 'بازدیدی برای امروز یا روزهای گذشته در انتظار ثبت نیست.'],
-        'actions' => ['label' => 'بدون نتیجه', 'icon' => 'clipboard-check', 'heading' => 'اقدام‌های بدون نتیجه', 'empty' => 'اقدام انجام‌شده‌ای در انتظار ثبت نتیجه نیست.'],
+        'visits' => ['label' => 'موعد بازدید', 'icon' => 'calendar-days', 'heading' => 'بازدیدهای برنامه‌ریزی‌شده', 'empty' => 'هنوز موعد بازدیدی در انتظار انجام نیست.'],
+        'actions' => ['label' => 'نتیجه ثبت‌نشده', 'icon' => 'clipboard-check', 'heading' => 'اقدام‌های انجام‌شده در انتظار نتیجه', 'empty' => 'اقدام انجام‌شده‌ای در انتظار ثبت نتیجه نیست.'],
     ];
     $persian = fn ($value) => str_replace(range(0, 9), mb_str_split('۰۱۲۳۴۵۶۷۸۹'), (string) $value);
     $section = $work['section'];

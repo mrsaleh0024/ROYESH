@@ -72,16 +72,17 @@ class DashboardTest extends TestCase
         $yesterday = $greenhouse->visits()->create($base + ['scheduled_at' => '2026-11-30 20:29:59', 'schedule_note' => 'موعد قبلی']);
         $today = $greenhouse->visits()->create($base + ['scheduled_at' => '2026-11-30 20:30:00', 'schedule_note' => 'موعد امروز']);
         $greenhouse->visits()->create($base + ['scheduled_at' => '2026-12-01 20:30:00', 'schedule_note' => 'موعد فردا']);
+        $greenhouse->visits()->create(['status' => 'cancelled', 'schedule_note' => 'موعد لغوشده'] + $base + ['scheduled_at' => '2026-12-02 12:00:00']);
         $greenhouse->visits()->create(['expert_id' => $senior->id] + $base + ['scheduled_at' => '2026-12-01 12:00:00', 'schedule_note' => 'موعد کارشناس ارشد']);
 
         $this->actingAs($senior)->get(route('dashboard', ['work' => 'visits', 'work_expert' => $expert->id]))->assertOk()
-            ->assertViewHas('work', fn ($work) => $work['counts']['visits'] === 2)
-            ->assertSeeInOrder(['موعد امروز', 'موعد قبلی'])
+            ->assertViewHas('work', fn ($work) => $work['counts']['visits'] === 3)
+            ->assertSeeInOrder(['موعد امروز', 'موعد قبلی', 'موعد فردا'])
             ->assertSee(route('visits.edit', [$greenhouse, $today, 'mode' => 'completed']))
-            ->assertDontSee('موعد فردا')->assertDontSee('موعد کارشناس ارشد');
+            ->assertSee('پیش رو')->assertDontSee('موعد کارشناس ارشد')->assertDontSee('موعد لغوشده');
 
         $this->actingAs($expert)->get(route('dashboard', ['work' => 'visits', 'work_expert' => $senior->id]))->assertOk()
-            ->assertViewHas('work', fn ($work) => $work['counts']['visits'] === 3)
+            ->assertViewHas('work', fn ($work) => $work['counts']['visits'] === 4)
             ->assertSee(route('visits.show', [$greenhouse, $yesterday]))
             ->assertDontSee(route('visits.edit', [$greenhouse, $today, 'mode' => 'completed']));
     }

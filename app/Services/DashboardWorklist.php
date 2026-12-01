@@ -18,6 +18,7 @@ class DashboardWorklist
     public function forDashboard(Request $request, User $user, Builder $visibleGreenhouses, array $recordParams): array
     {
         $day = CarbonImmutable::today('Asia/Tehran');
+        $tomorrow = $day->addDay();
         $experts = $user->isSeniorExpert()
             ? User::whereHas('roles', fn (Builder $roles) => $roles->whereIn('name', [Role::SuperAdmin->value, Role::Expert->value]))
                 ->where('status', 'active')
@@ -40,8 +41,8 @@ class DashboardWorklist
 
         $issues = (clone $findings)->whereIn('visit_issues.status', ['open', 'in_progress'])
             ->when($expert, fn ($query) => $query->where('visits.expert_id', $expert->id));
-        $due = (clone $visits)->where('visits.status', 'scheduled')
-            ->where('visits.scheduled_at', '<', $day->addDay()->utc())
+        $scheduled = (clone $visits)->where('visits.status', 'scheduled')
+            ->whereNotNull('visits.scheduled_at')
             ->when($expert, fn ($query) => $query->where('visits.expert_id', $expert->id));
         $actions = $findings->join('visit_actions', 'visit_actions.visit_issue_id', '=', 'visit_issues.id')
             ->where('visit_actions.status', 'completed')
@@ -49,7 +50,7 @@ class DashboardWorklist
             ->whereRaw("coalesce(trim(visit_actions.result), '') = ''")
             ->when($expert, fn ($query) => $query->where('visit_actions.expert_id', $expert->id));
 
-        $counts = ['issues' => $issues->count(), 'visits' => $due->count(), 'actions' => $actions->count()];
+        $counts = ['issues' => $issues->count(), 'visits' => $scheduled->count(), 'actions' => $actions->count()];
         $section = $request->query('work');
         if (! is_string($section) || ! array_key_exists($section, $counts)) {
             $section = array_key_first(array_filter($counts)) ?? 'issues';
@@ -67,8 +68,8 @@ class DashboardWorklist
                 ->selectSub((clone $latestAction)->select('title'), 'last_action')
                 ->when($withoutAction, fn ($query) => $query->whereNotExists((clone $latestAction)->select('id')))
                 ->orderBy('visit_issues.created_at')->orderBy('visit_issues.id'),
-            'visits' => $due->select([...$columns, 'visits.scheduled_at', 'visits.schedule_note'])
-                ->orderByRaw('case when visits.scheduled_at >= ? then 0 else 1 end', [$day->utc()])
+            'visits' => $scheduled->select([...$columns, 'visits.scheduled_at', 'visits.schedule_note'])
+                ->orderByRaw('case when visits.scheduled_at >= ? then 2 when visits.scheduled_at >= ? then 0 else 1 end', [$tomorrow->utc(), $day->utc()])
                 ->orderBy('visits.scheduled_at')->orderBy('visits.id'),
             'actions' => $actions->select([...$columns, 'visit_actions.id as action_id', 'visit_actions.title', 'visit_actions.performed_on', 'visit_issues.title as issue_title'])
                 ->orderBy('visit_actions.created_at')->orderBy('visit_actions.id'),
@@ -76,12 +77,13 @@ class DashboardWorklist
 
         $canRecord = $user->hasWorkspacePermission(WorkspacePermission::RecordVisits);
         $items = $rows->simplePaginate(4, pageName: 'work_page')->appends($activeParams)->fragment('worklist');
-        $items->through(function (object $row) use ($section, $day, $canRecord): array {
+        $items->through(function (object $row) use ($section, $day, $tomorrow, $canRecord): array {
             $visit = [$row->greenhouse_id, $row->visit_id];
             $url = route('visits.show', $visit);
             $opened = $section === 'issues' && $row->created_at
                 ? CarbonImmutable::parse($row->created_at, 'UTC')->tz($day->tz)
                 : null;
+            $scheduledAt = $section === 'visits' ? CarbonImmutable::parse($row->scheduled_at, 'UTC')->tz($day->tz) : null;
 
             return ['greenhouse' => $row->greenhouse_name] + match ($section) {
                 'issues' => [
@@ -94,8 +96,12 @@ class DashboardWorklist
                 ],
                 'visits' => [
                     'title' => $row->greenhouse_name,
-                    'status' => CarbonImmutable::parse($row->scheduled_at, 'UTC')->lessThan($day) ? 'عقب‌افتاده' : 'امروز',
-                    'date' => JalaliDate::fromGregorian(CarbonImmutable::parse($row->scheduled_at, 'UTC')->tz($day->tz)),
+                    'status' => match (true) {
+                        $scheduledAt->lessThan($day) => 'عقب‌افتاده',
+                        $scheduledAt->lessThan($tomorrow) => 'امروز',
+                        default => 'پیش رو',
+                    },
+                    'date' => JalaliDate::fromGregorian($scheduledAt),
                     'detail' => $row->schedule_note,
                     'url' => $canRecord ? route('visits.edit', $visit + ['mode' => 'completed']) : $url,
                 ],
