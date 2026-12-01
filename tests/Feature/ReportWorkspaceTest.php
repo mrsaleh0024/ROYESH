@@ -1,0 +1,167 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Enums\WorkspacePermission;
+use App\Models\Greenhouse;
+use App\Models\Report;
+use App\Models\ReportLink;
+use App\Models\User;
+use App\Support\JalaliDate;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ReportWorkspaceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_independently_published_version_requires_its_code_and_keeps_archived_content(): void
+    {
+        $this->withoutVite();
+        Storage::fake('local');
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه گزارش', 'contact_mobile' => '09123456789', 'notes' => 'یادداشت محرمانه']);
+        $actor = $this->expert($greenhouse, WorkspacePermission::reports());
+        $this->actingAs($actor);
+        $fields = [
+            'customer_name' => 'مشتری گزارش',
+            'report_date' => JalaliDate::fromGregorian(now('Asia/Tehran')),
+            'findings' => 'یافته نسخه اول',
+            'conclusion' => 'جمع‌بندی',
+            'recommendation' => 'اصلاح آبیاری',
+        ];
+        $this->get(route('reports.create', $greenhouse))->assertOk()->assertSee('نام مشتری');
+        $this->post(route('reports.store', $greenhouse), $fields + [
+            'attachments' => [UploadedFile::fake()->create('report.pdf', 5, 'application/pdf')],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $report = Report::sole();
+        $first = $report->versions()->sole();
+        $this->assertNull($first->visit_id);
+        $this->assertSame($actor->id, $report->author_id);
+        $this->assertSame($report->customer_id, $greenhouse->fresh()->customer_id);
+        $pair = [$greenhouse, $report];
+        $this->get(route('reports.show', $pair))->assertOk()->assertSee('یافته نسخه اول')->assertDontSee('یادداشت محرمانه');
+        $this->post(route('reports.finalize', $pair), ['version' => 1])->assertSessionHasErrors('follow_up');
+        $this->put(route('reports.update', $pair), $fields + ['follow_up' => 'هفته بعد', 'keep_assets' => array_keys($first->content['assets'])])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('reports.finalize', $pair), ['version' => 1])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseCount('report_links', 0);
+        $this->post(route('reports.issue', $pair), ['version' => 1])->assertSessionHasNoErrors()->assertRedirect();
+        $link = ReportLink::sole();
+        $this->assertMatchesRegularExpression('/^[0-9]{8}$/', $link->code);
+        $this->assertNotSame($link->code, $link->getRawOriginal('code'));
+        $url = route('public-reports.show', $link->token);
+        $asset = route('public-reports.asset', [$link->token, array_key_first($first->content['assets'])]);
+        $this->get(route('reports.show', $pair))->assertOk()->assertSee($link->publicUrl())->assertSee('مشاهده گزارش بدون کلید');
+        $this->get($url)->assertOk()->assertSee('یافته نسخه اول')->assertDontSee('کلید ۸ رقمی')->assertSessionMissing('report-access.'.$link->id);
+        $this->get($asset)->assertOk();
+        $unassigned = $this->expert(Greenhouse::create(['name' => 'گلخانه دیگر']), WorkspacePermission::reports());
+        $this->actingAs($unassigned)->get($url)->assertOk()->assertDontSee('یافته نسخه اول');
+        $this->get($asset)->assertNotFound();
+        $this->actingAs($actor);
+        Log::spy();
+        $this->post(route('reports.sms', [...$pair, $link->id]))->assertSessionHas('status', 'پیامک آزمایشی در لاگ ثبت شد.');
+        Log::shouldHaveReceived('info')->once()->with('[SMS:log] Report', \Mockery::on(fn ($data) => $data['mobile'] === '09123456789' && str_contains($data['message'], $link->token) && str_contains($data['message'], $link->code)));
+
+        auth()->logout();
+        $this->get($url)->assertOk()->assertDontSee('یافته نسخه اول');
+        $this->get($asset)->assertNotFound();
+        $invalidCode = $link->code === '00000000' ? '11111111' : '00000000';
+        $this->post($url, ['code' => $invalidCode])->assertSessionHasErrors('code');
+        $this->assertNull(session('report-access.'.$link->id));
+        $this->travel(10)->years();
+        $persianCode = strtr($link->code, array_combine(range(0, 9), preg_split('//u', '۰۱۲۳۴۵۶۷۸۹', -1, PREG_SPLIT_NO_EMPTY)));
+        $this->post($url, ['code' => $persianCode])->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSee('یافته نسخه اول')->assertSee('چاپ گزارش')->assertDontSee('یادداشت محرمانه');
+        $this->get($asset)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        $this->actingAs($actor)->post(route('reports.revise', $pair))->assertRedirect(route('reports.edit', $pair));
+        $this->put(route('reports.update', $pair), array_replace($fields, ['findings' => 'یافته اصلاح‌شده', 'follow_up' => 'هفته بعد']))
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('reports.finalize', $pair), ['version' => 2])->assertSessionHasNoErrors();
+        $this->get($url)->assertOk()->assertSee('یافته نسخه اول')->assertDontSee('یافته اصلاح‌شده');
+        $this->post(route('reports.issue', $pair), ['version' => 2])->assertSessionHasNoErrors();
+        $newLink = ReportLink::latest('id')->firstOrFail();
+        $this->assertNotSame($link->code, $newLink->code);
+        $this->get($url)->assertNotFound();
+        $this->get($asset)->assertNotFound();
+        $this->get(route('public-reports.show', $newLink->token))->assertOk()->assertSee('یافته اصلاح‌شده');
+        $this->get(route('reports.show', [...$pair, 'version' => 1]))->assertOk()->assertSee('یافته نسخه اول');
+        $greenhouse->delete();
+        $this->get(route('reports.show', $pair))->assertOk()->assertSee('لغو لینک')->assertDontSee('ارسال پیامک گزارش');
+        $this->delete(route('reports.revoke', [...$pair, $newLink->id]))->assertRedirect();
+        $this->get(route('public-reports.show', $newLink->token))->assertNotFound();
+        $this->assertDatabaseHas('activities', ['event' => 'report_link_opened', 'actor_id' => null, 'greenhouse_id' => $greenhouse->id]);
+    }
+
+    public function test_report_permissions_and_visit_references_are_limited_to_the_assigned_greenhouse(): void
+    {
+        $this->withoutVite();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه اول']);
+        $other = Greenhouse::create(['name' => 'گلخانه دوم']);
+        $actor = $this->expert($greenhouse, [WorkspacePermission::WriteReports, WorkspacePermission::ViewVisits]);
+        $foreignVisit = $other->visits()->create(['type' => 'initial', 'status' => 'completed', 'expert_id' => $actor->id]);
+        $visit = $greenhouse->visits()->create(['type' => 'initial', 'status' => 'completed', 'expert_id' => $actor->id, 'summary' => 'خلاصه بازدید']);
+        $this->actingAs($actor)->get(route('reports.create', ['greenhouse' => $greenhouse, 'visit' => $visit->id]))->assertOk()->assertSee('خلاصه بازدید');
+        $this->getJson(route('reports.visit-source', [$greenhouse, $visit]))->assertOk()->assertJsonPath('findings', 'خلاصه بازدید');
+        $this->getJson(route('reports.visit-source', [$greenhouse, $foreignVisit]))->assertNotFound();
+        $fields = ['report_date' => '1405/09/10', 'customer_name' => 'مشتری', 'findings' => 'یافته‌ها', 'conclusion' => 'جمع‌بندی'];
+        $this->post(route('reports.store', $greenhouse), $fields + ['references' => [$foreignVisit->id]])->assertSessionHasErrors('references');
+        $this->assertDatabaseCount('reports', 0);
+        $this->post(route('reports.store', $greenhouse), $fields + ['visit_id' => $visit->id])->assertSessionHasNoErrors();
+        $report = Report::sole();
+        $this->post(route('reports.finalize', [$greenhouse, $report]), ['version' => 1])->assertForbidden();
+        $this->post(route('reports.issue', [$greenhouse, $report]), ['version' => 1])->assertForbidden();
+        $this->get(route('reports.show', [$other, $report]))->assertNotFound();
+        $actor->assignedGreenhouses()->detach($greenhouse);
+        $this->get(route('reports.show', [$greenhouse, $report]))->assertForbidden();
+    }
+
+    public function test_branding_is_locked_to_the_final_version_and_public_codes_are_throttled(): void
+    {
+        $this->withoutVite();
+        Storage::fake('local');
+        $senior = User::factory()->role(Role::SuperAdmin)->create();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه', 'contact_mobile' => '09123456789']);
+        $this->actingAs($senior)->get(route('admin.report-branding'))->assertOk();
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jrD8AAAAASUVORK5CYII=');
+        $this->put(route('admin.report-branding.update'), ['logo' => UploadedFile::fake()->createWithContent('logo.png', $png)])->assertSessionHasNoErrors();
+        $this->post(route('reports.store', $greenhouse), [
+            'customer_name' => 'مشتری',
+            'report_date' => '1405/09/10',
+            'findings' => 'یافته',
+            'conclusion' => 'نتیجه',
+        ])->assertSessionHasNoErrors();
+        $report = Report::sole();
+        $pair = [$greenhouse, $report];
+        $this->post(route('reports.finalize', $pair), ['version' => 1])->assertSessionHasNoErrors();
+        $this->put(route('admin.report-branding.update'), ['remove_logo' => 1])->assertSessionHasNoErrors();
+        $this->get(route('reports.asset', [...$pair, 1, 'logo']))->assertOk();
+        $this->post(route('reports.issue', $pair), ['version' => 1])->assertSessionHasNoErrors();
+        $link = ReportLink::sole();
+        $nonAdmin = $this->expert($greenhouse, [WorkspacePermission::WriteReports]);
+        $this->actingAs($nonAdmin)->put(route('admin.report-branding.update'), ['remove_logo' => 1])->assertForbidden();
+
+        auth()->logout();
+        $url = route('public-reports.show', $link->token);
+        $wrongCode = $link->code === '00000000' ? '11111111' : '00000000';
+        foreach (range(1, 8) as $attempt) {
+            $this->post($url, ['code' => $wrongCode])->assertRedirect();
+        }
+        $this->post($url, ['code' => $link->code])->assertTooManyRequests();
+        $this->get(route('public-reports.asset', [$link->token, 'logo']))->assertNotFound();
+    }
+
+    private function expert(Greenhouse $greenhouse, array $permissions): User
+    {
+        $expert = User::factory()->role(Role::Expert)->create([
+            'workspace_permissions' => array_column($permissions, 'value'),
+        ]);
+        $expert->assignedGreenhouses()->attach($greenhouse);
+
+        return $expert;
+    }
+}

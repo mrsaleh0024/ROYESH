@@ -42,7 +42,11 @@ class DemoFoundationSeeder extends Seeder
             DB::transaction(function () use ($user, $crop) {
                 $customer = Customer::create(['full_name' => $user->name, 'mobile' => $user->mobile, 'registered_via' => 'self_registration']);
                 $customer->users()->attach($user->id, ['is_primary' => true]);
-                $greenhouse = Greenhouse::create(['customer_id' => $customer->id, 'name' => 'گلخانه نمونه']);
+                $greenhouse = Greenhouse::create([
+                    'customer_id' => $customer->id,
+                    'name' => 'گلخانه نمونه',
+                    'contact_mobile' => $user->mobile,
+                ]);
                 $first = Zone::create(['greenhouse_id' => $greenhouse->id, 'name' => 'سالن تولید']);
                 Zone::create(['greenhouse_id' => $greenhouse->id, 'name' => 'نشاءخانه']);
                 CultivationCycle::create(['greenhouse_id' => $greenhouse->id, 'zone_id' => $first->id, 'crop_id' => $crop->id, 'planting_date' => now()->subDays(30)->toDateString(), 'status' => 'growing']);

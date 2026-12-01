@@ -37,7 +37,8 @@ class JalaliDate
 
     public static function fromGregorian(CarbonInterface|string $input): string
     {
-        $date = $input instanceof CarbonInterface ? CarbonImmutable::instance($input)->startOfDay() : CarbonImmutable::parse($input, 'UTC')->startOfDay();
+        // Compare calendar days at the same offset while retaining the caller's local date.
+        $date = CarbonImmutable::parse($input instanceof CarbonInterface ? $input->toDateString() : $input, 'UTC')->startOfDay();
         $year = $date->year - 621;
         if ($date->lessThan(self::yearStart($year))) {
             $year--;
@@ -76,6 +77,6 @@ class JalaliDate
 
     private static function invalid(string $field): ValidationException
     {
-        return ValidationException::withMessages([$field => 'تاریخ شمسی معتبر نیست؛ مانند ۱۴۰۴/۰۱/۰۱ وارد کنید.']);
+        return ValidationException::withMessages([$field => 'تاریخ شمسی معتبر نیست.']);
     }
 }

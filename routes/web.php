@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GreenhouseRecordController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\PublicReportController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\VisitController;
 use App\Http\Controllers\WorkspaceActivityController;
 use App\Livewire\Actions\Logout;
 use App\Livewire\Admin\CatalogManager;
@@ -27,7 +31,38 @@ Route::middleware('guest')->group(function () {
     Route::post('/invite/{token}', [InvitationController::class, 'store'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('invitations.store');
 });
 
+Route::prefix('r/{token}')->where(['token' => '[a-f0-9]{64}'])->name('public-reports.')->controller(PublicReportController::class)->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::post('/', 'unlock')->middleware('throttle:8,1')->name('unlock');
+    Route::get('/files/{asset}', 'asset')->name('asset');
+});
+
 Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/assistant', [AssistantController::class, 'general'])->name('assistant.general');
+    Route::post('/assistant/chat/{greenhouse?}', [AssistantController::class, 'chat'])->middleware('throttle:20,1')->name('assistant.chat');
+    Route::get('/greenhouses/{greenhouse}/assistant', [AssistantController::class, 'show'])->name('assistant.show');
+    Route::post('/greenhouses/{greenhouse}/assistant', [AssistantController::class, 'ask'])->middleware('throttle:20,1')->name('assistant.ask');
+    Route::get('/assistant/sources', [AssistantController::class, 'sources'])->name('assistant.sources');
+    Route::put('/assistant/sources/{source}', [AssistantController::class, 'changeSource'])->name('assistant.sources.update');
+    Route::post('/assistant/sources/{source}/confirm', [AssistantController::class, 'confirmSource'])->name('assistant.sources.confirm');
+    Route::prefix('greenhouses/{greenhouse}/reports')->name('reports.')->controller(ReportController::class)->group(function () {
+        Route::get('/', 'index')->withTrashed()->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::get('/visit-source/{visit}', 'visitSource')->whereNumber('visit')->name('visit-source');
+        Route::post('/', 'store')->name('store');
+
+        Route::prefix('{report}')->where(['report' => '[0-9]+'])->group(function () {
+            Route::get('/', 'show')->withTrashed()->name('show');
+            Route::get('/edit', 'edit')->name('edit');
+            Route::put('/', 'update')->name('update');
+            Route::post('/revise', 'revise')->name('revise');
+            Route::post('/finalize', 'finalize')->name('finalize');
+            Route::post('/links', 'issue')->name('issue');
+            Route::delete('/links/{link}', 'revoke')->whereNumber('link')->withTrashed()->name('revoke');
+            Route::post('/links/{link}/sms', 'sms')->whereNumber('link')->name('sms');
+            Route::get('/versions/{version}/files/{asset}', 'asset')->whereNumber('version')->withTrashed()->name('asset');
+        });
+    });
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/greenhouses/{id}/restore', function (int $id) {
         $record = Greenhouse::onlyTrashed()->findOrFail($id);
@@ -41,6 +76,22 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/greenhouses/{greenhouse}/complete', RecordWizard::class)->name('greenhouses.complete');
     Route::get('/greenhouses/{greenhouse}/cultivation', Cultivation::class)->name('greenhouses.cultivation');
     Route::get('/greenhouses/{greenhouse}/zones', Zones::class)->name('greenhouses.zones');
+    Route::prefix('greenhouses/{greenhouse}/visits')->name('visits.')->controller(VisitController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{visit}', 'show')->whereNumber('visit')->name('show');
+        Route::get('/{visit}/edit', 'edit')->whereNumber('visit')->name('edit');
+        Route::put('/{visit}', 'update')->whereNumber('visit')->name('update');
+        Route::post('/{visit}/status', 'status')->whereNumber('visit')->name('status');
+        Route::post('/{visit}/entries', 'entry')->whereNumber('visit')->name('entries.store');
+        Route::put('/{visit}/entries/{entry}', 'updateEntry')->whereNumber(['visit', 'entry'])->name('entries.update');
+        Route::post('/{visit}/issues', 'issue')->whereNumber('visit')->name('issues.store');
+        Route::put('/{visit}/issues/{issue}', 'updateIssue')->whereNumber(['visit', 'issue'])->name('issues.update');
+        Route::post('/{visit}/issues/{issue}/actions', 'action')->whereNumber(['visit', 'issue'])->name('actions.store');
+        Route::put('/{visit}/issues/{issue}/actions/{action}', 'updateAction')->whereNumber(['visit', 'issue', 'action'])->name('actions.update');
+        Route::get('/{visit}/photos/{photo}', 'photo')->whereNumber(['visit', 'photo'])->name('photos.show');
+    });
 
     Route::post('/logout', function (Logout $logout) {
         $logout();
@@ -49,6 +100,12 @@ Route::middleware(['auth', 'active'])->group(function () {
     })->name('logout');
 
     Route::middleware('role:super_admin')->prefix('admin')->group(function () {
+        Route::get('/assistant', [AssistantController::class, 'settings'])->name('admin.assistant');
+        Route::get('/assistant/health', [AssistantController::class, 'health'])->name('admin.assistant.health');
+        Route::put('/assistant', [AssistantController::class, 'saveSettings'])->name('admin.assistant.update');
+        Route::post('/assistant/test', [AssistantController::class, 'test'])->middleware('throttle:5,1')->name('admin.assistant.test');
+        Route::get('/report-branding', [ReportController::class, 'branding'])->name('admin.report-branding');
+        Route::put('/report-branding', [ReportController::class, 'updateBranding'])->name('admin.report-branding.update');
         Route::get('/experts', ExpertManager::class)->name('admin.experts');
         Route::get('/activity', WorkspaceActivityController::class)->name('admin.activity');
         Route::get('/catalog', CatalogManager::class)->name('admin.catalog');

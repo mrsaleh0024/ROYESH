@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Greenhouse;
 use App\Models\User;
 use App\Support\AuditActorContext;
+use App\Support\Mobile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -35,14 +36,15 @@ class GreenhouseRecordService
                 'name' => ['required', 'string', 'max:150'],
                 'area_m2' => ['nullable', 'numeric', 'gt:0', 'max:99999999.99'],
                 'address' => ['nullable', 'string', 'max:2000'],
-                'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
-                'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+                'contact_mobile' => ['nullable', 'regex:/^09\d{9}$/'],
                 'altitude_m' => ['nullable', 'integer', 'between:-32768,32767'],
                 'commissioned_on' => ['nullable', 'date_format:Y-m-d'],
             ];
 
             if (Gate::forUser($user)->denies('viewContact', $greenhouse)) {
-                unset($data['address']);
+                unset($data['address'], $data['contact_mobile']);
+            } elseif (isset($data['contact_mobile'])) {
+                $data['contact_mobile'] = Mobile::normalize($data['contact_mobile']) ?: null;
             }
 
             $this->saveValidated($greenhouse, $data, $rules);
@@ -74,7 +76,7 @@ class GreenhouseRecordService
 
         $values = Validator::make($data, $rules, [
             'required' => 'تکمیل این بخش الزامی است.',
-            'required_with' => 'عرض و طول جغرافیایی باید با هم ثبت شوند.',
+            'contact_mobile.regex' => 'شماره موبایل گلخانه‌دار معتبر نیست.',
             'numeric' => 'مقدار واردشده باید عدد باشد.',
             'integer' => 'مقدار واردشده باید عدد صحیح باشد.',
             'gt' => 'مقدار واردشده باید بزرگ‌تر از صفر باشد.',

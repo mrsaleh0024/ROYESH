@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Greenhouse;
 use App\Services\ActivityLogger;
+use App\Services\VisitWorkspace;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
 class GreenhouseRecordController extends Controller
 {
-    public function __invoke(Greenhouse $greenhouse, ActivityLogger $audit): View
+    public function __invoke(Greenhouse $greenhouse, ActivityLogger $audit, VisitWorkspace $visits): View
     {
         Gate::authorize('view', $greenhouse);
         $canSeeContact = Gate::allows('viewContact', $greenhouse);
@@ -21,6 +22,7 @@ class GreenhouseRecordController extends Controller
             'greenhouse' => $greenhouse,
             'contact' => $canSeeContact ? $customer : null,
             'notes' => $canSeeNotes ? [$greenhouse->notes, $customer?->notes] : null,
+            'canSeeVisits' => $visits->canSeeHistory(auth()->user()),
         ]);
     }
 }

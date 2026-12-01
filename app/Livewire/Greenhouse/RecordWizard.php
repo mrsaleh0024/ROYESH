@@ -33,9 +33,10 @@ class RecordWizard extends Component
 
     public string $address = '';
 
-    public string $latitude = '';
+    public string $contact_mobile = '';
 
-    public string $longitude = '';
+    #[Locked]
+    public bool $afterCreation = false;
 
     public string $altitude_m = '';
 
@@ -74,6 +75,7 @@ class RecordWizard extends Component
     public function mount(Greenhouse $greenhouse): void
     {
         $this->greenhouseId = $greenhouse->id;
+        $this->afterCreation = request()->boolean('created');
         $requestedStep = (int) request()->query('step', 1);
         $this->step = in_array($requestedStep, [1, 2, 3], true) ? $requestedStep : 1;
         $greenhouse = $this->record();
@@ -81,11 +83,12 @@ class RecordWizard extends Component
         $this->provinceId = (string) ($greenhouse->province_id ?? '');
         $this->cityId = (string) ($greenhouse->city_id ?? '');
         $this->name = $greenhouse->name;
-        foreach (['area_m2', 'latitude', 'longitude', 'altitude_m', 'structure_type_id', 'cultivation_type_id'] as $field) {
+        foreach (['area_m2', 'altitude_m', 'structure_type_id', 'cultivation_type_id'] as $field) {
             $this->{$field} = (string) ($greenhouse->{$field} ?? '');
         }
-        if (Gate::allows('viewContact', $greenhouse)) {
+        if (! $this->afterCreation && Gate::allows('viewContact', $greenhouse)) {
             $this->address = (string) $greenhouse->address;
+            $this->contact_mobile = (string) $greenhouse->contact_mobile;
         }
         $this->commissioned_on = $greenhouse->commissioned_on ? JalaliDate::fromGregorian($greenhouse->commissioned_on) : '';
         $items = DB::table('greenhouse_options')->join('catalog_items', 'catalog_items.id', '=', 'greenhouse_options.catalog_item_id')
@@ -106,9 +109,12 @@ class RecordWizard extends Component
         if ($this->step === 1) {
             $records->saveBasics($greenhouse, $user, [
                 'name' => trim($this->name), 'area_m2' => $this->nullable($this->area_m2),
-                'address' => $this->nullable($this->address), 'latitude' => $this->nullable($this->latitude),
-                'longitude' => $this->nullable($this->longitude), 'altitude_m' => $this->nullable($this->altitude_m),
+                'altitude_m' => $this->nullable($this->altitude_m),
                 'commissioned_on' => $this->nullable($this->commissioned_on) === null ? null : JalaliDate::toGregorian($this->commissioned_on, 'commissioned_on'),
+                ...($this->afterCreation ? [] : [
+                    'address' => $this->nullable($this->address),
+                    'contact_mobile' => $this->nullable($this->contact_mobile),
+                ]),
             ]);
         } elseif ($this->step === 2) {
             $records->saveStructure($greenhouse, $user, [
@@ -181,6 +187,7 @@ class RecordWizard extends Component
         $greenhouse = $this->record();
         if (Gate::denies('viewContact', $greenhouse)) {
             $this->address = '';
+            $this->contact_mobile = '';
         }
         $types = ['structure_type', 'cultivation_type', 'irrigation_type', 'heating_system', 'cooling_system', 'water_source', 'ventilation_system'];
         $attached = DB::table('greenhouse_options')->where('greenhouse_id', $greenhouse->id)->pluck('catalog_item_id')->all();

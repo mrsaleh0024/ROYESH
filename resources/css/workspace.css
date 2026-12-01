@@ -1,18 +1,4 @@
-@font-face{
-    font-family:Vazirmatn;
-    src:url('../../public/fonts/vazirmatn-arabic-wght-normal.woff2') format('woff2');
-    font-weight:100 900;
-    font-style:normal;
-    font-display:swap;
-    unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF
-}
-@font-face{
-    font-family:Vazirmatn;
-    src:url('../../public/fonts/vazirmatn-latin-wght-normal.woff2') format('woff2');
-    font-weight:100 900;
-    font-style:normal;
-    font-display:swap
-}
+@import './fonts.css';
 :root{
     --danger: #a13838;
     --surface:rgb(var(--theme-white));
@@ -425,9 +411,6 @@
     font-size:23px;
     font-weight:750;
     letter-spacing:-.04em
-}
-.sidebar-brand img{
-    height:36px
 }
 .sidebar-caption{
     font-size:10px;

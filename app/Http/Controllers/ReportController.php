@@ -1,0 +1,336 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\WorkspacePermission as Permission;
+use App\Models\Customer;
+use App\Models\Greenhouse;
+use App\Models\Report;
+use App\Models\ReportLink;
+use App\Models\ReportVersion;
+use App\Services\ActivityLogger;
+use App\Services\ReportWorkspace;
+use App\Services\Sms\ReportSmsGateway;
+use App\Support\Mobile;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
+
+class ReportController extends Controller
+{
+    public function __construct(private ReportWorkspace $workspace, private ActivityLogger $audit) {}
+
+    public function index(Request $request, Greenhouse $greenhouse): View
+    {
+        $this->authorizeReport($request, $greenhouse);
+        $customerArchive = $request->boolean('customer') && $greenhouse->customer_id;
+        $reports = Report::query()
+            ->when($customerArchive, fn ($query) => $query
+                ->where('customer_id', $greenhouse->customer_id)
+                ->whereIn('greenhouse_id', Greenhouse::withTrashed()->visibleTo($request->user())->select('id')),
+                fn ($query) => $query->where('greenhouse_id', $greenhouse->id))
+            ->with(['greenhouse' => fn ($query) => $query->withTrashed()->select('id', 'name')])->withCount('versions')->latest('id')->paginate(20)->withQueryString();
+
+        return view('reports.index', compact('greenhouse', 'reports', 'customerArchive'));
+    }
+
+    public function create(Request $request, Greenhouse $greenhouse): View
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::WriteReports);
+        $visitId = $request->validate(['visit' => ['nullable', 'integer']])['visit'] ?? null;
+        $visit = $visitId ? $this->workspace->visits($request, $greenhouse)->findOrFail($visitId) : null;
+
+        return $this->form($request, $greenhouse, selectedVisit: $visit?->id, initial: $visit ? $this->workspace->visitContent($visit) : []);
+    }
+
+    public function visitSource(Request $request, Greenhouse $greenhouse, int $visit): JsonResponse
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::WriteReports);
+        $source = $this->workspace->visits($request, $greenhouse)->findOrFail($visit);
+
+        return response()->json($this->workspace->visitContent($source), headers: ['Cache-Control' => 'private, no-store']);
+    }
+
+    public function store(Request $request, Greenhouse $greenhouse): RedirectResponse
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::WriteReports);
+        $report = $this->persist(function (array &$paths) use ($request, $greenhouse): Report {
+            $greenhouse = Greenhouse::whereKey($greenhouse->id)->lockForUpdate()->firstOrFail();
+            if (! $greenhouse->customer_id) {
+                $data = $request->validate(['customer_name' => ['required', 'string', 'max:120']], [], ['customer_name' => 'نام مشتری']);
+                $customer = Customer::create(['full_name' => $data['customer_name']]);
+                $greenhouse->customer()->associate($customer)->save();
+            }
+            $report = Report::create([
+                'greenhouse_id' => $greenhouse->id,
+                'customer_id' => $greenhouse->customer_id,
+                'author_id' => $request->user()->id,
+            ]);
+            $data = $this->workspace->input($request, $greenhouse, null, $paths);
+            $data['content'] += [
+                'greenhouse_name' => $greenhouse->name,
+                'customer_name' => $greenhouse->customer->full_name,
+                'expert_name' => $request->user()->name,
+            ];
+            $report->versions()->create(['number' => 1] + $data);
+            $this->audit->log($greenhouse, 'report_draft_saved', description: $report->number);
+
+            return $report;
+        });
+
+        return $this->backToReport($greenhouse, $report, 'پیش‌نویس گزارش ذخیره شد.');
+    }
+
+    public function show(Request $request, Greenhouse $greenhouse, Report $report): View
+    {
+        $this->authorizeReport($request, $greenhouse, report: $report);
+        $versions = $report->versions()->select('id', 'report_id', 'number', 'finalized_at')->latest('number')->get();
+        $number = $request->validate(['version' => ['nullable', 'integer', 'min:1']])['version'] ?? $versions->first()->number;
+        $version = $report->versions()->where('number', $number)->firstOrFail();
+        $version->setRelation('report', $report);
+        $canShare = $request->user()->hasWorkspacePermission(Permission::ShareReports);
+        $link = $canShare ? $version->links()->whereNull('revoked_at')->first() : null;
+        $activeVersion = $canShare ? $this->activeLinks($report)->whereNull('revoked_at')->value('report_version_id') : null;
+        $canSeeLabs = Gate::allows('viewLabResults', $greenhouse);
+        $this->audit->log($greenhouse, 'report_viewed', description: $report->number.'/'.$version->number);
+
+        return view('reports.show', compact('greenhouse', 'report', 'versions', 'version', 'link', 'activeVersion', 'canSeeLabs'));
+    }
+
+    public function edit(Request $request, Greenhouse $greenhouse, Report $report): View
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::WriteReports, $report);
+        $draft = $report->versions()->whereNull('finalized_at')->firstOrFail();
+
+        return $this->form($request, $greenhouse, $report, $draft, $draft->visit_id);
+    }
+
+    public function update(Request $request, Greenhouse $greenhouse, Report $report): RedirectResponse
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::WriteReports, $report);
+        $this->persist(function (array &$paths) use ($request, $greenhouse, $report): void {
+            $this->lock($report);
+            $draft = $report->versions()->whereNull('finalized_at')->firstOrFail();
+            $draft->update($this->workspace->input($request, $greenhouse, $draft, $paths));
+            $this->audit->log($greenhouse, 'report_draft_saved', description: $report->number.'/'.$draft->number);
+        });
+
+        return $this->backToReport($greenhouse, $report, 'پیش‌نویس گزارش ذخیره شد.');
+    }
+
+    public function revise(Request $request, Greenhouse $greenhouse, Report $report): RedirectResponse
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::WriteReports, $report);
+        DB::transaction(function () use ($greenhouse, $report): void {
+            $this->lock($report);
+            $latest = $report->versions()->latest('number')->firstOrFail();
+            if (! $latest->finalized_at) {
+                return;
+            }
+            $report->versions()->create([
+                'number' => $latest->number + 1,
+                'visit_id' => $latest->visit_id,
+                'report_date' => now('Asia/Tehran')->toDateString(),
+                'content' => $latest->content,
+            ]);
+            $this->audit->log($greenhouse, 'report_revision_started', description: $report->number);
+        });
+
+        return redirect()->route('reports.edit', [$greenhouse, $report]);
+    }
+
+    public function finalize(Request $request, Greenhouse $greenhouse, Report $report): RedirectResponse
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::FinalizeReports, $report);
+        $data = $request->validate(['version' => ['required', 'integer']]);
+        DB::transaction(function () use ($request, $greenhouse, $report, $data): void {
+            $this->lock($report);
+            $draft = $report->versions()->where('number', $data['version'])->whereNull('finalized_at')->firstOrFail();
+            $content = $draft->content;
+            Validator::make($content, [
+                'greenhouse_name' => 'required|string',
+                'customer_name' => 'required|string',
+                'expert_name' => 'required|string',
+                'findings' => 'required|string',
+                'conclusion' => 'required|string',
+                'follow_up' => 'required_with:recommendation|nullable|string',
+            ], [], ['findings' => 'یافته‌ها', 'conclusion' => 'جمع‌بندی', 'follow_up' => 'موعد یا شرط پیگیری'])->validate();
+            abort_if((filled($content['lab_results'] ?? null) || ! empty($content['samples'])) && Gate::denies('viewLabResults', $greenhouse), 403);
+            $content['branding'] = json_decode(DB::table('report_branding')->where('id', 1)->value('assets') ?? '{}', true);
+            $draft->update(['content' => $content, 'finalized_at' => now(), 'finalized_by' => $request->user()->id]);
+            $this->audit->log($greenhouse, 'report_finalized', description: $report->number.'/'.$draft->number);
+        });
+
+        return $this->backToReport($greenhouse, $report, 'گزارش نهایی شد.');
+    }
+
+    public function issue(Request $request, Greenhouse $greenhouse, Report $report): RedirectResponse
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::ShareReports, $report);
+        $data = $request->validate(['version' => ['required', 'integer']]);
+        DB::transaction(function () use ($greenhouse, $report, $data): void {
+            $this->lock($report);
+            $version = $report->versions()->whereNotNull('finalized_at')->latest('number')->firstOrFail();
+            abort_unless($version->number === (int) $data['version'], 409);
+            $mobile = $this->workspace->recipient($report, $greenhouse->fresh());
+            if (! Mobile::isValid($mobile)) {
+                throw ValidationException::withMessages(['link' => 'ابتدا شماره موبایل معتبر گلخانه‌دار را در پرونده ثبت کنید.']);
+            }
+            if ($version->links()->whereNull('revoked_at')->exists()) {
+                return;
+            }
+            $revoked = $this->activeLinks($report)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            if ($revoked) {
+                $this->audit->log($greenhouse, 'report_link_revoked', description: $report->number);
+            }
+            $this->workspace->issue($version, $mobile);
+            $this->audit->log($greenhouse, 'report_link_issued', description: $report->number.'/'.$version->number);
+        });
+
+        return $this->backToReport($greenhouse, $report, 'لینک اختصاصی صادر شد.', (int) $data['version']);
+    }
+
+    public function revoke(Request $request, Greenhouse $greenhouse, Report $report, int $link): RedirectResponse
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::ShareReports, $report);
+        $number = DB::transaction(function () use ($greenhouse, $report, $link): int {
+            $this->lock($report);
+            $link = $this->activeLinks($report)->with('version')->findOrFail($link);
+            if (! $link->revoked_at) {
+                $link->update(['revoked_at' => now()]);
+                $this->audit->log($greenhouse, 'report_link_revoked', description: $report->number.'/'.$link->version->number);
+            }
+
+            return $link->version->number;
+        });
+
+        return $this->backToReport($greenhouse, $report, 'لینک لغو شد.', $number);
+    }
+
+    public function sms(Request $request, Greenhouse $greenhouse, Report $report, int $link, ReportSmsGateway $gateway): RedirectResponse
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::ShareReports, $report);
+        try {
+            [$delivered, $number] = DB::transaction(function () use ($gateway, $greenhouse, $report, $link): array {
+                $this->lock($report);
+                $link = $this->activeLinks($report)->with('version')->whereNull('revoked_at')->findOrFail($link);
+                if ($link->mobile !== $this->workspace->recipient($report, $greenhouse->fresh())) {
+                    throw ValidationException::withMessages(['link' => 'شماره گیرنده تغییر کرده است. لینک را لغو و دوباره صادر کنید.']);
+                }
+                if ($link->last_sms_at?->isAfter(now()->subMinute())) {
+                    throw ValidationException::withMessages(['link' => 'برای ارسال دوباره یک دقیقه صبر کنید.']);
+                }
+                $url = $link->publicUrl();
+                $title = $link->version->number > 1 ? 'نسخه اصلاحی گزارش گلخانه' : 'گزارش گلخانه';
+                $delivered = $gateway->sendReport($link->mobile, "{$title}\n{$url}\nکلید مشاهده: {$link->code}");
+                $link->update(['last_sms_at' => now()]);
+                $this->audit->log($greenhouse, $delivered ? 'report_sms_sent' : 'report_sms_logged', description: $report->number.'/'.$link->version->number);
+
+                return [$delivered, $link->version->number];
+            });
+        } catch (\RuntimeException $exception) {
+            if ($exception::class !== \RuntimeException::class) {
+                throw $exception;
+            }
+
+            return back()->withErrors(['link' => 'ثبت ارسال پیامک انجام نشد.']);
+        }
+
+        return $this->backToReport($greenhouse, $report, $delivered ? 'پیامک ارسال شد.' : 'پیامک آزمایشی در لاگ ثبت شد.', $number);
+    }
+
+    public function asset(Request $request, Greenhouse $greenhouse, Report $report, int $version, string $asset): StreamedResponse
+    {
+        $this->authorizeReport($request, $greenhouse, report: $report);
+        $record = $report->versions()->where('number', $version)->firstOrFail();
+        $response = PublicReportController::file($record, $asset);
+        $this->audit->log($greenhouse, 'report_attachment_downloaded', description: $report->number.'/'.$version);
+
+        return $response;
+    }
+
+    public function branding(): View
+    {
+        return view('reports.branding', ['assets' => json_decode(DB::table('report_branding')->where('id', 1)->value('assets') ?? '{}', true)]);
+    }
+
+    public function updateBranding(Request $request): RedirectResponse
+    {
+        $rules = [];
+        foreach (['logo', 'stamp', 'signature'] as $field) {
+            $rules[$field] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=2400,max_height=2400'];
+            $rules['remove_'.$field] = ['nullable', 'boolean'];
+        }
+        $data = $request->validate($rules);
+        $this->persist(function (array &$paths) use ($data): void {
+            DB::table('report_branding')->insertOrIgnore(['id' => 1, 'assets' => '{}']);
+            $assets = json_decode(DB::table('report_branding')->where('id', 1)->lockForUpdate()->value('assets'), true);
+            foreach (['logo', 'stamp', 'signature'] as $field) {
+                if (isset($data[$field])) {
+                    $assets[$field] = $this->workspace->storeAsset($data[$field], $paths);
+                } elseif ($data['remove_'.$field] ?? false) {
+                    unset($assets[$field]);
+                }
+            }
+            DB::table('report_branding')->where('id', 1)->update(['assets' => json_encode($assets, JSON_THROW_ON_ERROR)]);
+        });
+
+        return back()->with('status', 'سربرگ گزارش ذخیره شد.');
+    }
+
+    private function form(Request $request, Greenhouse $greenhouse, ?Report $report = null, ?ReportVersion $draft = null, ?int $selectedVisit = null, array $initial = []): View
+    {
+        $canSeeLabs = Gate::allows('viewLabResults', $greenhouse);
+        $visits = $this->workspace->visits($request, $greenhouse)->latest('visited_at')->get(['id', 'type', 'visited_at']);
+        $samples = $this->workspace->samples($request, $greenhouse)->latest('id')->get(['id', 'visit_id', 'title', 'sample_code']);
+        $photos = $this->workspace->photos($request, $greenhouse)->latest('id')->get(['id', 'visit_id']);
+        $content = $draft?->content ?? $initial;
+
+        return view('reports.form', compact('greenhouse', 'report', 'draft', 'selectedVisit', 'content', 'visits', 'samples', 'photos', 'canSeeLabs'));
+    }
+
+    private function authorizeReport(Request $request, Greenhouse $greenhouse, ?Permission $permission = null, ?Report $report = null): void
+    {
+        abort_if($report && $report->greenhouse_id !== $greenhouse->id, 404);
+        abort_unless($this->workspace->canView($request->user(), $greenhouse), 403);
+        abort_if($permission && ! $request->user()->hasWorkspacePermission($permission), 403);
+    }
+
+    private function lock(Report $report): void
+    {
+        Report::whereKey($report->id)->lockForUpdate()->firstOrFail();
+    }
+
+    private function activeLinks(Report $report): Builder
+    {
+        return ReportLink::whereIn('report_version_id', $report->versions()->select('id'));
+    }
+
+    private function persist(callable $operation): mixed
+    {
+        $paths = [];
+        try {
+            return DB::transaction(function () use ($operation, &$paths): mixed {
+                return $operation($paths);
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($paths);
+
+            throw $exception;
+        }
+    }
+
+    private function backToReport(Greenhouse $greenhouse, Report $report, string $status, ?int $number = null): RedirectResponse
+    {
+        return redirect()->route('reports.show', array_filter(['greenhouse' => $greenhouse, 'report' => $report, 'version' => $number]))->with('status', $status);
+    }
+}

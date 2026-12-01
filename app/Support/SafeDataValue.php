@@ -3,6 +3,11 @@
 namespace App\Support;
 
 use App\Enums\CatalogType;
+use App\Models\CatalogItem;
+use App\Models\CultivationCycle;
+use App\Models\Customer;
+use App\Models\Greenhouse;
+use App\Models\Zone;
 
 /**
  * Validates values eligible for audit retention or controlled AI export.
@@ -11,6 +16,23 @@ use App\Enums\CatalogType;
 final class SafeDataValue
 {
     private const RULES = [
+        'reports' => ['greenhouse_id' => 'id'],
+        'report_versions' => [
+            'report_id' => 'id', 'number' => 'id', 'visit_id' => 'id',
+            'report_date' => 'date', 'finalized_at' => 'datetime',
+        ],
+        'visits' => [
+            'greenhouse_id' => 'id', 'type' => 'visit_type', 'status' => 'visit_status',
+            'scheduled_at' => 'datetime', 'visited_at' => 'datetime', 'finalized_at' => 'datetime',
+            'follow_up_issue_id' => 'id', 'follow_up_action_id' => 'id',
+        ],
+        'zone_visit' => ['visit_id' => 'id', 'zone_id' => 'id'],
+        'cycle_visit' => ['visit_id' => 'id', 'cycle_id' => 'id'],
+        'visit_issues' => [
+            'visit_id' => 'id', 'greenhouse_id' => 'id', 'zone_id' => 'id', 'cycle_id' => 'id', 'status' => 'visit_issue_status',
+        ],
+        'visit_actions' => ['visit_issue_id' => 'id', 'due_on' => 'date', 'status' => 'visit_action_status'],
+        'visit_entries' => ['visit_id' => 'id', 'zone_id' => 'id', 'cycle_id' => 'id', 'kind' => 'visit_entry_kind'],
         'users' => [],
         'expert_profiles' => [
             'experience_years' => 'uint8',
@@ -104,6 +126,11 @@ final class SafeDataValue
     ];
 
     private const ENUMS = [
+        'visit_type' => ['initial', 'periodic', 'follow_up', 'emergency'],
+        'visit_status' => ['scheduled', 'draft', 'completed', 'cancelled'],
+        'visit_issue_status' => ['open', 'in_progress', 'closed'],
+        'visit_action_status' => ['pending', 'in_progress', 'completed', 'cancelled'],
+        'visit_entry_kind' => ['observation', 'sample'],
         'catalog_status' => [
             'approved', 'pending', 'merged', 'rejected',
         ],
@@ -145,6 +172,16 @@ final class SafeDataValue
             'correction_requested',
             'correction_resolved',
             'user_linked',
+            'report_draft_saved',
+            'report_revision_started',
+            'report_viewed',
+            'report_finalized',
+            'report_link_issued',
+            'report_link_revoked',
+            'report_link_opened',
+            'report_attachment_downloaded',
+            'report_sms_sent',
+            'report_sms_logged',
         ],
         'subject_type' => [
             'customer',
@@ -152,11 +189,11 @@ final class SafeDataValue
             'zone',
             'cultivation_cycle',
             'catalog_item',
-            \App\Models\Customer::class,
-            \App\Models\Greenhouse::class,
-            \App\Models\Zone::class,
-            \App\Models\CultivationCycle::class,
-            \App\Models\CatalogItem::class,
+            Customer::class,
+            Greenhouse::class,
+            Zone::class,
+            CultivationCycle::class,
+            CatalogItem::class,
         ],
     ];
 

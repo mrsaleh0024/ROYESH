@@ -64,6 +64,44 @@ class PhaseTwoWorkspaceTest extends TestCase
         $this->assertDatabaseHas('activities', ['event' => 'invitation_revoked', 'actor_id' => $senior->id]);
     }
 
+    public function test_senior_can_suspend_reactivate_and_delete_an_expert(): void
+    {
+        $this->withoutVite();
+        $senior = $this->account(Role::SuperAdmin);
+        $expert = $this->account(Role::Expert);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه', 'responsible_expert_id' => $expert->id]);
+
+        Livewire::actingAs($senior)->test(ExpertManager::class)->call('selectExpert', $expert->id)
+            ->call('suspendExpert')->assertSee('رفع مسدودی');
+        $this->assertSame(UserStatus::Suspended, $expert->fresh()->status);
+        $this->actingAs($expert->fresh())->get(route('dashboard'))->assertRedirect(route('login'));
+
+        Livewire::actingAs($senior)->test(ExpertManager::class)->call('selectExpert', $expert->id)
+            ->call('reactivateExpert')->assertSee('مسدود کردن دسترسی');
+        $this->assertTrue($expert->fresh()->canUseWorkspace());
+
+        Livewire::actingAs($senior)->test(ExpertManager::class)->call('selectExpert', $expert->id)
+            ->call('deleteExpert')->assertSet('expertId', null)->assertDontSee($expert->mobile);
+        $this->assertSoftDeleted($expert);
+        $this->assertSame($expert->id, $greenhouse->fresh()->responsible_expert_id);
+        foreach (['expert_suspended', 'expert_reactivated', 'expert_deleted'] as $event) {
+            $this->assertDatabaseHas('activities', ['event' => $event, 'actor_id' => $senior->id, 'subject_id' => $expert->id]);
+        }
+    }
+
+    public function test_suspension_invalidates_pending_invitation_and_blocks_issuing_another(): void
+    {
+        $senior = $this->account(Role::SuperAdmin);
+        $expert = User::factory()->inactive()->create();
+        $invitation = app(ExpertInvitation::class)->issue($expert, $senior);
+
+        Livewire::actingAs($senior)->test(ExpertManager::class)->call('selectExpert', $expert->id)
+            ->call('suspendExpert')->assertDontSee('ساخت لینک جدید')
+            ->call('issueInvitation')->assertForbidden();
+        Auth::logout();
+        $this->get($invitation)->assertNotFound();
+    }
+
     public function test_recovery_uses_the_only_otp_and_sets_the_password_in_the_same_submission(): void
     {
         $senior = $this->account(Role::SuperAdmin);
@@ -127,11 +165,28 @@ class PhaseTwoWorkspaceTest extends TestCase
 
         $this->actingAs($expert)->get(route('dashboard'))->assertOk()->assertSee('افزودن گلخانه');
         Livewire::actingAs($expert)->test(CreateGreenhouse::class)->set('province_id', (string) $province->id)
-            ->set('name', 'گلخانه جدید')->set('city', (string) $city->id)->call('save')->assertHasNoErrors();
+            ->set('name', 'گلخانه جدید')->set('city', (string) $city->id)
+            ->set('address', 'نشانی نمونه')->set('contact_mobile', 'شماره اشتباه')
+            ->call('save')->assertHasErrors(['contact_mobile' => 'regex'])
+            ->set('contact_mobile', '۰۹۱۲۳۴۵۶۷۸۹')->call('save')->assertHasNoErrors();
         $greenhouse = Greenhouse::where('name', 'گلخانه جدید')->sole();
 
         $this->assertDatabaseHas('greenhouse_user', ['user_id' => $expert->id, 'greenhouse_id' => $greenhouse->id]);
-        $this->get(route('greenhouses.show', $greenhouse))->assertOk();
+        $this->assertSame('09123456789', $greenhouse->contact_mobile);
+        $this->assertSame('نشانی نمونه', $greenhouse->address);
+        $this->get(route('greenhouses.show', $greenhouse))->assertOk()
+            ->assertDontSee('09123456789')->assertDontSee('نشانی نمونه');
+        foreach (['گلخانه شمال', 'گلخانه جنوب'] as $name) {
+            $expert->assignedGreenhouses()->attach(Greenhouse::create(['name' => $name]));
+        }
+        $this->get(route('dashboard'))->assertSee($greenhouse->name);
+        $this->get(route('dashboard', ['q' => '09123456789']))->assertDontSee($greenhouse->name);
+
+        $senior = $this->account(Role::SuperAdmin);
+        $this->actingAs($senior)->get(route('greenhouses.show', $greenhouse))->assertOk()
+            ->assertSee('09123456789')->assertSee('نشانی نمونه');
+        $this->get(route('dashboard', ['q' => '09123456789']))->assertSee($greenhouse->name);
+        $this->actingAs($expert);
         $this->get(route('greenhouses.complete', $greenhouse))->assertForbidden();
     }
 

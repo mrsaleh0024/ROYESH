@@ -16,7 +16,7 @@ class Greenhouse extends Model
 {
     use LogsActivity, SoftDeletes, TracksActors, VisibleToUser;
 
-    protected $fillable = ['customer_id', 'responsible_expert_id', 'name', 'province_id', 'city_id', 'address', 'latitude', 'longitude', 'altitude_m', 'area_m2', 'structure_type_id', 'cultivation_type_id', 'commissioned_on', 'status', 'notes'];
+    protected $fillable = ['customer_id', 'responsible_expert_id', 'name', 'province_id', 'city_id', 'address', 'contact_mobile', 'altitude_m', 'area_m2', 'structure_type_id', 'cultivation_type_id', 'commissioned_on', 'status', 'notes'];
 
     protected function casts(): array
     {
@@ -52,5 +52,15 @@ class Greenhouse extends Model
     public function cycles(): HasMany
     {
         return $this->hasMany(CultivationCycle::class);
+    }
+
+    public function visits(): HasMany
+    {
+        return $this->hasMany(Visit::class);
+    }
+
+    public function visitIssues(): HasMany
+    {
+        return $this->hasMany(VisitIssue::class);
     }
 }

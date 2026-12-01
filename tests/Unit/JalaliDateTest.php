@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Support\JalaliDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -26,5 +27,10 @@ class JalaliDateTest extends TestCase
     {
         $this->expectException(ValidationException::class);
         JalaliDate::toGregorian('1404/12/30');
+    }
+
+    public function test_conversion_preserves_the_local_day_in_tehran(): void
+    {
+        $this->assertSame('1405/09/10', JalaliDate::fromGregorian(CarbonImmutable::parse('2026-12-01 00:05', 'Asia/Tehran')));
     }
 }

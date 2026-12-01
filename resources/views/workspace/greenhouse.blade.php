@@ -1,35 +1,94 @@
 <x-app-layout>
-    <div class="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6" dir="rtl">
-        <a href="{{ route('dashboard') }}" wire:navigate class="inline-block py-2 text-sm font-semibold text-green-800">بازگشت به گلخانه‌ها</a>
-        <section class="rounded-2xl border border-gray-200 bg-white p-5">
-            <bdi class="text-sm text-green-800">{{ $greenhouse->greenhouse_code }}</bdi>
-            <h1 class="mt-2 text-2xl font-bold">{{ $greenhouse->name }}</h1>
-            <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                <div><dt class="text-gray-600">مساحت</dt><dd class="mt-1">{{ $greenhouse->area_m2 ? $greenhouse->area_m2 . ' متر مربع' : 'ثبت نشده' }}</dd></div>
-                <div><dt class="text-gray-600">تکمیل پرونده</dt><dd class="mt-1">{{ $greenhouse->completeness_percent }}٪</dd></div>
-            </dl>
-            <div class="mt-5 flex flex-wrap gap-4 text-sm font-semibold text-green-800">
-                <a class="py-2" wire:navigate href="{{ route('greenhouses.zones', $greenhouse) }}">بخش‌ها و تجهیزات</a>
-                <a class="py-2" wire:navigate href="{{ route('greenhouses.cultivation', $greenhouse) }}">کشت‌ها و سوابق</a>
+    @php
+        $actionClasses = 'inline-flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold leading-5 transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700';
+        $secondaryActionClasses = $actionClasses.' border-gray-300 bg-white text-green-800 hover:border-green-700 hover:bg-green-50 active:bg-green-100';
+        $canRecordVisits = $canSeeVisits && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::RecordVisits);
+    @endphp
+    <div class="mx-auto max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
+        <a href="{{ route('dashboard') }}" wire:navigate class="{{ $secondaryActionClasses }}">
+            <x-line-icon name="chevron-left" class="shrink-0 rotate-180" />
+            بازگشت به گلخانه‌ها
+        </a>
+
+        <section aria-labelledby="greenhouse-title" class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+            <header class="bg-green-50 p-4 sm:p-6">
+                <bdi class="inline-block max-w-full break-words rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-green-800">{{ $greenhouse->greenhouse_code }}</bdi>
+                <h1 id="greenhouse-title" class="mt-2 break-words text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{{ $greenhouse->name }}</h1>
                 @can('update', $greenhouse)
-                    <a class="py-2" wire:navigate href="{{ route('greenhouses.complete', $greenhouse) }}">ویرایش پرونده</a>
+                    <a class="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-green-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700" wire:navigate href="{{ route('greenhouses.complete', $greenhouse) }}">
+                        <x-line-icon name="clipboard" />ویرایش پرونده
+                    </a>
                 @endcan
-            </div>
+            </header>
+
+            <dl class="grid grid-cols-2 gap-4 px-4 py-4 text-sm sm:px-6">
+                <div class="min-w-0">
+                    <dt class="text-gray-600">مساحت</dt>
+                    <dd class="mt-1 break-words font-semibold text-gray-900">{{ $greenhouse->area_m2 ? $greenhouse->area_m2 . ' متر مربع' : 'ثبت نشده' }}</dd>
+                </div>
+                <div class="min-w-0">
+                    <dt id="greenhouse-completeness-label" class="text-gray-600">تکمیل پرونده</dt>
+                    <dd class="mt-1 font-semibold text-gray-900">
+                        {{ $greenhouse->completeness_percent }}٪
+                        <progress aria-labelledby="greenhouse-completeness-label" class="record-progress mt-2 block w-full max-w-40" value="{{ $greenhouse->completeness_percent }}" max="100"></progress>
+                    </dd>
+                </div>
+            </dl>
+
+            <nav aria-label="بخش‌های پرونده گلخانه" class="grid grid-cols-2 gap-2 border-t border-gray-200 p-4 sm:flex sm:flex-wrap sm:gap-3 sm:px-6">
+                <button type="button" class="{{ $actionClasses }} border-transparent bg-slate-900 text-white hover:bg-slate-800"
+                    aria-haspopup="dialog" aria-controls="assistant-dialog" data-assistant-record
+                    @click="$dispatch('assistant-open', { opener: $el, endpoint: @js(route('assistant.chat', $greenhouse, false)), name: @js($greenhouse->name), id: @js($greenhouse->id), history: @js($canSeeVisits) })">
+                    <x-line-icon name="sprout" class="shrink-0" />دستیار پرونده
+                </button>
+                @if ($canRecordVisits)
+                    <a class="{{ $actionClasses }} border-transparent bg-green-600 text-white hover:bg-green-700 active:bg-green-700" wire:navigate href="{{ route('visits.create', $greenhouse) }}">
+                        <x-line-icon name="calendar-days" class="shrink-0" />
+                        ثبت بازدید
+                    </a>
+                @endif
+                @if (app(\App\Services\ReportWorkspace::class)->canView(auth()->user(), $greenhouse))
+                    <a class="{{ $secondaryActionClasses }}" wire:navigate href="{{ route('reports.index', $greenhouse) }}"><x-line-icon name="clipboard-check" />گزارش‌ها</a>
+                @endif
+                @if ($canSeeVisits)
+                    <a class="{{ $secondaryActionClasses }}" wire:navigate href="{{ route('visits.index', $greenhouse) }}">
+                        <x-line-icon name="clipboard" class="shrink-0" />
+                        سوابق بازدید
+                    </a>
+                @endif
+                <a class="{{ $secondaryActionClasses }}" wire:navigate href="{{ route('greenhouses.zones', $greenhouse) }}">
+                    <x-line-icon name="layers" class="shrink-0" />
+                    بخش‌ها و تجهیزات
+                </a>
+                <a class="{{ $secondaryActionClasses }}" wire:navigate href="{{ route('greenhouses.cultivation', $greenhouse) }}">
+                    <x-line-icon name="sprout" class="shrink-0" />
+                    کشت‌ها و سوابق
+                </a>
+            </nav>
         </section>
 
         @can('viewContact', $greenhouse)
-            <section class="rounded-2xl border border-gray-200 bg-white p-5">
+            <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
                 <h2 class="text-lg font-bold">اطلاعات تماس</h2>
                 @if ($contact)
                     <p class="mt-3">{{ $contact->full_name }}</p>
-                    <p class="mt-1 break-words"><bdi>{{ $contact->mobile }}</bdi> <bdi>{{ $contact->phone }}</bdi> <bdi>{{ $contact->email }}</bdi></p>
                 @endif
+                <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-700">
+                    @if ($greenhouse->contact_mobile)
+                        <a href="tel:{{ $greenhouse->contact_mobile }}" class="font-semibold text-green-800 underline" dir="ltr">{{ $greenhouse->contact_mobile }}</a>
+                    @endif
+                    @foreach (array_unique(array_filter([$contact?->mobile, $contact?->phone, $contact?->email])) as $contactValue)
+                        @if ($contactValue !== $greenhouse->contact_mobile)
+                            <bdi class="min-w-0 max-w-full break-words">{{ $contactValue }}</bdi>
+                        @endif
+                    @endforeach
+                </p>
                 <p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ $greenhouse->address ?: $contact?->address ?: 'نشانی ثبت نشده است.' }}</p>
             </section>
         @endcan
 
         @if ($notes !== null)
-            <section class="rounded-2xl border border-gray-200 bg-white p-5">
+            <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
                 <h2 class="text-lg font-bold">یادداشت‌های داخلی</h2>
                 @forelse (array_filter($notes) as $note)
                     <p class="mt-3 whitespace-pre-wrap break-words text-sm">{{ $note }}</p>

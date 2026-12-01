@@ -16,11 +16,15 @@ use App\Policies\CultivationCyclePolicy;
 use App\Policies\CustomerPolicy;
 use App\Policies\GreenhousePolicy;
 use App\Policies\ZonePolicy;
+use App\Services\Sms\LogReportSmsGateway;
 use App\Services\Sms\LogSmsGateway;
+use App\Services\Sms\ReportSmsGateway;
 use App\Services\Sms\SmsGateway;
 use App\Support\AuditActorContext;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use Livewire\Livewire;
@@ -33,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
 
         // To add sms.ir later: create SmsIrGateway implementing SmsGateway
         // and add a 'smsir' => new SmsIrGateway(...) arm below.
+        $this->app->bind(ReportSmsGateway::class, LogReportSmsGateway::class);
         $this->app->bind(SmsGateway::class, fn () => match (config('sms.driver')) {
             'log' => new LogSmsGateway,
             default => throw new InvalidArgumentException('Unsupported SMS driver ['.config('sms.driver').'].'),
@@ -41,6 +46,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        DevCommands::register('php artisan schedule:work', 'scheduler');
+
+        if (config('app.compiled_assets')) {
+            Vite::useHotFile(storage_path('framework/compiled-assets.hot'));
+            DevCommands::except('vite');
+        }
+
         Livewire::addPersistentMiddleware([EnsureUserIsActive::class]);
 
         // Audit records are read-only, including for super administrators.

@@ -7,8 +7,16 @@
             @foreach (['name' => 'نام گلخانه'] as $field => $label)
                 <div><label for="new-{{ $field }}">{{ $label }} *</label><input id="new-{{ $field }}" wire:model="{{ $field }}" required maxlength="{{ $field === 'name' ? 120 : 80 }}" class="mt-2 w-full rounded-xl border-gray-300">@error($field)<p class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror</div>
             @endforeach
-            <x-location-choice :items="$provinces" model="province_id" label="استان" :value="$province_id" />
-            <x-location-choice :items="$cities" model="city" label="شهر" :value="$city" :disabled="$province_id === ''" />
+            <div class="grid gap-4 sm:grid-cols-2">
+                <x-location-choice :items="$provinces" model="province_id" label="استان" :value="$province_id" />
+                <x-location-choice :items="$cities" model="city" label="شهر" :value="$city" :disabled="$province_id === ''" />
+            </div>
+            <x-auth.input label="موبایل گلخانه‌دار (اختیاری)" name="contact_mobile" wire:model="contact_mobile" type="tel" autocomplete="tel" ltr />
+            <div>
+                <label for="new-address" class="block text-sm font-semibold text-gray-800">نشانی گلخانه <span class="font-normal text-gray-600">(اختیاری)</span></label>
+                <textarea id="new-address" wire:model="address" rows="3" maxlength="2000" class="mt-2 w-full rounded-xl border-gray-300" placeholder="نشانی یا مسیر دسترسی به گلخانه"></textarea>
+                @error('address') <p class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror
+            </div>
             <button wire:loading.attr="disabled" class="rounded-xl bg-green-700 px-5 py-3 font-semibold text-white disabled:opacity-60">ثبت گلخانه و ادامه</button>
         </form>
     </section>

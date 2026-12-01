@@ -50,7 +50,7 @@ class ActivityParentProtectionTest extends TestCase
             'greenhouses' => $greenhouse->id,
         ] as $table => $id) {
             try {
-                DB::table($table)->where('id', $id)->delete();
+                DB::transaction(fn () => DB::table($table)->where('id', $id)->delete());
 
                 $this->fail(
                     "Physical deletion was not blocked: {$table}"

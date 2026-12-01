@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Enums\WorkspacePermission;
+
 /**
  * Applies a fail-closed policy to activity payloads.
  *
@@ -35,6 +37,7 @@ final class ActivityChangeRedactor
                 || DataClassification::isExcludedTable($table)
             ) {
                 $result['__unknown'] = $this->marker(DataClassification::INTERNAL);
+
                 continue;
             }
 
@@ -43,6 +46,16 @@ final class ActivityChangeRedactor
                     $value,
                     fn (mixed $item): mixed => $this->options($item),
                 );
+
+                continue;
+            }
+
+            if ($table === 'users' && $field === 'workspace_permissions') {
+                $result[$field] = $this->pair($value, fn (mixed $permissions) => is_array($permissions)
+                    ? array_values(array_filter($permissions, fn (mixed $permission) => is_string($permission)
+                        && WorkspacePermission::tryFrom($permission) !== null))
+                    : []);
+
                 continue;
             }
 
@@ -54,11 +67,13 @@ final class ActivityChangeRedactor
                     $value,
                     fn (mixed $item): mixed => $this->equipment($item, $field),
                 );
+
                 continue;
             }
 
             if (! DataClassification::hasColumn($table, $field)) {
                 $result['__unknown'] = $this->marker(DataClassification::INTERNAL);
+
                 continue;
             }
 
@@ -73,6 +88,7 @@ final class ActivityChangeRedactor
                     $value,
                     fn (mixed $item): mixed => $this->scalar($table, $field, $item),
                 );
+
                 continue;
             }
 
@@ -133,7 +149,7 @@ final class ActivityChangeRedactor
         $validated = filter_var(
             $value,
             FILTER_VALIDATE_INT,
-            ["options" => ["min_range" => 1, "max_range" => $maximum]],
+            ['options' => ['min_range' => 1, 'max_range' => $maximum]],
         );
 
         return $validated === false
@@ -152,11 +168,13 @@ final class ActivityChangeRedactor
         foreach ($value as $group => $items) {
             if (! in_array($group, self::OPTION_GROUPS, true)) {
                 $result['__unknown'] = $this->marker(DataClassification::INTERNAL);
+
                 continue;
             }
 
             if (! is_array($items) || ! array_is_list($items)) {
                 $result[$group] = $this->marker(DataClassification::INTERNAL);
+
                 continue;
             }
 
@@ -200,12 +218,14 @@ final class ActivityChangeRedactor
             }
 
             if (in_array($field, [$identifier, 'quantity'], true)) {
-                $result[$field] = $this->positiveInteger($item, $field === "quantity" ? 65535 : PHP_INT_MAX);
+                $result[$field] = $this->positiveInteger($item, $field === 'quantity' ? 65535 : PHP_INT_MAX);
+
                 continue;
             }
 
             if ($field === 'notes') {
                 $result[$field] = $this->marker(DataClassification::INTERNAL);
+
                 continue;
             }
 

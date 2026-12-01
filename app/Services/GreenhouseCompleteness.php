@@ -9,10 +9,9 @@ class GreenhouseCompleteness
 {
     public function percent(Greenhouse $greenhouse): int
     {
-        $percent = ($greenhouse->province_id && $greenhouse->city_id ? 10 : 0)
+        $percent = ($greenhouse->province_id && $greenhouse->city_id ? 15 : 0)
             + (filled($greenhouse->address) ? 5 : 0)
-            + ($greenhouse->latitude !== null && $greenhouse->longitude !== null ? 10 : 0)
-            + ($greenhouse->area_m2 > 0 ? 10 : 0)
+            + ($greenhouse->area_m2 > 0 ? 15 : 0)
             + ($greenhouse->structure_type_id ? 10 : 0)
             + ($greenhouse->cultivation_type_id ? 10 : 0)
             + ($greenhouse->responsible_expert_id ? 5 : 0)
@@ -48,8 +47,8 @@ class GreenhouseCompleteness
         if ((int) $greenhouse->cycles_count === 0) {
             return ['label' => 'ثبت نخستین کشت', 'description' => 'محصول و تاریخ کاشت را ثبت کنید.', 'route' => 'greenhouses.cultivation', 'step' => null];
         }
-        if (! $greenhouse->area_m2 || blank($greenhouse->address) || $greenhouse->latitude === null || $greenhouse->longitude === null) {
-            return ['label' => 'تکمیل اطلاعات پایه', 'description' => 'مساحت، نشانی و مختصات را در صورت دسترسی تکمیل کنید.', 'route' => 'greenhouses.complete', 'step' => 1];
+        if (! $greenhouse->area_m2 || blank($greenhouse->address)) {
+            return ['label' => 'تکمیل اطلاعات پایه', 'description' => 'مساحت و نشانی را در صورت دسترسی تکمیل کنید.', 'route' => 'greenhouses.complete', 'step' => 1];
         }
         if (! $greenhouse->responsible_expert_id || ! $greenhouse->province_id || ! $greenhouse->city_id) {
             return ['label' => 'مشاهده اطلاعات', 'description' => 'بخشی از اطلاعات پرونده نیازمند بررسی مدیریت است.', 'route' => 'greenhouses.complete', 'step' => 1];

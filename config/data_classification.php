@@ -41,6 +41,64 @@ return [
     ],
 
     'tables' => [
+        'assistant_settings' => ['id' => 'internal', 'api_key' => 'credential', 'embedding_api_key' => 'credential', 'connections' => 'internal', 'active_embedding_profile' => 'internal', 'last_sync_at' => 'internal'],
+        'assistant_sources' => [
+            'id' => 'internal', 'kind' => 'internal', 'record_id' => 'internal', 'greenhouse_id' => 'internal',
+            'facts' => 'internal', 'fingerprint' => 'internal', 'embedding' => 'internal',
+            'excluded' => 'internal', 'eligible' => 'internal', 'confirmed_by' => 'internal',
+            'retry_after' => 'internal', 'embedding_profile' => 'internal', 'pending_embedding' => 'internal', 'pending_profile' => 'internal', 'embedding_error' => 'internal', 'embedding_recovered_at' => 'internal', 'created_at' => 'internal', 'updated_at' => 'internal',
+        ],
+        'assistant_usage' => [
+            'id' => 'internal', 'user_id' => 'internal', 'operation' => 'internal', 'model' => 'internal',
+            'input_tokens' => 'internal', 'output_tokens' => 'internal', 'successful' => 'internal', 'error_code' => 'internal', 'duration_ms' => 'internal', 'created_at' => 'internal',
+        ],
+        'reports' => [
+            'id' => 'safe', 'greenhouse_id' => 'safe', 'customer_id' => 'internal', 'author_id' => 'internal',
+            'created_at' => 'safe', 'updated_at' => 'safe',
+        ],
+        'report_versions' => [
+            'id' => 'safe', 'report_id' => 'safe', 'number' => 'safe', 'visit_id' => 'safe',
+            'report_date' => 'safe', 'finalized_by' => 'internal', 'content' => 'pii', 'finalized_at' => 'safe',
+            'created_at' => 'safe', 'updated_at' => 'safe',
+        ],
+        'report_links' => [
+            'id' => 'internal', 'report_version_id' => 'internal', 'token' => 'credential',
+            'code_fingerprint' => 'credential', 'code' => 'credential', 'mobile' => 'pii',
+            'revoked_at' => 'internal', 'last_sms_at' => 'internal', 'created_at' => 'internal', 'updated_at' => 'internal',
+        ],
+        'report_branding' => ['id' => 'internal', 'assets' => 'pii'],
+        'visits' => [
+            'id' => 'safe', 'greenhouse_id' => 'safe', 'expert_id' => 'internal',
+            'type' => 'safe', 'status' => 'safe', 'scheduled_at' => 'safe', 'visited_at' => 'safe',
+            'urgency_reason' => 'internal', 'summary' => 'internal', 'recommendation' => 'internal', 'schedule_note' => 'internal',
+            'finalized_at' => 'safe', 'created_at' => 'safe', 'updated_at' => 'safe',
+            'follow_up_issue_id' => 'safe', 'follow_up_action_id' => 'safe',
+        ],
+        'zone_visit' => ['visit_id' => 'safe', 'zone_id' => 'safe'],
+        'cycle_visit' => ['visit_id' => 'safe', 'cycle_id' => 'safe'],
+        'visit_issues' => [
+            'id' => 'safe', 'visit_id' => 'safe', 'greenhouse_id' => 'safe', 'zone_id' => 'safe', 'cycle_id' => 'safe',
+            'title' => 'internal', 'description' => 'internal', 'status' => 'safe', 'created_at' => 'safe', 'updated_at' => 'safe',
+        ],
+        'visit_actions' => [
+            'id' => 'safe', 'visit_issue_id' => 'safe', 'expert_id' => 'internal', 'title' => 'internal',
+            'description' => 'internal', 'due_on' => 'safe', 'status' => 'safe', 'result' => 'internal',
+            'created_at' => 'safe', 'updated_at' => 'safe',
+            'performed_on' => 'internal', 'evaluated_on' => 'internal', 'outcome' => 'internal',
+        ],
+        'visit_entries' => [
+            'id' => 'safe', 'visit_id' => 'safe', 'zone_id' => 'safe', 'cycle_id' => 'safe', 'kind' => 'safe',
+            'title' => 'internal', 'sample_code' => 'internal', 'description' => 'internal',
+            'created_at' => 'safe', 'updated_at' => 'safe', 'lab_test' => 'internal', 'lab_result' => 'internal',
+        ],
+        'visit_photos' => [
+            'id' => 'internal', 'visit_id' => 'internal', 'visit_issue_id' => 'internal', 'visit_entry_id' => 'internal',
+            'path' => 'internal', 'mime' => 'internal', 'created_at' => 'internal', 'updated_at' => 'internal',
+        ],
+        'visit_revisions' => [
+            'id' => 'internal', 'visit_id' => 'internal', 'user_id' => 'internal', 'event' => 'internal',
+            'before' => 'internal', 'after' => 'internal', 'created_at' => 'internal',
+        ],
         'users' => [
             'id' => 'safe',
             'name' => 'pii',
@@ -131,6 +189,7 @@ return [
             'updated_at' => 'safe',
         ],
         'greenhouses' => [
+            'contact_mobile' => 'pii',
             'id' => 'safe',
             'greenhouse_code' => 'safe',
             'customer_id' => 'safe',

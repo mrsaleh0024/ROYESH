@@ -87,7 +87,7 @@ class ActivityImmutabilityTest extends TestCase
             'direct delete' => fn () => DB::table('activities')->where('id', $activity->id)->delete(),
         ] as $operation => $callback) {
             try {
-                $callback();
+                DB::transaction($callback);
                 $this->fail("{$operation} was not blocked by the database trigger.");
             } catch (QueryException $exception) {
                 $this->assertStringContainsString('immutable', strtolower($exception->getMessage()));

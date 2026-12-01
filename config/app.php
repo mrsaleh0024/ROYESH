@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'compiled_assets' => env('GREENHOUSE_COMPILED_ASSETS', false),
 
     /*
     |--------------------------------------------------------------------------

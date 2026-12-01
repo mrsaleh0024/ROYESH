@@ -27,6 +27,7 @@ class DemoFoundationSeederTest extends TestCase
         $this->assertNotNull($customer);
         $this->assertSame(1, $customer->greenhouses()->count());
         $greenhouse = $customer->greenhouses()->firstOrFail();
+        $this->assertSame($owner->mobile, $greenhouse->contact_mobile);
         $this->assertSame(2, $greenhouse->zones()->count());
         $this->assertSame(1, $greenhouse->cycles()->where('status', 'growing')->count());
     }

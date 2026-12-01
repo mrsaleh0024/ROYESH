@@ -14,7 +14,8 @@ class ExpertInvitation
     {
         return DB::transaction(function () use ($expert, $senior): string {
             $expert = User::lockForUpdate()->findOrFail($expert->id);
-            abort_unless($senior->isSeniorExpert() && ! $expert->hasRole(Role::SuperAdmin->value) && ! $expert->isActive(), 403);
+            abort_unless($senior->isSeniorExpert() && ! $expert->hasRole(Role::SuperAdmin->value)
+                && in_array($expert->status, [UserStatus::Pending, UserStatus::Inactive], true), 403);
             $logger = app(ActivityLogger::class);
             if ($expert->invitation_hash) {
                 $logger->log($expert, 'invitation_revoked', actor: $senior);

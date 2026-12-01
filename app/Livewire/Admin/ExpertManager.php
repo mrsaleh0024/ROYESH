@@ -3,12 +3,14 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\Role;
+use App\Enums\UserStatus;
 use App\Enums\WorkspacePermission;
 use App\Models\Greenhouse;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\ExpertInvitation;
 use App\Support\Mobile;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -62,7 +64,7 @@ class ExpertManager extends Component
             'name.max' => 'نام بیش از حد بلند است.',
             'mobile.required' => 'شماره موبایل را وارد کنید.',
             'mobile.regex' => 'شماره موبایل معتبر نیست.',
-            'mobile.unique' => 'این شماره از قبل ثبت شده است. حساب را از فهرست انتخاب کنید.',
+            'mobile.unique' => 'این شماره قبلاً برای یک حساب ثبت شده است.',
         ]);
 
         try {
@@ -97,6 +99,61 @@ class ExpertManager extends Component
         $this->reset('invitationUrl');
     }
 
+    public function suspendExpert(): void
+    {
+        $this->closeAccount(delete: false);
+    }
+
+    public function deleteExpert(): void
+    {
+        $this->closeAccount(delete: true);
+        $this->reset('expertId', 'permissions', 'greenhouseCode');
+        $this->resetPage();
+        $this->resetPage('assignments');
+        $this->resetValidation();
+        $this->dispatch('expert-deleted');
+    }
+
+    public function reactivateExpert(): void
+    {
+        $status = DB::transaction(function (): UserStatus {
+            $expert = $this->expert($this->expertId, lock: true);
+            abort_unless($expert->status === UserStatus::Suspended, 403);
+            $status = $expert->hasPassword() ? UserStatus::Active : UserStatus::Inactive;
+            $expert->forceFill(['status' => $status])->save();
+            app(ActivityLogger::class)->log($expert, 'expert_reactivated', actor: $this->senior());
+
+            return $status;
+        });
+        session()->flash('workspace_status', $status === UserStatus::Active
+            ? 'حساب دوباره فعال شد.' : 'مسدودی برداشته شد. برای فعال‌سازی، لینک دعوت جدید بسازید.');
+    }
+
+    private function closeAccount(bool $delete): void
+    {
+        DB::transaction(function () use ($delete): void {
+            $expert = $this->expert($this->expertId, lock: true);
+            $senior = $this->senior();
+            $audit = app(ActivityLogger::class);
+            if ($expert->invitation_hash) {
+                $audit->log($expert, 'invitation_revoked', actor: $senior);
+            }
+            $expert->forceFill([
+                'status' => UserStatus::Suspended,
+                'invitation_hash' => null,
+                'invitation_expires_at' => null,
+                'remember_token' => null,
+            ])->save();
+            $expert->forgetSessions();
+            if ($delete) {
+                $expert->delete();
+            }
+            $audit->log($expert, $delete ? 'expert_deleted' : 'expert_suspended', actor: $senior);
+        });
+        $this->reset('invitationUrl');
+        session()->flash('workspace_status', $delete ? 'حساب کارشناس حذف شد.' : 'دسترسی کارشناس مسدود شد.');
+    }
+
     public function savePermissions(): void
     {
         $this->validate([
@@ -113,9 +170,9 @@ class ExpertManager extends Component
             sort($after);
             if ($before !== $after) {
                 $expert->forceFill(['workspace_permissions' => $after])->save();
-                app(ActivityLogger::class)->log($expert, 'permissions_changed', description: json_encode([
-                    'before' => $before, 'after' => $after,
-                ], JSON_THROW_ON_ERROR), actor: $senior);
+                app(ActivityLogger::class)->log($expert, 'permissions_changed', [
+                    'workspace_permissions' => ['old' => $before, 'new' => $after],
+                ], actor: $senior);
             }
         });
         session()->flash('workspace_status', 'دسترسی‌ها ذخیره شدند.');
@@ -163,12 +220,18 @@ class ExpertManager extends Component
     private function expert(?int $id, bool $lock = false): User
     {
         $this->senior();
-        $query = User::whereDoesntHave('roles', fn ($role) => $role->where('name', Role::SuperAdmin->value));
+        $query = $this->experts();
         if ($lock) {
             $query->lockForUpdate();
         }
 
         return $query->findOrFail($id);
+    }
+
+    private function experts(): Builder
+    {
+        return User::role(Role::Expert->value)
+            ->whereDoesntHave('roles', fn ($role) => $role->where('name', Role::SuperAdmin->value));
     }
 
     public function render()
@@ -177,7 +240,7 @@ class ExpertManager extends Component
         $selected = $this->expertId ? $this->expert($this->expertId) : null;
 
         return view('livewire.admin.expert-manager', [
-            'experts' => User::whereDoesntHave('roles', fn ($role) => $role->where('name', Role::SuperAdmin->value))
+            'experts' => $this->experts()
                 ->select('id', 'name', 'mobile', 'status')->orderBy('name')->orderBy('id')->paginate(12),
             'selected' => $selected,
             'assignments' => $selected?->assignedGreenhouses()->orderBy('greenhouses.id')->paginate(12, ['greenhouses.id', 'greenhouses.name', 'greenhouses.greenhouse_code'], 'assignments'),
