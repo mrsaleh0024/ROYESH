@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "mrsaleh0024/royesh",
+    "name": "ariunet2/hookaro",
     "type": "project",
-    "description": "ROYESH greenhouse workspace.",
+    "description": "Hookaro greenhouse workspace.",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {

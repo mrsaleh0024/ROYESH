@@ -11,7 +11,7 @@
         @if (isset($document['branding']['logo']))
             <img class="report-brand-image" src="{{ $assetUrl('logo') }}" alt="لوگو">
         @else
-            <img class="report-default-logo" src="{{ asset(config('branding.logo')) }}" alt="رویش" width="96" height="68">
+            <img class="report-default-logo" src="{{ asset(config('branding.logo')) }}" alt="{{ config('branding.name') }}" width="96" height="34">
         @endif
     </header>
     <dl class="report-metadata">

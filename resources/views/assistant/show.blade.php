@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot:title>{{ $greenhouse ? 'دستیار پرونده' : 'دستیار رویش' }}</x-slot:title>
+    <x-slot:title>{{ $greenhouse ? 'دستیار پرونده' : 'دستیار '.config('branding.name') }}</x-slot:title>
     <div class="mx-auto grid max-w-4xl gap-4 px-4 py-4 sm:px-6 sm:py-6">
         <a href="{{ $greenhouse ? route('greenhouses.show', $greenhouse) : route('dashboard') }}"
             class="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl border border-green-200 bg-white px-3 text-sm font-bold text-green-950 hover:bg-green-50">

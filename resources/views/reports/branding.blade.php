@@ -47,7 +47,7 @@
                                 @if ($asset)
                                     <p class="mt-0.5 break-all text-xs leading-5 text-gray-700"><bdi>{{ $asset['name'] }}</bdi></p>
                                 @else
-                                    <p class="mt-0.5 text-xs leading-5 text-gray-700">{{ $key === 'logo' ? 'نشان پیش‌فرض رویش' : 'تصویری ثبت نشده' }}</p>
+                                    <p class="mt-0.5 text-xs leading-5 text-gray-700">{{ $key === 'logo' ? 'نشان پیش‌فرض '.config('branding.name') : 'تصویری ثبت نشده' }}</p>
                                 @endif
                             </div>
                         </div>

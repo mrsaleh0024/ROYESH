@@ -6,7 +6,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name', 'ROYESH') }}</title>
+        <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name', 'Hookaro') }}</title>
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
@@ -28,13 +28,13 @@
             @if (auth()->user()?->canUseWorkspace())
                 <div x-data
                     x-init="$nextTick(() => { const context = new URLSearchParams(location.search).get('assistant'); if (context === 'open') $dispatch('assistant-open', {}); if (context === 'file') document.querySelector('[data-assistant-record]')?.click() })">
-                    <button type="button" @click="$dispatch('assistant-open', { opener: $el })" aria-label="گفت‌وگو با دستیار رویش"
+                    <button type="button" @click="$dispatch('assistant-open', { opener: $el })" aria-label="گفت‌وگو با دستیار {{ config('branding.name') }}"
                         aria-haspopup="dialog" aria-controls="assistant-dialog"
                         class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-green-700/25 bg-white px-3.5 text-sm font-bold text-green-800 shadow-md hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700 sm:left-6">
                         <x-line-icon name="bot" class="!size-[22px] shrink-0" />
-                        <span class="hidden sm:inline">دستیار رویش</span>
+                        <span class="hidden sm:inline">دستیار {{ config('branding.name') }}</span>
                     </button>
-                    <dialog id="assistant-dialog" aria-labelledby="rooyesh-dialog-title"
+                    <dialog id="assistant-dialog" aria-labelledby="assistant-dialog-title"
                         @click.self="$el.close()" @keydown.escape.stop.prevent="$el.close()"
                         class="assistant-dialog">
                         <x-assistant-chat />

@@ -36,7 +36,7 @@ new class extends Component
     </header>
     <div x-show="menuOpen" x-cloak x-transition:enter="overlay-enter" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="overlay-leave" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="mobile-menu-backdrop" @click="menuOpen = false" aria-hidden="true"></div>
     <aside id="workspace-sidebar" class="workspace-sidebar" :class="{ 'is-open': menuOpen }" :inert="!desktop && !menuOpen" x-trap.inert.noscroll="menuOpen" @keydown.escape.window="menuOpen = false" aria-label="منوی اصلی">
-        <div class="sidebar-brand"><a href="{{ route('dashboard') }}" aria-label="رویش، داشبورد"><x-brand /></a><button type="button" class="icon-button mobile-menu-trigger" @click="menuOpen = false" aria-label="بستن منو"><x-line-icon name="x" /></button><button type="button" class="icon-button sidebar-collapse" @click="collapsed = !collapsed" :aria-label="collapsed ? 'باز کردن نوار کناری' : 'جمع کردن نوار کناری'"><x-line-icon name="panel-right-close" /></button></div>
+        <div class="sidebar-brand"><a href="{{ route('dashboard') }}" aria-label="{{ config('branding.name') }}، داشبورد"><x-brand /></a><button type="button" class="icon-button mobile-menu-trigger" @click="menuOpen = false" aria-label="بستن منو"><x-line-icon name="x" /></button><button type="button" class="icon-button sidebar-collapse" @click="collapsed = !collapsed" :aria-label="collapsed ? 'باز کردن نوار کناری' : 'جمع کردن نوار کناری'"><x-line-icon name="panel-right-close" /></button></div>
         <div class="sidebar-caption">میز کار</div>
         <nav class="sidebar-links">
             @foreach ($items as $item)

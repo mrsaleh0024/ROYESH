@@ -11,12 +11,12 @@ if ($Mode -ne 'db') {
     $newDevInstance = $false
     $devInstance = [Threading.Mutex]::new($true, 'Local\ROYESH.Dev.8000', [ref]$newDevInstance)
     if (-not $newDevInstance) {
-        Write-Error 'ROYESH is already starting or running. Use the existing dev window.'
+        Write-Error 'Hookaro is already starting or running. Use the existing dev window.'
     }
 
     $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
     if ($listeners.Port -contains 8000) {
-        Write-Error 'Port 8000 is already in use. Close the existing server before starting ROYESH.'
+        Write-Error 'Port 8000 is already in use. Close the existing server before starting Hookaro.'
     }
 }
 

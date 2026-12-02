@@ -1,12 +1,12 @@
 <section x-data="assistantChat" @assistant-open.window="openChat($event.detail)"
     data-chat-endpoint="{{ route('assistant.chat', [], false) }}"
     data-storage-key="assistant-chat:v1:{{ auth()->id() }}:{{ hash('sha256', session()->getId()) }}"
-    class="assistant-panel grid min-w-0 overflow-hidden bg-white" aria-labelledby="rooyesh-dialog-title">
+    class="assistant-panel grid min-w-0 overflow-hidden bg-white" aria-labelledby="assistant-dialog-title">
     <header class="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 sm:px-5">
         <div class="flex min-w-0 items-center gap-3">
             <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-green-50 text-green-700"><x-line-icon name="bot" /></span>
             <div class="min-w-0">
-                <h2 id="rooyesh-dialog-title" class="font-bold text-gray-900">دستیار رویش</h2>
+                <h2 id="assistant-dialog-title" class="font-bold text-gray-900">دستیار {{ config('branding.name') }}</h2>
                 <p x-text="contextName || 'جست‌وجو در پرونده‌های گلخانه‌ها'" class="break-words text-xs leading-6 text-gray-600"></p>
             </div>
         </div>
@@ -27,7 +27,7 @@
             <div data-chat-turn tabindex="-1" role="group" aria-label="پرسش و پاسخ" class="grid min-w-0 gap-3 outline-none">
                 <p x-text="turn.question" class="max-w-[90%] justify-self-start whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-green-700 px-4 py-3 text-sm leading-7 text-white"></p>
                 <div class="grid min-w-0 gap-3 rounded-2xl rounded-tl-sm border border-gray-200 bg-white p-4 sm:p-5">
-                    <p class="flex items-center gap-2 text-sm font-bold text-green-700"><x-line-icon name="bot" /> دستیار رویش</p>
+                    <p class="flex items-center gap-2 text-sm font-bold text-green-700"><x-line-icon name="bot" /> دستیار {{ config('branding.name') }}</p>
                     <template x-if="!turn.result.findings?.length">
                         <p x-text="turn.result.text" class="whitespace-pre-wrap break-words text-sm leading-8 text-gray-800"></p>
                     </template>

@@ -1,6 +1,6 @@
 <?php
 
 return [
-    'name' => 'رویش',
-    'logo' => 'images/logo-royesh.webp',
+    'name' => 'هوکارو',
+    'logo' => 'images/hookaro-logo.png',
 ];
