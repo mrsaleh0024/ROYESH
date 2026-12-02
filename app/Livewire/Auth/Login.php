@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 #[Layout('layouts.guest')]
 #[Title('ورود به سامانه')]
@@ -30,19 +31,21 @@ class Login extends Component
 
     public function login(): void
     {
-        $this->mobile = Mobile::normalize($this->mobile);
+        $localAdminHash = trim($this->mobile) === 'admin' ? $this->localAdminPasswordHash() : null;
+        $this->mobile = $localAdminHash === null ? Mobile::normalize($this->mobile) : 'admin';
 
         $this->validate([
-            'mobile' => ['required', 'regex:/^09\d{9}$/'],
+            'mobile' => $localAdminHash === null ? ['required', 'regex:/^09\d{9}$/'] : ['required'],
             'password' => ['required', 'string'],
         ]);
 
         $this->ensureIsNotRateLimited();
 
-        $user = User::where('mobile', $this->mobile)->first();
-        $passwordOk = Hash::check($this->password, $user?->password ?: self::DUMMY_HASH);
+        $accountMobile = $localAdminHash === null ? $this->mobile : config('auth.senior_expert_mobile');
+        $user = User::where('mobile', $accountMobile)->first();
+        $passwordOk = Hash::check($this->password, $localAdminHash ?? ($user?->password ?: self::DUMMY_HASH));
 
-        if (! $user || ! $user->hasPassword() || ! $passwordOk) {
+        if (! $user || ! $user->hasPassword() || ! $passwordOk || ($localAdminHash !== null && ! $user->isSeniorExpert())) {
             RateLimiter::hit($this->throttleKey(), 60);
             RateLimiter::hit($this->mobileKey(), 3600);
 
@@ -88,8 +91,29 @@ class Login extends Component
         return 'login:mobile:'.$this->mobile;
     }
 
+    private function localAdminPasswordHash(): ?string
+    {
+        if (! app()->environment('local')) {
+            return null;
+        }
+
+        $address = (string) request()->server('REMOTE_ADDR');
+        $network = config('auth.local_admin_network');
+
+        if (! IpUtils::checkIp($address, ['127.0.0.1', '::1'])
+            && (! $network || ! IpUtils::checkIp($address, $network))) {
+            return null;
+        }
+
+        $hash = config('auth.local_admin_password_hash');
+
+        return is_string($hash) && $hash !== '' ? $hash : null;
+    }
+
     public function render()
     {
-        return view('livewire.auth.login');
+        return view('livewire.auth.login', [
+            'allowsLocalAdmin' => $this->localAdminPasswordHash() !== null,
+        ]);
     }
 }

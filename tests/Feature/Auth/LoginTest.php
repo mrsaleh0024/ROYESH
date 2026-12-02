@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Livewire\Auth\Login;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Tests\Concerns\InteractsWithAuth;
 use Tests\TestCase;
@@ -24,6 +25,41 @@ class LoginTest extends TestCase
     public function test_login_page_renders(): void
     {
         $this->get(route('login'))->assertOk()->assertSeeLivewire(Login::class);
+    }
+
+    public function test_local_admin_alias_requires_its_password_and_signs_in_the_existing_admin(): void
+    {
+        $this->app->instance('env', 'local');
+        $user = $this->userWithRole(Role::SuperAdmin);
+        config([
+            'auth.senior_expert_mobile' => $user->mobile,
+            'auth.local_admin_password_hash' => Hash::make('LocalLoginPassword'),
+        ]);
+
+        $login = Livewire::test(Login::class)->set('mobile', 'admin');
+        $login->set('password', 'WrongPassword')->call('login')->assertHasErrors('mobile');
+        $this->assertGuest();
+
+        $login->set('password', 'LocalLoginPassword')->call('login')->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_admin_alias_is_disabled_outside_local_environment(): void
+    {
+        $this->app->instance('env', 'production');
+        $user = $this->userWithRole(Role::SuperAdmin);
+        config([
+            'auth.senior_expert_mobile' => $user->mobile,
+            'auth.local_admin_password_hash' => Hash::make('LocalLoginPassword'),
+        ]);
+
+        Livewire::test(Login::class)
+            ->set('mobile', 'admin')
+            ->set('password', 'LocalLoginPassword')
+            ->call('login')
+            ->assertHasErrors('mobile');
+
+        $this->assertGuest();
     }
 
     public function test_senior_and_expert_log_in_with_mobile_and_password_without_otp(): void

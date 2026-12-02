@@ -1,6 +1,6 @@
 <div>
     <h1 class="mb-1 text-center text-xl font-bold text-gray-800">ورود به سامانه</h1>
-    <p class="mb-6 text-center text-sm text-gray-500">با شماره موبایل و رمز عبور وارد شوید.</p>
+    <p class="mb-6 text-center text-sm text-gray-500">{{ $allowsLocalAdmin ? 'با شماره موبایل یا نام کاربری و رمز عبور وارد شوید.' : 'با شماره موبایل و رمز عبور وارد شوید.' }}</p>
 
     @if (session('status'))
         <x-auth.alert>{{ session('status') }}</x-auth.alert>
@@ -8,8 +8,9 @@
 
     @if (session('status')) <p role="status" class="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-900">{{ session('status') }}</p> @endif
     <form wire:submit="login" class="space-y-4">
-        <x-auth.input label="شماره موبایل" name="mobile" type="tel" wire:model="mobile" ltr
-                      inputmode="numeric" autocomplete="username" placeholder="09123456789" autofocus />
+        <x-auth.input :label="$allowsLocalAdmin ? 'شماره موبایل یا نام کاربری' : 'شماره موبایل'"
+                      name="mobile" :type="$allowsLocalAdmin ? 'text' : 'tel'" wire:model="mobile" ltr
+                      :inputmode="$allowsLocalAdmin ? 'text' : 'numeric'" autocomplete="username" placeholder="09123456789" autofocus />
 
         <x-auth.input label="رمز عبور" name="password" type="password" wire:model="password" ltr
                       autocomplete="current-password" />

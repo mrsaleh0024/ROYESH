@@ -6,6 +6,8 @@ return [
     'senior_expert_mobile' => env('SUPER_ADMIN_MOBILE'),
     'senior_expert_name' => env('SUPER_ADMIN_NAME', 'مدیر ارشد سیستم'),
     'senior_expert_password' => env('SUPER_ADMIN_PASSWORD'),
+    'local_admin_password_hash' => env('LOCAL_ADMIN_PASSWORD_HASH'),
+    'local_admin_network' => env('LOCAL_ADMIN_NETWORK'),
 
     /*
     |--------------------------------------------------------------------------
