@@ -3,17 +3,17 @@
     $cardAction = 'inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl border px-1.5 py-1.5 text-center text-xs font-semibold leading-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 md:gap-2 md:px-4 md:text-sm';
     $cardSecondary = $cardAction.' border-gray-300 text-green-800 hover:bg-green-50';
 @endphp
-<div class="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-2">
+<div class="mt-3 grid grid-cols-1 gap-2 md:mt-4 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
     @forelse ($records as $record)
         @php($date = $archived ? $record->deleted_at : $record->updated_at)
-        <article class="relative isolate min-w-0 [&_a:not(.record-link)]:relative [&_a:not(.record-link)]:z-10 rounded-2xl border border-gray-200 bg-white p-3.5 md:p-6">
+        <article class="relative isolate min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2.5 md:rounded-2xl md:p-4 xl:p-5 [&_a:not(.record-link)]:relative [&_a:not(.record-link)]:z-10">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h3 class="break-words text-base font-bold text-gray-900 md:text-lg">
                         @if ($archived)
                             {{ $record->name }}
                         @else
-                            <a href="{{ route('greenhouses.show', $record) }}" class="record-link after:absolute after:inset-0 after:z-[1] after:rounded-2xl hover:after:ring-1 hover:after:ring-green-800 focus-visible:after:ring-2 focus-visible:after:ring-green-800 inline-flex min-h-11 items-center hover:text-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700 md:min-h-0">{{ $record->name }}</a>
+                            <a href="{{ route('greenhouses.show', $record) }}" class="record-link inline-flex min-h-11 items-center after:absolute after:inset-0 after:z-[1] after:rounded-xl hover:text-green-800 hover:after:ring-1 hover:after:ring-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700 focus-visible:after:ring-2 focus-visible:after:ring-green-800 md:min-h-0 md:after:rounded-2xl">{{ $record->name }}</a>
                         @endif
                     </h3>
                     <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600 md:mt-2 md:text-sm">
@@ -24,12 +24,12 @@
                 </div>
                 <span class="shrink-0 rounded-full px-2 py-1 text-xs font-semibold {{ $archived ? 'bg-gray-100 text-gray-700' : 'bg-green-50 text-green-800' }}">{{ $archived ? 'آرشیوشده' : (\App\Services\DashboardFilters::STATUSES[$record->status] ?? 'نامشخص') }}</span>
             </div>
-            <dl class="mt-3 grid grid-cols-2 gap-2 text-xs sm:text-sm">
+            <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs md:mt-3 md:grid md:grid-cols-2 md:gap-2 md:text-sm">
                 @if ($showOwners)
-                    <div class="min-w-0"><dt class="text-gray-600">مالک</dt><dd class="mt-1 break-words font-semibold">{{ collect([$record->customer])->filter()->concat($record->additionalOwners)->unique('id')->pluck('full_name')->join('، ') ?: '—' }}</dd></div>
+                    <div class="min-w-0 max-w-full"><dt class="text-gray-600 max-md:inline">مالک</dt><dd class="break-words font-semibold max-md:ms-1 max-md:inline md:mt-1">{{ collect([$record->customer])->filter()->concat($record->additionalOwners)->unique('id')->pluck('full_name')->join('، ') ?: '—' }}</dd></div>
                 @endif
-                <div class="min-w-0"><dt class="text-gray-600">موقعیت</dt><dd class="mt-1 break-words font-semibold">{{ collect([$record->province?->label_fa, $record->city?->label_fa])->filter()->join('، ') ?: '—' }}</dd></div>
-                <div><dt class="text-gray-600">{{ $archived ? 'تاریخ آرشیو' : 'آخرین ویرایش' }}</dt><dd class="mt-1 font-semibold"><bdi>{{ $date ? \App\Support\JalaliDate::fromGregorian($date->copy()->tz('Asia/Tehran')) : '—' }}</bdi></dd></div>
+                <div class="min-w-0 max-w-full"><dt class="text-gray-600 max-md:inline">موقعیت</dt><dd class="break-words font-semibold max-md:ms-1 max-md:inline md:mt-1">{{ collect([$record->province?->label_fa, $record->city?->label_fa])->filter()->join('، ') ?: '—' }}</dd></div>
+                <div><dt class="text-gray-600 max-md:inline">{{ $archived ? 'تاریخ آرشیو' : 'آخرین ویرایش' }}</dt><dd class="font-semibold max-md:ms-1 max-md:inline md:mt-1"><bdi>{{ $date ? \App\Support\JalaliDate::fromGregorian($date->copy()->tz('Asia/Tehran')) : '—' }}</bdi></dd></div>
             </dl>
             @if ($archived)
                 <form method="POST" action="{{ route('greenhouses.restore', $record->id) }}" class="mt-4 flex justify-end border-t border-gray-100 pt-3">
