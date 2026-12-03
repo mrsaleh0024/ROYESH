@@ -33,6 +33,27 @@ class CustomerWorkspaceTest extends TestCase
         $this->patch(route('customers.update', $visible), ['full_name' => 'تغییر غیرمجاز'])->assertForbidden();
     }
 
+    public function test_directory_filters_combine_with_search_and_only_return_visible_customers(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $expert = User::factory()->role(Role::Expert)->create([
+            'workspace_permissions' => [WorkspacePermission::ViewContact->value],
+        ]);
+        $company = Customer::create(['full_name' => 'مرکز بهار', 'customer_type' => 'company', 'status' => 'inactive', 'mobile' => '09123456781']);
+        $individual = Customer::create(['full_name' => 'مالک بهار', 'mobile' => '09123456782']);
+        $hidden = Customer::create(['full_name' => 'شرکت بهار خصوصی', 'customer_type' => 'company', 'status' => 'inactive', 'mobile' => '09123456783']);
+        foreach ([$company, $individual] as $customer) {
+            $expert->assignedGreenhouses()->attach(Greenhouse::create(['name' => $customer->full_name, 'customer_id' => $customer->id]));
+        }
+
+        $this->actingAs($expert)->get(route('customers.index', [
+            'q' => 'بهار', 'customer_type' => 'company', 'status' => 'inactive', 'sort' => 'newest',
+        ]))->assertOk()
+            ->assertSee(route('customers.show', $company))
+            ->assertDontSee(route('customers.show', $individual))
+            ->assertDontSee($hidden->full_name);
+    }
+
     public function test_senior_can_register_and_edit_an_unassigned_customer(): void
     {
         $this->seed(RoleSeeder::class);

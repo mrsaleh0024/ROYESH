@@ -11,5 +11,8 @@
         @case('image') <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 16-5-5L5 21"/> @break
         @case('audio') <path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/> @break
         @case('close') <path d="m6 6 12 12M18 6 6 18"/> @break
+        @case('history') <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m4-11h4m-4 4h4"/> @break
+        @case('search') <circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/> @break
+        @case('phone') <path d="M6 3h3l1.5 5-2 1.8a14 14 0 0 0 5.7 5.7l1.8-2L21 15v3a2.8 2.8 0 0 1-3.3 2.8A18 18 0 0 1 3.2 6.3 2.8 2.8 0 0 1 6 3Z"/> @break
     @endswitch
 </svg>

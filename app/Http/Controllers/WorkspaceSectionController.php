@@ -64,6 +64,18 @@ class WorkspaceSectionController extends Controller
         $search = $filters->text($request, 'q');
         $normalized = PersianText::normalize($search);
         $customers = Customer::visibleTo($request->user());
+        $filterOptions = [
+            'customer_type' => ['individual' => 'حقیقی', 'company' => 'حقوقی'],
+            'status' => ['active' => 'فعال', 'inactive' => 'غیرفعال'],
+            'sort' => ['updated' => 'آخرین ویرایش', 'newest' => 'جدیدترین ثبت'],
+        ];
+        $selected = [];
+        foreach ($filterOptions as $key => $options) {
+            $value = $filters->text($request, $key);
+            if (isset($options[$value])) {
+                $selected[$key] = $value;
+            }
+        }
 
         if ($normalized !== '') {
             $customers->where(function ($matches) use ($normalized): void {
@@ -75,9 +87,18 @@ class WorkspaceSectionController extends Controller
             });
         }
 
+        $customers->where(array_diff_key($selected, ['sort' => true]));
+        match ($selected['sort'] ?? null) {
+            'updated' => $customers->latest('updated_at')->orderByDesc('id'),
+            'newest' => $customers->latest('id'),
+            default => $customers->orderBy('full_name')->orderBy('id'),
+        };
+
         return view('workspace.customers', [
             'search' => $search,
-            'customers' => $customers->orderBy('full_name')->orderBy('id')->paginate(15)->appends(['q' => $search]),
+            'filters' => $selected,
+            'filterOptions' => $filterOptions,
+            'customers' => $customers->paginate(15)->appends(array_filter(['q' => $search]) + $selected),
         ]);
     }
 
