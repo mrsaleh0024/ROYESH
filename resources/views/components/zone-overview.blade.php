@@ -8,9 +8,9 @@
         </div>
         <a href="{{ route('greenhouses.zones', $greenhouse) }}" class="zone-overview-link">{{ $canEditZones ? 'مدیریت بخش‌ها' : 'مشاهده بخش‌ها' }} <x-line-icon name="arrow-left" /></a>
     </div>
-    <div class="zone-overview-grid">
+    <div @class(['zone-overview-grid', 'lg:max-2xl:!grid-cols-1' => $mode === 'owner'])>
         @forelse ($greenhouse->zones as $zone)
-            <a href="{{ route('greenhouses.zones', $greenhouse) }}#zone-{{ $zone->id }}" class="zone-tile">
+            <a href="{{ route('greenhouses.zones', $greenhouse) }}#zone-{{ $zone->id }}" @class(['zone-tile', 'lg:max-2xl:!hidden' => $mode === 'owner' && ! $loop->first])>
                 <div class="zone-tile-top"><x-line-icon name="greenhouse" /><span>{{ $zone->status === 'active' ? 'فعال' : 'غیرفعال' }}</span></div>
                 <strong>{{ $zone->name }}</strong>
                 <dl><div><dt>مساحت</dt><dd>{{ $zone->area_m2 ? number_format((float) $zone->area_m2).' متر مربع' : 'ثبت نشده' }}</dd></div><div><dt>ظرفیت</dt><dd>{{ $zone->capacity_plants ? number_format($zone->capacity_plants).' بوته' : 'ثبت نشده' }}</dd></div></dl>
