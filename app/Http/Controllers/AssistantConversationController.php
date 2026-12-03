@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Greenhouse;
 use App\Services\AssistantDraftWriter;
 use App\Services\AssistantIntakeGateway;
+use App\Services\AssistantPageContext;
 use App\Support\PersianText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,6 +40,7 @@ class AssistantConversationController extends Controller
         $q = $request->query('q');
         $search = is_string($q) ? mb_substr(trim($q), 0, 150) : '';
 
+        $pageScope = app(AssistantPageContext::class)->resolve($request, $this->pageContext($request)['context'] ?? null, $greenhouse);
         $page = $conversation === null ? null : DB::table('assistant_messages')
             ->where('conversation_id', $conversation)->latest('id')->paginate(30, pageName: 'messages_page')->withQueryString();
         $latestDraft = $thread === null ? null : $this->latestDraft($conversation, $thread->greenhouse_id);
@@ -46,6 +48,7 @@ class AssistantConversationController extends Controller
         return response()->view('assistant.conversation', [
             'conversation' => $conversation,
             'pageContext' => $this->pageContext($request)['context'] ?? null,
+            'pageScope' => $pageScope,
             'search' => $search,
             'greenhouse' => $greenhouse,
             'unavailableGreenhouse' => $thread?->greenhouse_id !== null && ! $greenhouse,
@@ -74,6 +77,7 @@ class AssistantConversationController extends Controller
         $context = $greenhouse === null ? null : Greenhouse::visibleTo($request->user())->findOrFail($greenhouse);
         $conversation = $request->boolean('new') ? null : DB::table('assistant_conversations')->where('user_id', $request->user()->id)
             ->whereExists(DB::table('assistant_messages')->select('id')->whereColumn('conversation_id', 'assistant_conversations.id'))
+            ->where('page_context', $this->pageContext($request)['context'] ?? null)
             ->where('greenhouse_id', $context?->id)->latest('updated_at')->latest('id')->value('id');
         $request->attributes->set('assistantGreenhouse', $context);
 
@@ -95,7 +99,8 @@ class AssistantConversationController extends Controller
 
     public function assignGreenhouse(Request $request, int $conversation): RedirectResponse
     {
-        $this->conversation($request, $conversation);
+        $thread = $this->conversation($request, $conversation);
+        abort_if(preg_match('/\A(?:reports|visits):/', $thread->page_context ?? ''), 409);
         $data = $request->validate(['greenhouse_id' => ['present', 'nullable', 'integer']]);
         $greenhouse = isset($data['greenhouse_id'])
             ? Greenhouse::visibleTo($request->user())->findOrFail($data['greenhouse_id'])
@@ -431,7 +436,8 @@ class AssistantConversationController extends Controller
         if (! empty($this->content($this->message($conversation, $message->id))['cancelled'])) {
             return $this->backToConversation($conversation, $message->id);
         }
-        $result = $gateway->extract($history, $content['image'] ?? null, $records, $this->pageContext($request)['context'] ?? null);
+        $scope = app(AssistantPageContext::class)->resolve($request, $this->pageContext($request)['context'] ?? null, $greenhouse);
+        $result = $gateway->extract($history, $content['image'] ?? null, $records, $scope['page'] ?? null, $scope['record'] ?? []);
         if ($result === null) {
             return $this->backToConversation($conversation, $message->id)
                 ->with('assistant_error', 'پاسخ دریافت نشد. اتصال OpenAI را در تنظیمات بررسی کنید و دوباره تلاش کنید.')
@@ -522,7 +528,10 @@ class AssistantConversationController extends Controller
 
     private function pageContext(Request $request): array
     {
-        return $request->input('context') === 'reports' ? ['context' => 'reports'] : [];
+        $context = $request->attributes->get('assistantPageContext')
+            ?? app(AssistantPageContext::class)->normalize($request->input('context'));
+
+        return $context ? ['context' => $context] : [];
     }
 
     public function store(Request $request, AssistantIntakeGateway $gateway): RedirectResponse
@@ -534,10 +543,13 @@ class AssistantConversationController extends Controller
             ? Greenhouse::visibleTo($request->user())->findOrFail($context['greenhouse_id'])
             : null;
 
-        [$message, $inserted] = DB::transaction(function () use ($request, $data, $greenhouse): array {
+        $pageContext = $this->pageContext($request)['context'] ?? null;
+        app(AssistantPageContext::class)->resolve($request, $pageContext, $greenhouse);
+
+        [$message, $inserted] = DB::transaction(function () use ($request, $data, $greenhouse, $pageContext): array {
             $identity = ['user_id' => $request->user()->id, 'initial_request_id' => $data['request_id']];
             DB::table('assistant_conversations')->insertOrIgnore($identity + [
-                'greenhouse_id' => $greenhouse?->id, 'created_at' => now(), 'updated_at' => now(),
+                'greenhouse_id' => $greenhouse?->id, 'page_context' => $pageContext, 'created_at' => now(), 'updated_at' => now(),
             ]);
             $thread = DB::table('assistant_conversations')->where($identity)->lockForUpdate()->firstOrFail();
             abort_if($thread->greenhouse_id !== null && ! $this->linkedGreenhouse($request, $thread), 403);
@@ -591,6 +603,7 @@ class AssistantConversationController extends Controller
         $this->authorizeWorkspace($request);
         $record = DB::table('assistant_conversations')->where('user_id', $request->user()->id)->find($conversation);
         abort_unless($record, 404);
+        $request->attributes->set('assistantPageContext', $record->page_context);
 
         return $record;
     }

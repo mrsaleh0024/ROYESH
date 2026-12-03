@@ -23,7 +23,7 @@
                         @endphp
                         <div x-data="{ renaming: false }" class="rounded-xl border border-transparent hover:border-green-950/10 aria-[current=page]:bg-green-50" @if($thread->id === $conversation) aria-current="page" @endif>
                             <div class="flex min-w-0 items-center gap-0.5 px-1">
-                                <a href="{{ route('assistant.conversations.show', array_filter(['conversation' => $thread->id, 'context' => $pageContext])) }}" class="grid min-w-0 flex-1 gap-0.5 rounded-lg px-2 py-2 text-sm text-green-950 focus-visible:outline">
+                                <a href="{{ route('assistant.conversations.show', $thread->id) }}" class="grid min-w-0 flex-1 gap-0.5 rounded-lg px-2 py-2 text-sm text-green-950 focus-visible:outline">
                                     <span class="truncate" dir="auto">{{ $thread->title ?? ($preview !== '' ? \Illuminate\Support\Str::limit($preview, 55) : 'گفتگو '.$thread->id) }}</span>
                                     <bdi class="justify-self-start text-xs text-gray-600">{{ \App\Support\JalaliDate::fromGregorian(\Illuminate\Support\Carbon::parse($thread->updated_at)->tz('Asia/Tehran')) }}</bdi>
                                 </a>
@@ -57,6 +57,12 @@
                         تب دستیار <x-line-icon name="arrow-left" class="!size-4" />
                     </a>
                 </div>
+                @if($pageScope)
+                    <p class="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-950">
+                        <x-line-icon name="layers" class="!size-4" />
+                        <span>{{ $pageScope['label'] }}{{ isset($pageScope['record']['number']) ? ' · '.$pageScope['record']['number'] : (isset($pageScope['record']['name']) ? ' · '.$pageScope['record']['name'] : '') }}</span>
+                    </p>
+                @endif
                 @if(session('assistant_history_notice'))
                     <p role="status" class="mx-auto mb-3 max-w-3xl rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900">{{ session('assistant_history_notice') }}</p>
                 @endif
@@ -71,6 +77,7 @@
                     $searchUrl = $conversation ? route('assistant.conversations.greenhouses', $conversation) : route('assistant.conversations.draft-greenhouses');
                     $assignUrl = $conversation ? route('assistant.conversations.greenhouse', $conversation) : $chatUrl;
                 @endphp
+                @unless(isset($pageScope['record']) && in_array($pageScope['page'], ['reports', 'visits'], true))
                 <div class="mx-auto mb-5 grid max-w-3xl gap-2 border-b border-gray-200 pb-4"
                     x-data="assistantGreenhousePicker(@js($search), @js($searchUrl))"
                     @keydown.escape="clear()" @click.outside="clear()">
@@ -124,6 +131,7 @@
                         </form>
                     </div>
                 </div>
+                @endunless
                 @include('assistant.conversation-messages')
             </section>
         </div>

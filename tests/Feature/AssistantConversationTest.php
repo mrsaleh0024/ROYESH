@@ -8,6 +8,7 @@ use App\Models\AssistantSetting;
 use App\Models\CatalogItem;
 use App\Models\Customer;
 use App\Models\Greenhouse;
+use App\Models\Report;
 use App\Models\User;
 use App\Support\JalaliDate;
 use Database\Seeders\RoleSeeder;
@@ -206,14 +207,39 @@ class AssistantConversationTest extends TestCase
         $this->seed(RoleSeeder::class);
         $actor = User::factory()->role(Role::SuperAdmin)->create();
         $this->fakeDraft([]);
-        $conversation = $this->start($actor);
-        $this->get(route('reports.overview'))->assertSee(route('assistant.panel', ['context' => 'reports']));
-        $this->post(route('assistant.conversations.send', $conversation), [
+        $this->actingAs($actor)->get(route('reports.overview'))->assertSee(route('assistant.panel', ['context' => 'reports']));
+        $this->post(route('assistant.conversations.store'), [
             'request_id' => (string) Str::uuid(), 'text' => 'برای گزارش بازدید کمک می‌خواهم', 'context' => 'reports',
         ])->assertRedirectContains('context=reports');
         Http::assertSent(fn ($request) => json_decode($request['input'][0]['content'][0]['text'], true)['workspace_page'] === 'reports');
+        $conversation = DB::table('assistant_conversations')->sole()->id;
         $this->get(route('assistant.panel', ['context' => 'reports']))->assertSee('برای گزارش بازدید کمک می‌خواهم');
         $this->get(route('assistant.conversations.show', $conversation))->assertSee('برای گزارش بازدید کمک می‌خواهم');
+    }
+
+    public function test_report_popup_uses_exact_version_and_rejects_unassigned_context(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $this->fakeDraft([]);
+        $actor = User::factory()->role(Role::SuperAdmin)->create();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه']);
+        $this->actingAs($actor)->post(route('reports.store', $greenhouse), [
+            'customer_name' => 'مالک گلخانه', 'report_date' => JalaliDate::fromGregorian(now('Asia/Tehran')),
+            'findings' => 'متن نسخه نخست',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $report = Report::sole();
+        $report->versions()->create(['number' => 2, 'report_date' => today(), 'content' => ['findings' => 'متن نسخه دوم']]);
+        $context = 'reports:'.$report->id.':1';
+        $panel = route('assistant.panel', ['greenhouse' => $greenhouse, 'context' => $context]);
+        $this->actingAs($actor)->get(route('reports.show', ['greenhouse' => $greenhouse, 'report' => $report, 'version' => 1]))
+            ->assertOk()->assertSee($panel);
+        $this->get($panel)->assertOk()->assertSee($report->number);
+        $this->post(route('assistant.conversations.store'), [
+            'greenhouse_id' => $greenhouse->id, 'context' => $context,
+            'request_id' => (string) Str::uuid(), 'text' => 'در نوشتن گزارش کمک کن',
+        ])->assertRedirect();
+        Http::assertSent(fn ($request) => json_decode($request['input'][0]['content'][0]['text'], true)['workspace_record']['sections']['findings'] === 'متن نسخه نخست');
+        $this->actingAs(User::factory()->role(Role::Expert)->create())->get($panel)->assertNotFound();
     }
 
     public function test_empty_drafts_are_not_saved_and_first_send_is_idempotent(): void

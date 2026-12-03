@@ -30,9 +30,9 @@
                 @php
                     $routeGreenhouse = request()->route('greenhouse');
                     $contextId = $routeGreenhouse instanceof \App\Models\Greenhouse ? $routeGreenhouse->id : null;
-                    $panelContext = array_filter(['greenhouse' => $contextId, 'context' => request()->routeIs('reports.*') ? 'reports' : null]);
+                    $panelContext = array_filter(['greenhouse' => $contextId, 'context' => app(\App\Services\AssistantPageContext::class)->forRoute(request())]);
                 @endphp
-                <div x-data @assistant-panel-open.window="if (!$refs.panel.open) { $refs.frame.src = $refs.frame.dataset.src; $refs.panel.showModal() }"
+                <div x-data @assistant-panel-open.window="if (!$refs.panel.open) { $refs.frame.src = $event.detail?.url || $refs.frame.dataset.src; $refs.panel.showModal() }"
                     class="assistant-launchers"
                     x-init="$nextTick(() => { const context = new URLSearchParams(location.search).get('assistant'); if (context === 'open') $dispatch('assistant-panel-open'); if (context === 'file') document.querySelector('[data-assistant-record]')?.click() })">
                     <button type="button" @click="$dispatch('assistant-panel-open')" aria-haspopup="dialog" aria-controls="assistant-panel-dialog" aria-label="گفت‌وگو با دستیار {{ config('branding.name') }}"
