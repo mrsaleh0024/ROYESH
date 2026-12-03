@@ -27,8 +27,8 @@
                     [$label, $icon, $empty] = $headings[$section];
                 @endphp
                 <section aria-labelledby="overview-{{ $section }}" class="min-w-0 rounded-2xl border border-gray-200 bg-white">
-                    <header class="flex items-center gap-2.5 border-b border-gray-100 px-4 py-3">
-                        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-green-50 text-green-800"><x-line-icon :name="$icon" /></span>
+                    <header class="flex items-center gap-2.5 rounded-t-2xl border-b border-green-100 bg-green-50 px-4 py-3">
+                        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-green-800"><x-line-icon :name="$icon" /></span>
                         <h3 id="overview-{{ $section }}" class="text-sm font-bold text-gray-900">{{ $label }}</h3>
                     </header>
                     <ul class="divide-y divide-gray-100 text-sm">
