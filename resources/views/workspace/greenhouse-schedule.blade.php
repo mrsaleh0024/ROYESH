@@ -37,14 +37,14 @@
             </ul>
         </div>
     @endif
-    <div class="grid gap-2">
+    <div class="flex flex-wrap items-start gap-2">
         @foreach (\App\Models\GreenhouseSchedule::KINDS as $kind => $label)
             @continue($kind === 'event' ? !$canRecordVisits : !$canSendSms)
             @php
                 $hasOldInput = old('kind') === $kind;
             @endphp
-            <details class="rounded-xl border border-gray-200 p-3" @if ($hasOldInput) open @endif>
-                <summary class="cursor-pointer py-1 text-sm font-bold text-green-800">{{ $label }}</summary>
+            <details class="min-w-0 rounded-xl border border-gray-200 px-3 open:w-full open:pb-3" @if ($hasOldInput) open @endif>
+                <summary class="min-h-11 cursor-pointer py-3 text-sm font-bold text-green-800">{{ $label }}</summary>
                 <form method="POST" action="{{ route('greenhouses.schedule.store', $greenhouse) }}" class="mt-3 grid gap-4 sm:grid-cols-2">
                     @include('workspace.greenhouse-schedule-fields')
                 </form>

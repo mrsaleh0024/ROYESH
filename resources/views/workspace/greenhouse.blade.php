@@ -22,6 +22,21 @@
                 @endcan
             </header>
 
+            <nav aria-label="اقدام‌های پرونده" class="flex flex-wrap items-center gap-2 border-b border-gray-100 px-4 py-3 sm:px-6">
+                @if ($canRecordVisits)
+                    <a class="{{ $actionClasses }} border-transparent bg-green-600 text-white hover:bg-green-700 active:bg-green-700" href="{{ route('visits.create', $greenhouse) }}">
+                        <x-line-icon name="calendar-days" class="shrink-0" />
+                        ثبت بازدید
+                    </a>
+                    <a class="{{ $secondaryActionClasses }}" href="{{ route('visits.create', [$greenhouse, 'mode' => 'scheduled']) }}"><x-line-icon name="calendar-days" />برنامه‌ریزی بازدید</a>
+                @endif
+                @if ($canSeeReports && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::WriteReports))
+                    <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.create', $greenhouse) }}"><x-line-icon name="clipboard" />نوشتن گزارش</a>
+                @endif
+                @if ($showPlanning)
+                    <a class="{{ $secondaryActionClasses }}" href="#greenhouse-history"><x-line-icon name="calendar-days" />مدیریت برنامه‌ها</a>
+                @endif
+            </nav>
             <dl class="grid grid-cols-2 gap-4 px-4 py-4 text-sm sm:grid-cols-3 sm:px-6 xl:grid-cols-5">
                 <div>
                     <dt class="text-gray-600">موقعیت</dt>
@@ -98,22 +113,13 @@
                 </dl>
             @endif
 
+
             <nav aria-label="بخش‌های پرونده گلخانه" class="grid grid-cols-2 gap-2 border-t border-gray-200 p-4 sm:flex sm:flex-wrap sm:justify-start sm:gap-3 sm:px-6">
                 <button type="button" class="{{ $actionClasses }} border-transparent bg-slate-900 text-white hover:bg-slate-800"
                     aria-haspopup="dialog" aria-controls="assistant-dialog" data-assistant-record
                     @click="$dispatch('assistant-open', { opener: $el, endpoint: @js(route('assistant.chat', $greenhouse, false)), name: @js($greenhouse->name), id: @js($greenhouse->id), history: @js($canSeeVisits) })">
                     <x-line-icon name="bot" class="shrink-0" />دستیار پرونده
                 </button>
-                @if ($canRecordVisits)
-                    <a class="{{ $actionClasses }} border-transparent bg-green-600 text-white hover:bg-green-700 active:bg-green-700" href="{{ route('visits.create', $greenhouse) }}">
-                        <x-line-icon name="calendar-days" class="shrink-0" />
-                        ثبت بازدید
-                    </a>
-                    <a class="{{ $secondaryActionClasses }}" href="{{ route('visits.create', [$greenhouse, 'mode' => 'scheduled']) }}"><x-line-icon name="calendar-days" />برنامه‌ریزی بازدید</a>
-                @endif
-                @if ($canSeeReports && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::WriteReports))
-                    <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.create', $greenhouse) }}"><x-line-icon name="clipboard" />نوشتن گزارش</a>
-                @endif
                 @if ($canSeeReports)
                     <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.index', $greenhouse) }}"><x-line-icon name="clipboard-check" />گزارش‌ها</a>
                 @endif
@@ -158,6 +164,7 @@
                                 @endforeach
                             </p>
                             <p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ $greenhouse->address ?: $contact?->address ?: 'نشانی ثبت نشده است.' }}</p>
+
                         </section>
                     @endif
 
