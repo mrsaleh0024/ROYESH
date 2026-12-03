@@ -1,4 +1,4 @@
-<section id="greenhouse-history" aria-labelledby="greenhouse-history-heading" class="min-w-0 scroll-mt-4 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
+<section id="greenhouse-history" aria-labelledby="greenhouse-history-heading" class="min-w-0 scroll-mt-24 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
     <h2 id="greenhouse-history-heading" class="text-lg font-bold">برنامه‌ریزی پرونده</h2>
     @if (session('greenhouse_notice'))
         <p role="status" class="rounded-xl bg-green-50 p-3 text-green-900">{{ session('greenhouse_notice') }}</p>

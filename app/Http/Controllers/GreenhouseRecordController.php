@@ -42,6 +42,7 @@ class GreenhouseRecordController extends Controller
 
         return view('workspace.greenhouse', [
             'greenhouse' => $greenhouse,
+            'canSeeContact' => $canSeeContact,
             'contact' => $canSeeContact ? $customer : null,
             'notes' => $canSeeNotes ? [$greenhouse->notes, $customer?->notes] : null,
             'canSeeVisits' => $canSeeVisits,

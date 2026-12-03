@@ -1,6 +1,6 @@
 @props(['notes', 'action', 'editable', 'relatedNotes' => null])
 
-<section id="internal-notes" aria-labelledby="internal-notes-title" class="min-w-0 scroll-mt-8 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
+<section id="internal-notes" aria-labelledby="internal-notes-title" class="min-w-0 scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
     <h2 id="internal-notes-title" class="text-lg font-bold">یادداشت‌های داخلی</h2>
     @if (session('notes_notice'))
         <p role="status" class="mt-2 text-sm font-semibold text-green-900">{{ session('notes_notice') }}</p>

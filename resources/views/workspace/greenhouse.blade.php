@@ -2,6 +2,7 @@
     @php
         $actionClasses = 'inline-flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold leading-5 transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700';
         $secondaryActionClasses = $actionClasses.' border-gray-300 bg-white text-green-800 hover:border-green-700 hover:bg-green-50 active:bg-green-100';
+        $showPlanning = $canSeeVisits || $canSendSms || $canSeeReports;
         $canRecordVisits = $canSeeVisits && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::RecordVisits);
     @endphp
     <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
@@ -43,8 +44,8 @@
                 <div class="min-w-0">
                     <dt id="greenhouse-completeness-label" class="text-gray-600">تکمیل پرونده</dt>
                     <dd class="mt-1 font-semibold text-gray-900">
-                        {{ $greenhouse->completeness_percent }}٪
-                        <progress aria-labelledby="greenhouse-completeness-label" class="record-progress mt-2 block w-full max-w-40" value="{{ $greenhouse->completeness_percent }}" max="100"></progress>
+                        {{ $greenhouse->completeness_percent ?? 0 }}٪
+                        <progress aria-labelledby="greenhouse-completeness-label" class="record-progress mt-2 block w-full max-w-40" value="{{ $greenhouse->completeness_percent ?? 0 }}" max="100"></progress>
                     </dd>
                 </div>
             </dl>
@@ -133,34 +134,38 @@
             </nav>
         </section>
 
-        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            @if ($canRecordVisits || $canSendSms || $canSeeVisits || $canSeeReports)
+        <div @class(['grid items-start gap-4', 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' => $showPlanning && ($canSeeContact || $notes !== null)])>
+            @if ($showPlanning)
                 @include('workspace.greenhouse-schedule')
             @endif
 
-            @can('viewContact', $greenhouse)
-                <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
-                    <h2 class="text-lg font-bold">اطلاعات تماس</h2>
-                    @if ($contact)
-                        <p class="mt-3">{{ $contact->full_name }}</p>
-                    @endif
-                    <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-700">
-                        @if ($greenhouse->contact_mobile)
-                            <a href="tel:{{ $greenhouse->contact_mobile }}" class="font-semibold text-green-800 underline" dir="ltr">{{ $greenhouse->contact_mobile }}</a>
-                        @endif
-                        @foreach (array_unique(array_filter([$contact?->mobile, $contact?->phone, $contact?->email])) as $contactValue)
-                            @if ($contactValue !== $greenhouse->contact_mobile)
-                                <bdi class="min-w-0 max-w-full break-words">{{ $contactValue }}</bdi>
+            @if ($canSeeContact || $notes !== null)
+                <div class="grid min-w-0 gap-4">
+                    @if ($canSeeContact)
+                        <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
+                            <h2 class="text-lg font-bold">اطلاعات تماس</h2>
+                            @if ($contact)
+                                <p class="mt-3">{{ $contact->full_name }}</p>
                             @endif
-                        @endforeach
-                    </p>
-                    <p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ $greenhouse->address ?: $contact?->address ?: 'نشانی ثبت نشده است.' }}</p>
-                </section>
-            @endcan
-        </div>
+                            <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-700">
+                                @if ($greenhouse->contact_mobile)
+                                    <a href="tel:{{ $greenhouse->contact_mobile }}" class="font-semibold text-green-800 underline" dir="ltr">{{ $greenhouse->contact_mobile }}</a>
+                                @endif
+                                @foreach (array_unique(array_filter([$contact?->mobile, $contact?->phone, $contact?->email])) as $contactValue)
+                                    @if ($contactValue !== $greenhouse->contact_mobile)
+                                        <bdi class="min-w-0 max-w-full break-words">{{ $contactValue }}</bdi>
+                                    @endif
+                                @endforeach
+                            </p>
+                            <p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ $greenhouse->address ?: $contact?->address ?: 'نشانی ثبت نشده است.' }}</p>
+                        </section>
+                    @endif
 
-        @if ($notes !== null)
-            <x-internal-notes :notes="$notes[0]" :related-notes="$notes[1]" :action="route('greenhouses.notes.update', $greenhouse)" :editable="auth()->user()->can('update', $greenhouse)" />
-        @endif
+                    @if ($notes !== null)
+                        <x-internal-notes :notes="$notes[0]" :related-notes="$notes[1]" :action="route('greenhouses.notes.update', $greenhouse)" :editable="auth()->user()->can('update', $greenhouse)" />
+                    @endif
+                </div>
+            @endif
+        </div>
     </div>
 </x-app-layout>
