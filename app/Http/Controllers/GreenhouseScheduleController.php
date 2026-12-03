@@ -7,6 +7,7 @@ use App\Models\Greenhouse;
 use App\Models\GreenhouseSchedule;
 use App\Services\ActivityLogger;
 use App\Services\GreenhouseScheduler;
+use App\Services\WorkspaceRecords;
 use App\Support\JalaliDate;
 use App\Support\Mobile;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 class GreenhouseScheduleController extends Controller
 {
-    public function store(Request $request, Greenhouse $greenhouse, GreenhouseScheduler $scheduler): RedirectResponse
+    public function store(Request $request, Greenhouse $greenhouse, GreenhouseScheduler $scheduler, WorkspaceRecords $records): RedirectResponse
     {
         Gate::authorize('view', $greenhouse);
         $kind = $request->validate(['kind' => ['required', Rule::in(array_keys(GreenhouseSchedule::KINDS))]])['kind'];
@@ -29,14 +30,13 @@ class GreenhouseScheduleController extends Controller
         $this->authorizeKind($request, $greenhouse, $isEvent);
         [$data, $scheduledAt] = $this->scheduleInput($request, $greenhouse, $isEvent, $sendNow);
 
-        $item = DB::transaction(function () use ($greenhouse, $actor, $isEvent, $kind, $data, $scheduledAt): GreenhouseSchedule {
+        $item = $isEvent ? $records->recordEvent($actor, $greenhouse, $data['title'], $scheduledAt) : DB::transaction(function () use ($greenhouse, $actor, $kind, $data, $scheduledAt): GreenhouseSchedule {
             $item = $greenhouse->schedules()->create([
-                'actor_id' => $actor->id, 'customer_id' => $isEvent ? null : $greenhouse->customer_id,
-                'kind' => $kind, 'status' => $isEvent ? 'recorded' : 'pending', 'title' => $data['title'] ?? null,
+                'actor_id' => $actor->id, 'customer_id' => $greenhouse->customer_id,
+                'kind' => $kind, 'status' => 'pending',
                 'message' => $data['message'] ?? null, 'scheduled_at' => $scheduledAt->utc(),
             ]);
             app(ActivityLogger::class)->log($greenhouse, match ($kind) {
-                'event' => 'greenhouse_event_recorded',
                 'reminder' => 'greenhouse_reminder_scheduled',
                 'sms' => 'greenhouse_sms_requested',
             }, actor: $actor);

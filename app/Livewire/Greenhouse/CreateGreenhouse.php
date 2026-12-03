@@ -4,10 +4,9 @@ namespace App\Livewire\Greenhouse;
 
 use App\Models\CatalogItem;
 use App\Models\Greenhouse;
-use App\Services\ActivityLogger;
+use App\Services\WorkspaceRecords;
 use App\Support\Mobile;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -41,7 +40,7 @@ class CreateGreenhouse extends Component
         Gate::authorize('create', Greenhouse::class);
     }
 
-    public function save(): void
+    public function save(WorkspaceRecords $records): void
     {
         $this->authorizeCreation();
         $this->name = trim($this->name);
@@ -58,24 +57,10 @@ class CreateGreenhouse extends Component
             'contact_mobile.regex' => 'شماره موبایل گلخانه‌دار معتبر نیست.',
             'address.max' => 'نشانی حداکثر ۲۰۰۰ نویسه باشد.',
         ], ['name' => 'نام گلخانه', 'city' => 'شهر', 'province_id' => 'استان']);
-        $record = DB::transaction(function () {
-            $user = auth()->user();
-            $city = CatalogItem::where('type', 'city')->where('status', 'approved')->where('parent_id', $this->province_id)->find($this->city);
-            abort_unless($city, 422);
-
-            $record = Greenhouse::create([
-                'name' => $this->name, 'province_id' => (int) $this->province_id, 'city_id' => $city->id, 'status' => 'active',
-                'responsible_expert_id' => $user->id,
-                'contact_mobile' => $this->contact_mobile ?: null,
-                'address' => $this->address !== '' ? $this->address : null,
-            ]);
-            if (! $user->isSeniorExpert()) {
-                $user->assignedGreenhouses()->attach($record);
-                app(ActivityLogger::class)->log($record, 'greenhouse_assigned', description: (string) $user->id, actor: $user);
-            }
-
-            return $record;
-        });
+        $record = $records->createGreenhouse(auth()->user(), [
+            'name' => $this->name, 'province_id' => $this->province_id, 'city_id' => $this->city,
+            'contact_mobile' => $this->contact_mobile ?: null, 'address' => $this->address ?: null,
+        ]);
         $route = Gate::allows('update', $record) ? 'greenhouses.complete' : 'greenhouses.show';
         $parameters = ['greenhouse' => $record->id];
         if ($route === 'greenhouses.complete') {
