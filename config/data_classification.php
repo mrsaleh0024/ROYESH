@@ -184,6 +184,11 @@ return [
             'customer_id' => 'internal',
             'greenhouse_id' => 'internal',
         ],
+        'greenhouse_schedules' => [
+            'id' => 'safe', 'greenhouse_id' => 'internal', 'customer_id' => 'internal', 'actor_id' => 'internal',
+            'kind' => 'safe', 'status' => 'safe', 'title' => 'internal', 'message' => 'internal',
+            'scheduled_at' => 'internal', 'processed_at' => 'internal', 'created_at' => 'safe', 'updated_at' => 'safe',
+        ],
         'customer_user' => [
             'id' => 'safe',
             'customer_id' => 'safe',

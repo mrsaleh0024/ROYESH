@@ -179,13 +179,13 @@ class PhaseTwoWorkspaceTest extends TestCase
         foreach (['گلخانه شمال', 'گلخانه جنوب'] as $name) {
             $expert->assignedGreenhouses()->attach(Greenhouse::create(['name' => $name]));
         }
-        $this->get(route('dashboard'))->assertSee($greenhouse->name);
-        $this->get(route('dashboard', ['q' => '09123456789']))->assertDontSee($greenhouse->name);
+        $this->get(route('greenhouses.index'))->assertSee($greenhouse->name);
+        $this->getJson(route('dashboard', ['q' => '09123456789']))->assertOk()->assertJsonCount(0);
 
         $senior = $this->account(Role::SuperAdmin);
         $this->actingAs($senior)->get(route('greenhouses.show', $greenhouse))->assertOk()
             ->assertSee('09123456789')->assertSee('نشانی نمونه');
-        $this->get(route('dashboard', ['q' => '09123456789']))->assertSee($greenhouse->name);
+        $this->getJson(route('dashboard', ['q' => '09123456789']))->assertOk()->assertJsonFragment(['id' => $greenhouse->id]);
         $this->actingAs($expert);
         $this->get(route('greenhouses.complete', $greenhouse))->assertForbidden();
     }
