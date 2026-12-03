@@ -47,11 +47,12 @@ class CustomerWorkspaceTest extends TestCase
         }
 
         $this->actingAs($expert)->get(route('customers.index', [
-            'q' => 'بهار', 'customer_type' => 'company', 'status' => 'inactive', 'sort' => 'newest',
+            'q' => 'بهار', 'customer_type' => 'individual', 'status' => 'inactive', 'sort' => 'newest',
         ]))->assertOk()
             ->assertSee(route('customers.show', $company))
             ->assertDontSee(route('customers.show', $individual))
-            ->assertDontSee($hidden->full_name);
+            ->assertDontSee($hidden->full_name)
+            ->assertDontSee('نوع مشتری');
     }
 
     public function test_senior_can_register_and_edit_an_unassigned_customer(): void

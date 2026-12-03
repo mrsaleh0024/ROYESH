@@ -1,5 +1,6 @@
 <x-app-layout :title="$customer->full_name">
     <div class="space-y-5 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+        <a href="{{ route('customers.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-green-900 hover:bg-green-50"><x-line-icon name="arrow-right" class="!size-4" />بازگشت به مشتریان</a>
         <x-workspace-page-heading :title="$customer->full_name" icon="user">
             <a href="{{ route('customers.index') }}" class="workspace-button workspace-button--secondary ms-auto">فهرست مشتریان</a>
         </x-workspace-page-heading>

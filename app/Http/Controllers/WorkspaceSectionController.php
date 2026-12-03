@@ -65,7 +65,6 @@ class WorkspaceSectionController extends Controller
         $normalized = PersianText::normalize($search);
         $customers = Customer::visibleTo($request->user());
         $filterOptions = [
-            'customer_type' => ['individual' => 'حقیقی', 'company' => 'حقوقی'],
             'status' => ['active' => 'فعال', 'inactive' => 'غیرفعال'],
             'sort' => ['updated' => 'آخرین ویرایش', 'newest' => 'جدیدترین ثبت'],
         ];

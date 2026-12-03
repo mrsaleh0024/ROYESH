@@ -1,5 +1,6 @@
 <x-app-layout title="مشتریان">
     <div class="space-y-5 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+        <a href="{{ route('dashboard') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-green-900 hover:bg-green-50"><x-line-icon name="arrow-right" class="!size-4" />بازگشت به داشبورد</a>
         <x-workspace-page-heading title="مشتریان" icon="users" :count="$customers->total().' مشتری'">
             @can('create', \App\Models\Customer::class)
                 <a href="{{ route('customers.create') }}" class="workspace-button workspace-button--secondary ms-auto"><x-assistant-icon name="plus" /> افزودن مشتری</a>
@@ -18,7 +19,7 @@
                     <form method="GET" action="{{ route('customers.index') }}" class="space-y-4">
                         <input type="hidden" name="q" value="{{ $search }}" />
                         <div class="grid grid-cols-2 gap-2.5">
-                            @foreach(['customer_type' => 'نوع مشتری', 'status' => 'وضعیت', 'sort' => 'ترتیب نمایش'] as $key => $label)
+                            @foreach(['status' => 'وضعیت', 'sort' => 'ترتیب نمایش'] as $key => $label)
                                 <label class="min-w-0 text-sm font-medium">{{ $label }}
                                     <select name="{{ $key }}" class="mt-1 block w-full rounded-lg border-gray-300 text-base sm:text-sm">
                                         <option value="">{{ $key === 'sort' ? 'نام مشتری' : 'همه' }}</option>
@@ -48,14 +49,14 @@
         <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             @forelse ($customers as $customer)
                 <li class="min-w-0">
-                    <a href="{{ route('customers.show', $customer) }}" class="group flex h-full flex-col gap-3 rounded-2xl border border-green-950/10 bg-white p-3.5 text-sm hover:border-green-800/50 hover:bg-green-50/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-800 sm:p-4">
+                    <a href="{{ route('customers.show', $customer) }}" class="group flex h-full flex-col gap-3 rounded-2xl border border-green-950/10 bg-white p-3.5 text-sm hover:border-green-950/25 hover:bg-green-50/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-800 sm:p-4">
                         <div class="flex min-w-0 items-center gap-3">
                             <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-green-950/[.07] text-green-900"><x-line-icon :name="$customer->customer_type === 'company' ? 'users' : 'user'" /></span>
                             <div class="min-w-0 flex-1">
                                 <span class="block break-words font-bold text-gray-900">{{ $customer->full_name }}</span>
                                 <bdi class="text-xs text-gray-600">{{ $customer->customer_code }}</bdi>
                             </div>
-                            <span class="grid size-8 shrink-0 place-items-center rounded-lg text-green-900 group-hover:bg-green-100"><x-line-icon name="chevron-left" class="!size-4" /></span>
+                            <span class="grid size-8 shrink-0 place-items-center rounded-lg text-green-900 group-hover:bg-green-50"><x-line-icon name="chevron-left" class="!size-4" /></span>
                         </div>
                         <div class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-green-950/10 pt-2.5">
                             @if($customer->mobile)
