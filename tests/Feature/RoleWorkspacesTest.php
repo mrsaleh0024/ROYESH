@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Enums\WorkspacePermission;
+use App\Models\Customer;
 use App\Models\Greenhouse;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -49,8 +51,30 @@ class RoleWorkspacesTest extends TestCase
         $this->actingAs($expert)->get(route('dashboard'))->assertOk()->assertViewIs('dashboard')
             ->assertSee($greenhouse->name)->assertDontSee('افزودن گلخانه')->assertDontSee('ویرایش پرونده');
         $this->actingAs($senior)->get(route('dashboard'))->assertOk()->assertViewIs('dashboard')
-            ->assertSee($greenhouse->name)->assertDontSee('افزودن گلخانه');
+            ->assertSee($greenhouse->name)->assertDontSee('افزودن گلخانه')
+            ->assertSee('id="worklist"', false)->assertDontSee('باز کردن میز کار');
         $this->get(route('greenhouses.index'))->assertOk()->assertSee('افزودن گلخانه');
         $this->actingAs($expert)->get(route('greenhouses.index'))->assertOk()->assertDontSee('افزودن گلخانه');
+    }
+
+    public function test_customer_record_shows_only_assigned_greenhouses_and_protects_contact_and_notes(): void
+    {
+        $this->withoutVite();
+        $customer = Customer::create(['full_name' => 'مشتری نمونه', 'mobile' => '09121234567', 'notes' => 'یادداشت خصوصی']);
+        $visible = Greenhouse::create(['name' => 'گلخانه مجاز', 'customer_id' => $customer->id]);
+        Greenhouse::create(['name' => 'گلخانه خارج از دسترسی', 'customer_id' => $customer->id]);
+        $other = Customer::create(['full_name' => 'مشتری دیگر']);
+        Greenhouse::create(['name' => 'گلخانه مشتری دیگر', 'customer_id' => $other->id]);
+        $expert = User::factory()->role(Role::Expert)->create(['workspace_permissions' => [WorkspacePermission::ViewContact->value]]);
+        $expert->assignedGreenhouses()->attach($visible);
+        $url = route('customers.show', $customer);
+
+        $this->actingAs($expert)->get(route('customers.index'))->assertOk()->assertSee($url);
+        $this->get($url)->assertOk()->assertSee('09121234567')->assertSee('گلخانه مجاز')
+            ->assertDontSee('گلخانه خارج از دسترسی')->assertDontSee('یادداشت خصوصی');
+        $this->get(route('customers.show', $other))->assertForbidden();
+
+        $expert->forceFill(['workspace_permissions' => []])->save();
+        $this->actingAs($expert->refresh())->get($url)->assertForbidden();
     }
 }

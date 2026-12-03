@@ -69,6 +69,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/greenhouses', [WorkspaceSectionController::class, 'greenhouses'])->name('greenhouses.index');
     Route::get('/customers', [WorkspaceSectionController::class, 'customers'])->name('customers.index');
+    Route::get('/customers/{customer}', [WorkspaceSectionController::class, 'customer'])->name('customers.show');
     Route::get('/reports', [WorkspaceSectionController::class, 'reports'])->name('reports.overview');
     Route::get('/sms', [WorkspaceSectionController::class, 'sms'])->name('sms.index');
     Route::view('/settings', 'workspace.settings')->name('settings.index');

@@ -64,6 +64,19 @@ class WorkspaceSectionController extends Controller
         ]);
     }
 
+    public function customer(Request $request, Customer $customer): View
+    {
+        Gate::authorize('view', $customer);
+        $user = $request->user();
+
+        return view('workspace.customer', [
+            'customer' => $customer,
+            'canSeeNotes' => $user->hasWorkspacePermission(WorkspacePermission::ViewInternalNotes),
+            'greenhouses' => $customer->greenhouses()->visibleTo($user)->orderBy('name')->orderBy('id')
+                ->paginate(12, ['greenhouses.id', 'name', 'greenhouse_code']),
+        ]);
+    }
+
     public function reports(Request $request): View
     {
         abort_unless(collect(WorkspacePermission::reports())->contains($request->user()->hasWorkspacePermission(...)), 403);
