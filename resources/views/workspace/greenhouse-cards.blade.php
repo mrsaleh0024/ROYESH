@@ -6,7 +6,7 @@
 <div class="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-2">
     @forelse ($records as $record)
         @php($date = $archived ? $record->deleted_at : $record->updated_at)
-        <article class="min-w-0 rounded-2xl border border-gray-200 bg-white p-3.5 md:p-6">
+        <article class="min-w-0 rounded-2xl border border-gray-200 flex flex-col bg-white p-3.5 md:p-5">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h3 class="break-words text-base font-bold text-gray-900 md:text-lg">
@@ -24,7 +24,7 @@
                 </div>
                 <span class="shrink-0 rounded-full px-2 py-1 text-xs font-semibold {{ $archived ? 'bg-gray-100 text-gray-700' : 'bg-green-50 text-green-800' }}">{{ $archived ? 'آرشیوشده' : (\App\Services\DashboardFilters::STATUSES[$record->status] ?? 'نامشخص') }}</span>
             </div>
-            <dl class="mt-3 grid grid-cols-2 gap-2 text-xs sm:text-sm">
+            <dl class="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-gray-50 p-3 text-xs sm:grid-cols-3 sm:text-sm">
                 @if ($showOwners)
                     <div class="min-w-0"><dt class="text-gray-600">مالک</dt><dd class="mt-1 break-words font-semibold">{{ $record->customer?->full_name ?? '—' }}</dd></div>
                 @endif
@@ -38,7 +38,7 @@
                     <button class="workspace-button workspace-button--secondary">بازگردانی</button>
                 </form>
             @else
-                <div @class(['mt-2 grid gap-2 border-t border-gray-100 pt-2 md:mt-4 md:flex md:flex-wrap md:border-0 md:pt-0', 'grid-cols-3' => $canSeeVisits, 'grid-cols-2' => ! $canSeeVisits])>
+                <div @class(['mt-2 grid gap-2 border-t border-gray-100 pt-2 md:mt-3 md:flex md:flex-wrap md:pt-3', 'grid-cols-3' => $canSeeVisits, 'grid-cols-2' => ! $canSeeVisits])>
                     @if ($canSeeVisits)
                         <a href="{{ route($canRecordVisits ? 'visits.create' : 'visits.index', $record) }}" class="{{ $cardAction }} border-transparent bg-green-600 text-white hover:bg-green-700"><x-line-icon name="calendar-days" /><span>{{ $canRecordVisits ? 'ثبت بازدید' : 'بازدیدها' }}</span></a>
                     @endif
@@ -47,11 +47,11 @@
                 </div>
                 <div class="hidden md:block">
                 @if ($canEdit)
-                    <div class="mt-6 border-t border-gray-200 pt-5"><div class="w-full max-w-sm"><div class="flex justify-between gap-4 text-xs font-semibold text-gray-700"><span>تکمیل پرونده</span><span>{{ $record->completeness_percent }}٪</span></div><progress class="record-progress mt-3 w-full" max="100" value="{{ $record->completeness_percent }}" aria-label="میزان تکمیل پرونده {{ $record->name }}">{{ $record->completeness_percent }}%</progress></div></div>
+                    <div class="mt-3"><div class="w-full max-w-sm"><div class="flex justify-between gap-4 text-xs font-semibold text-gray-700"><span>تکمیل پرونده</span><span>{{ $record->completeness_percent }}٪</span></div><progress class="record-progress mt-1 w-full" max="100" value="{{ $record->completeness_percent }}" aria-label="میزان تکمیل پرونده {{ $record->name }}">{{ $record->completeness_percent }}%</progress></div></div>
                 @else
                     <p class="mt-5 border-t border-gray-200 pt-4 text-xs leading-6 text-gray-500">دسترسی شما به اطلاعات این گلخانه فقط برای مشاهده است.</p>
                 @endif
-            <x-zone-overview :greenhouse="$record" :can-edit-zones="$canEdit" mode="owner" />
+            <details class="mt-3 border-t border-gray-200"><summary class="cursor-pointer rounded-lg py-3 text-sm font-semibold text-green-800 focus-visible:outline-green-800">جزئیات بخش‌های گلخانه</summary><x-zone-overview :greenhouse="$record" :can-edit-zones="$canEdit" mode="owner" /></details>
                 </div>
             @endif
         </article>

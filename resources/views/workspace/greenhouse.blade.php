@@ -12,17 +12,17 @@
         </a>
 
         <section aria-labelledby="greenhouse-title" class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-            <header class="bg-green-50 p-4 sm:p-6">
-                <bdi class="inline-block max-w-full break-words rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-green-800">{{ $greenhouse->greenhouse_code }}</bdi>
-                <h1 id="greenhouse-title" class="mt-2 break-words text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{{ $greenhouse->name }}</h1>
+            <header class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 bg-green-50 p-4 sm:px-6">
+                <bdi class="col-start-1 justify-self-start inline-block max-w-full break-words rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-green-800">{{ $greenhouse->greenhouse_code }}</bdi>
+                <h1 id="greenhouse-title" class="col-start-1 row-start-2 mt-2 break-words text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{{ $greenhouse->name }}</h1>
                 @can('update', $greenhouse)
-                    <a class="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-green-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700" href="{{ route('greenhouses.complete', $greenhouse) }}">
+                    <a class="col-start-2 row-span-2 row-start-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-green-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700" href="{{ route('greenhouses.complete', $greenhouse) }}">
                         <x-line-icon name="clipboard" />ویرایش پرونده
                     </a>
                 @endcan
             </header>
 
-            <dl class="grid grid-cols-2 gap-4 px-4 py-4 text-sm sm:px-6">
+            <dl class="grid grid-cols-2 gap-4 px-4 py-4 text-sm sm:grid-cols-3 sm:px-6 xl:grid-cols-5">
                 <div>
                     <dt class="text-gray-600">موقعیت</dt>
                     <dd class="mt-1 font-semibold">{{ collect([$greenhouse->province?->label_fa, $greenhouse->city?->label_fa])->filter()->join('، ') ?: 'ثبت نشده' }}</dd>
@@ -51,7 +51,7 @@
             </dl>
 
             @if ($canSeeReports || $canSeeVisits)
-                <dl class="grid gap-4 border-t border-gray-100 px-4 py-4 text-sm sm:grid-cols-2 sm:px-6">
+                <dl class="grid gap-4 border-t border-gray-100 px-4 py-4 text-sm sm:grid-cols-2 sm:px-6 xl:grid-cols-3">
                     @if ($canSeeReports)
                         <div>
                             <dt class="font-bold">آخرین گزارش</dt>
@@ -75,7 +75,7 @@
                                 @endif
                             </dd>
                         </div>
-                        <div class="sm:col-span-2">
+                        <div class="sm:col-span-2 xl:col-span-1">
                             <dt class="font-bold">رویدادها و بازدیدهای پیشِ رو</dt>
                             <dd class="mt-1">
                                 <ul class="space-y-2">
