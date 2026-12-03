@@ -29,6 +29,12 @@ class GreenhouseSchedule extends Model
         return ['scheduled_at' => 'datetime', 'processed_at' => 'datetime', 'message' => 'encrypted'];
     }
 
+    public function isManageable(): bool
+    {
+        return ($this->kind === 'event' && $this->status === 'recorded' && $this->scheduled_at->isFuture())
+            || ($this->kind === 'reminder' && $this->status === 'pending');
+    }
+
     public function greenhouse(): BelongsTo
     {
         return $this->belongsTo(Greenhouse::class);

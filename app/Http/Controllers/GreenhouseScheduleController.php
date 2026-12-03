@@ -26,25 +26,8 @@ class GreenhouseScheduleController extends Controller
         $actor = $request->user();
         $isEvent = $kind === 'event';
         $sendNow = $kind === 'sms';
-        abort_unless($isEvent
-            ? $actor->hasWorkspacePermission(WorkspacePermission::ViewVisits) && $actor->hasWorkspacePermission(WorkspacePermission::RecordVisits)
-            : $actor->hasWorkspacePermission(WorkspacePermission::ShareReports) && Gate::allows('viewContact', $greenhouse), 403);
-
-        $data = $request->validate([
-            'title' => [$isEvent ? 'required' : 'prohibited', 'string', 'max:120'],
-            'message' => [$isEvent ? 'prohibited' : 'required', 'string', 'max:1000'],
-            'schedule_date' => [$sendNow ? 'prohibited' : 'required', 'string', 'max:10'],
-            'schedule_time' => [$sendNow ? 'prohibited' : 'required', 'date_format:H:i'],
-        ]);
-        $scheduledAt = $sendNow ? now() : Carbon::parse(
-            JalaliDate::toGregorian($data['schedule_date'], 'schedule_date').' '.$data['schedule_time'], 'Asia/Tehran',
-        );
-        if (! $sendNow && $scheduledAt->isPast()) {
-            throw ValidationException::withMessages(['schedule_date' => 'زمان برنامه باید در آینده باشد.']);
-        }
-        if (! $isEvent && ! Mobile::isValid(Mobile::normalize($greenhouse->customer?->mobile))) {
-            throw ValidationException::withMessages(['message' => 'شماره همراه معتبر برای مالک ثبت نشده است.']);
-        }
+        $this->authorizeKind($request, $greenhouse, $isEvent);
+        [$data, $scheduledAt] = $this->scheduleInput($request, $greenhouse, $isEvent, $sendNow);
 
         $item = DB::transaction(function () use ($greenhouse, $actor, $isEvent, $kind, $data, $scheduledAt): GreenhouseSchedule {
             $item = $greenhouse->schedules()->create([
@@ -66,5 +49,79 @@ class GreenhouseScheduleController extends Controller
 
         return redirect()->to(route('greenhouses.show', $greenhouse).'#greenhouse-history')
             ->with('greenhouse_notice', GreenhouseSchedule::KINDS[$kind].' · '.GreenhouseSchedule::STATUSES[$item->refresh()->status]);
+    }
+
+    public function update(Request $request, Greenhouse $greenhouse, int $schedule): RedirectResponse
+    {
+        return $this->change($request, $greenhouse, $schedule, cancel: false);
+    }
+
+    public function destroy(Request $request, Greenhouse $greenhouse, int $schedule): RedirectResponse
+    {
+        return $this->change($request, $greenhouse, $schedule, cancel: true);
+    }
+
+    private function change(Request $request, Greenhouse $greenhouse, int $schedule, bool $cancel): RedirectResponse
+    {
+        Gate::authorize('view', $greenhouse);
+        DB::transaction(function () use ($request, $greenhouse, $schedule, $cancel): void {
+            $item = $greenhouse->schedules()->lockForUpdate()->findOrFail($schedule);
+            $isEvent = $item->kind === 'event';
+            $this->authorizeKind($request, $greenhouse, $isEvent);
+            abort_unless($item->isManageable(), 409, 'این برنامه دیگر قابل تغییر نیست.');
+
+            if ($cancel) {
+                $item->update(['status' => 'cancelled', 'processed_at' => now()]);
+            } else {
+                [$data, $scheduledAt] = $this->scheduleInput($request, $greenhouse, $isEvent, sendNow: false, errorBag: 'schedule'.$item->id);
+                $item->update($data + [
+                    'scheduled_at' => $scheduledAt->utc(),
+                    'actor_id' => $request->user()->id,
+                    'customer_id' => $isEvent ? null : $greenhouse->customer_id,
+                ]);
+            }
+
+            app(ActivityLogger::class)->log($greenhouse, $cancel ? 'greenhouse_schedule_cancelled' : 'greenhouse_schedule_updated', actor: $request->user());
+        });
+
+        return redirect()->to(route('greenhouses.show', $greenhouse).'#greenhouse-history')
+            ->with('greenhouse_notice', $cancel ? 'برنامه لغو شد.' : 'برنامه به‌روزرسانی شد.');
+    }
+
+    private function authorizeKind(Request $request, Greenhouse $greenhouse, bool $isEvent): void
+    {
+        abort_unless($isEvent
+            ? $request->user()->hasWorkspacePermission(WorkspacePermission::ViewVisits) && $request->user()->hasWorkspacePermission(WorkspacePermission::RecordVisits)
+            : $request->user()->hasWorkspacePermission(WorkspacePermission::ShareReports) && Gate::allows('viewContact', $greenhouse), 403);
+    }
+
+    /**
+     * @return array{array{title?: string, message?: string}, Carbon}
+     */
+    private function scheduleInput(Request $request, Greenhouse $greenhouse, bool $isEvent, bool $sendNow, string $errorBag = 'default'): array
+    {
+        $data = $request->validateWithBag($errorBag, [
+            'title' => [$isEvent ? 'required' : 'prohibited', 'string', 'max:120'],
+            'message' => [$isEvent ? 'prohibited' : 'required', 'string', 'max:1000'],
+            'schedule_date' => [$sendNow ? 'prohibited' : 'required', 'string', 'max:10'],
+            'schedule_time' => [$sendNow ? 'prohibited' : 'required', 'date_format:H:i'],
+        ]);
+        try {
+            $date = $sendNow ? null : JalaliDate::toGregorian($data['schedule_date'], 'schedule_date');
+        } catch (ValidationException $exception) {
+            throw $exception->errorBag($errorBag);
+        }
+
+        $scheduledAt = $sendNow ? now() : Carbon::parse(
+            $date.' '.$data['schedule_time'], 'Asia/Tehran',
+        );
+        if (! $sendNow && $scheduledAt->isPast()) {
+            throw ValidationException::withMessages(['schedule_date' => 'زمان برنامه باید در آینده باشد.'])->errorBag($errorBag);
+        }
+        if (! $isEvent && ! Mobile::isValid(Mobile::normalize($greenhouse->customer?->mobile))) {
+            throw ValidationException::withMessages(['message' => 'شماره همراه معتبر برای مالک ثبت نشده است.'])->errorBag($errorBag);
+        }
+
+        return [array_intersect_key($data, array_flip(['title', 'message'])), $scheduledAt];
     }
 }

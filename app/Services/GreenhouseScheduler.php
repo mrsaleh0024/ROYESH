@@ -32,6 +32,7 @@ class GreenhouseScheduler
             return;
         }
 
+        $item->refresh();
         $greenhouse = Greenhouse::with('customer')->find($item->greenhouse_id);
         $actor = User::find($item->actor_id);
         $mobile = Mobile::normalize($greenhouse?->customer?->mobile);

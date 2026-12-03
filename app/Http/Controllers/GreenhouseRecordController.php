@@ -47,7 +47,7 @@ class GreenhouseRecordController extends Controller
             'canSeeVisits' => $canSeeVisits,
             'canSeeReports' => $canSeeReports,
             'canSendSms' => $canSendSms,
-            'upcomingEvents' => $canSeeVisits ? $greenhouse->schedules()->where('kind', 'event')
+            'upcomingEvents' => $canSeeVisits ? $greenhouse->schedules()->where('kind', 'event')->where('status', 'recorded')
                 ->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->orderBy('id')->limit(5)->get() : null,
             'scheduleHistory' => $greenhouse->schedules()->whereIn('kind', [
                 ...($canSeeVisits ? ['event'] : []), ...($canSendSms ? ['sms', 'reminder'] : []),

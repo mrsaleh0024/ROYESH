@@ -49,12 +49,44 @@ class VisitWorkspaceTest extends TestCase
         $reminder = $greenhouse->schedules()->where('kind', 'reminder')->sole();
         $this->artisan('greenhouses:send-reminders')->assertSuccessful();
         $this->assertSame('pending', $reminder->refresh()->status);
+        $this->patch(route('greenhouses.schedule.update', [$greenhouse, $reminder]), ['message' => 'متن جدید', 'schedule_time' => '10:30'] + $planned)->assertSessionHasNoErrors();
+        $this->assertSame('متن جدید', $reminder->refresh()->message);
+        $this->assertSame('10:30', $reminder->scheduled_at->tz('Asia/Tehran')->format('H:i'));
         $this->travelTo($reminder->scheduled_at->copy()->addMinute());
         $this->artisan('greenhouses:send-reminders')->assertSuccessful();
         $this->assertSame('simulated', $reminder->refresh()->status);
+        $this->delete(route('greenhouses.schedule.destroy', [$greenhouse, $reminder]))->assertStatus(409);
         $this->assertDatabaseHas('greenhouse_schedules', ['kind' => 'sms', 'status' => 'simulated']);
         $this->actingAs($reader)->get(route('greenhouses.show', $greenhouse))->assertOk()
             ->assertDontSee('پیام خصوصی')->assertDontSee('ارسال آزمایشی');
+    }
+
+    public function test_schedule_management_is_scoped_and_preserves_cancelled_history(): void
+    {
+        $this->withoutVite();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه برنامه']);
+        $other = Greenhouse::create(['name' => 'گلخانه دیگر']);
+        $operator = $this->expert($greenhouse, [WorkspacePermission::ViewVisits, WorkspacePermission::RecordVisits]);
+        $operator->assignedGreenhouses()->attach($other);
+        $reader = $this->expert($greenhouse, [WorkspacePermission::ViewVisits]);
+        $input = ['title' => 'جلسه کشت', 'schedule_date' => JalaliDate::fromGregorian(now('Asia/Tehran')->addDay()), 'schedule_time' => '09:30'];
+
+        $this->actingAs($operator)->post(route('greenhouses.schedule.store', $greenhouse), ['kind' => 'event'] + $input)->assertSessionHasNoErrors();
+        $item = $greenhouse->schedules()->sole();
+        $edit = route('greenhouses.schedule.update', [$greenhouse, $item]);
+        $cancel = route('greenhouses.schedule.destroy', [$greenhouse, $item]);
+        $this->get(route('greenhouses.show', $greenhouse))->assertOk()->assertSee('مدیریت رویداد');
+        $this->patch(route('greenhouses.schedule.update', [$other, $item]), $input)->assertNotFound();
+        $this->actingAs($reader)->delete($cancel)->assertForbidden();
+        $this->actingAs($operator)->patch($edit, ['schedule_date' => 'invalid'] + $input)
+            ->assertSessionHasErrors('schedule_date', null, 'schedule'.$item->id);
+        $this->patch($edit, ['title' => 'جلسه جابه‌جاشده'] + $input)->assertSessionHasNoErrors();
+        $this->assertSame('جلسه جابه‌جاشده', $item->refresh()->title);
+        $this->delete($cancel)->assertRedirect();
+        $this->patch($edit, $input)->assertStatus(409);
+        $this->assertSame('cancelled', $item->refresh()->status);
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('جلسه جابه‌جاشده');
+        $this->get(route('greenhouses.show', $greenhouse))->assertOk()->assertSee('لغوشده');
     }
 
     public function test_visit_with_observation_sample_issue_and_action_can_be_finalized_and_keeps_recognizable_history(): void

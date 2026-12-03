@@ -133,29 +133,31 @@
             </nav>
         </section>
 
-        @if ($canRecordVisits || $canSendSms || $canSeeVisits || $canSeeReports)
-            @include('workspace.greenhouse-schedule')
-        @endif
+        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            @if ($canRecordVisits || $canSendSms || $canSeeVisits || $canSeeReports)
+                @include('workspace.greenhouse-schedule')
+            @endif
 
-        @can('viewContact', $greenhouse)
-            <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
-                <h2 class="text-lg font-bold">اطلاعات تماس</h2>
-                @if ($contact)
-                    <p class="mt-3">{{ $contact->full_name }}</p>
-                @endif
-                <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-700">
-                    @if ($greenhouse->contact_mobile)
-                        <a href="tel:{{ $greenhouse->contact_mobile }}" class="font-semibold text-green-800 underline" dir="ltr">{{ $greenhouse->contact_mobile }}</a>
+            @can('viewContact', $greenhouse)
+                <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
+                    <h2 class="text-lg font-bold">اطلاعات تماس</h2>
+                    @if ($contact)
+                        <p class="mt-3">{{ $contact->full_name }}</p>
                     @endif
-                    @foreach (array_unique(array_filter([$contact?->mobile, $contact?->phone, $contact?->email])) as $contactValue)
-                        @if ($contactValue !== $greenhouse->contact_mobile)
-                            <bdi class="min-w-0 max-w-full break-words">{{ $contactValue }}</bdi>
+                    <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-700">
+                        @if ($greenhouse->contact_mobile)
+                            <a href="tel:{{ $greenhouse->contact_mobile }}" class="font-semibold text-green-800 underline" dir="ltr">{{ $greenhouse->contact_mobile }}</a>
                         @endif
-                    @endforeach
-                </p>
-                <p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ $greenhouse->address ?: $contact?->address ?: 'نشانی ثبت نشده است.' }}</p>
-            </section>
-        @endcan
+                        @foreach (array_unique(array_filter([$contact?->mobile, $contact?->phone, $contact?->email])) as $contactValue)
+                            @if ($contactValue !== $greenhouse->contact_mobile)
+                                <bdi class="min-w-0 max-w-full break-words">{{ $contactValue }}</bdi>
+                            @endif
+                        @endforeach
+                    </p>
+                    <p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ $greenhouse->address ?: $contact?->address ?: 'نشانی ثبت نشده است.' }}</p>
+                </section>
+            @endcan
+        </div>
 
         @if ($notes !== null)
             <x-internal-notes :notes="$notes[0]" :related-notes="$notes[1]" :action="route('greenhouses.notes.update', $greenhouse)" :editable="auth()->user()->can('update', $greenhouse)" />

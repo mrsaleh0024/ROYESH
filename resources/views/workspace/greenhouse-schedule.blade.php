@@ -1,5 +1,5 @@
-<section id="greenhouse-history" aria-labelledby="greenhouse-history-heading" class="space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
-    <h2 id="greenhouse-history-heading" class="text-lg font-bold">برنامه‌ریزی و سابقه پرونده</h2>
+<section id="greenhouse-history" aria-labelledby="greenhouse-history-heading" class="min-w-0 scroll-mt-4 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
+    <h2 id="greenhouse-history-heading" class="text-lg font-bold">برنامه‌ریزی پرونده</h2>
     @if (session('greenhouse_notice'))
         <p role="status" class="rounded-xl bg-green-50 p-3 text-green-900">{{ session('greenhouse_notice') }}</p>
     @endif
@@ -10,35 +10,47 @@
             @endforeach
         </ul>
     @endif
-    @foreach (\App\Models\GreenhouseSchedule::KINDS as $kind => $label)
-        @continue($kind === 'event' ? !$canRecordVisits : !$canSendSms)
-        @php($hasOldInput = old('kind') === $kind)
-        <details class="rounded-xl border border-gray-200 p-3" @if ($hasOldInput) open @endif>
-            <summary class="cursor-pointer py-1 text-sm font-bold text-green-800">{{ $label }}</summary>
-            <form method="POST" action="{{ route('greenhouses.schedule.store', $greenhouse) }}" class="mt-3 grid gap-4 sm:grid-cols-2">
-                @csrf
-                <input type="hidden" name="kind" value="{{ $kind }}">
-                @if ($kind === 'event')
-                    <label class="text-sm font-semibold sm:col-span-2">عنوان رویداد
-                        <input name="title" value="{{ $hasOldInput ? old('title') : '' }}" required maxlength="120" class="mt-1 block w-full rounded-xl border-gray-300">
-                    </label>
-                @else
-                    <label class="text-sm font-semibold sm:col-span-2">متن پیامک برای {{ $contact?->full_name ?? 'مالک گلخانه' }}
-                        <textarea name="message" rows="3" required maxlength="1000" class="mt-1 block w-full rounded-xl border-gray-300">{{ $hasOldInput ? old('message') : '' }}</textarea>
-                    </label>
-                @endif
-                @if ($kind !== 'sms')
-                    <x-jalali-calendar name="schedule_date" label="تاریخ" :minimum="\App\Support\JalaliDate::fromGregorian(now('Asia/Tehran'))" :value="$hasOldInput ? old('schedule_date', '') : ''" />
-                    <label class="text-sm font-semibold">ساعت تهران
-                        <input name="schedule_time" type="time" dir="ltr" required value="{{ $hasOldInput ? old('schedule_time') : '' }}" class="mt-1 block rounded-xl border-gray-300">
-                    </label>
-                @endif
-                <div class="flex justify-end sm:col-span-2">
-                    <button class="workspace-button">{{ $kind === 'sms' ? 'ارسال آزمایشی' : 'ثبت '.$label }}</button>
-                </div>
-            </form>
-        </details>
-    @endforeach
+    @if ($canSeeVisits && $upcomingVisits->isNotEmpty())
+        <div>
+            <h3 class="text-sm font-bold">بازدیدهای برنامه‌ریزی‌شده</h3>
+            <ul class="mt-2 divide-y divide-gray-100 rounded-xl border border-gray-200 px-3">
+                @foreach ($upcomingVisits as $visit)
+                    @php
+                        $visitTime = $visit->scheduled_at->copy()->tz('Asia/Tehran');
+                    @endphp
+                    <li class="flex flex-wrap items-center justify-between gap-x-3 py-1 text-sm">
+                        <a href="{{ route('visits.show', [$greenhouse, $visit]) }}" class="inline-flex min-h-11 items-center gap-2 font-semibold text-green-900 hover:underline">
+                            <x-line-icon name="calendar-days" />
+                            <bdi>{{ \App\Support\JalaliDate::fromGregorian($visitTime) }} · {{ $visitTime->format('H:i') }}</bdi>
+                        </a>
+                        @if ($canRecordVisits)
+                            <div class="flex flex-wrap items-center gap-x-3">
+                                <a href="{{ route('visits.edit', [$greenhouse, $visit]) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-900 hover:underline">ویرایش</a>
+                                <form method="POST" action="{{ route('visits.status', [$greenhouse, $visit]) }}" x-data x-on:submit="if (!window.confirm('برنامه بازدید لغو شود؟')) $event.preventDefault()">
+                                    @csrf
+                                    <button name="status" value="cancelled" class="min-h-11 rounded-lg px-2 font-semibold text-red-800 hover:bg-red-50">لغو بازدید</button>
+                                </form>
+                            </div>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+    <div class="grid gap-2">
+        @foreach (\App\Models\GreenhouseSchedule::KINDS as $kind => $label)
+            @continue($kind === 'event' ? !$canRecordVisits : !$canSendSms)
+            @php
+                $hasOldInput = old('kind') === $kind;
+            @endphp
+            <details class="rounded-xl border border-gray-200 p-3" @if ($hasOldInput) open @endif>
+                <summary class="cursor-pointer py-1 text-sm font-bold text-green-800">{{ $label }}</summary>
+                <form method="POST" action="{{ route('greenhouses.schedule.store', $greenhouse) }}" class="mt-3 grid gap-4 sm:grid-cols-2">
+                    @include('workspace.greenhouse-schedule-fields')
+                </form>
+            </details>
+        @endforeach
+    </div>
 
     @if ($scheduleHistory->isEmpty() && $workHistory->isEmpty())
         <p class="text-sm text-gray-600">هنوز فعالیتی ثبت نشده است.</p>
@@ -48,10 +60,40 @@
             <h3 class="font-bold">رویدادها، یادآوری‌ها و پیامک‌ها</h3>
             <ul class="mt-2 divide-y divide-gray-100 text-sm">
                 @foreach ($scheduleHistory as $item)
-                    @php($time = $item->scheduled_at->copy()->tz('Asia/Tehran'))
-                    <li class="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                    @php
+                        $time = $item->scheduled_at->copy()->tz('Asia/Tehran');
+                    @endphp
+                    <li class="py-3">
+                        <div class="flex flex-wrap items-baseline justify-between gap-2">
                         <span class="min-w-0 break-words font-semibold">{{ $item->title ?? \App\Models\GreenhouseSchedule::KINDS[$item->kind] }}</span>
                         <span class="text-gray-600">{{ \App\Support\JalaliDate::fromGregorian($time) }} · <bdi>{{ $time->format('H:i') }}</bdi> · {{ \App\Models\GreenhouseSchedule::STATUSES[$item->status] }}</span>
+                        </div>
+                        @if ($item->isManageable() && ($item->kind === 'event' ? $canRecordVisits : $canSendSms))
+                            @php
+                                $kind = $item->kind;
+                                $label = \App\Models\GreenhouseSchedule::KINDS[$kind];
+                                $editErrors = $errors->getBag('schedule'.$item->id);
+                                $hasOldInput = $editErrors->any();
+                            @endphp
+                            <details class="mt-2 rounded-lg bg-gray-50 px-3" @if ($hasOldInput) open @endif>
+                                <summary class="min-h-11 cursor-pointer py-2.5 font-semibold text-green-900">مدیریت {{ $label }}</summary>
+                                @if ($hasOldInput)
+                                    <ul role="alert" class="mb-3 space-y-1 rounded-xl bg-red-50 p-3 text-red-800">
+                                        @foreach ($editErrors->all() as $error)
+                                            <li>{{ $error }}</li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                                <form method="POST" action="{{ route('greenhouses.schedule.update', [$greenhouse, $item]) }}" class="grid gap-3 sm:grid-cols-2">
+                                    @include('workspace.greenhouse-schedule-fields')
+                                </form>
+                                <form method="POST" action="{{ route('greenhouses.schedule.destroy', [$greenhouse, $item]) }}" x-data x-on:submit="if (!window.confirm('این برنامه لغو شود؟')) $event.preventDefault()" class="pb-2">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="min-h-11 rounded-lg px-2 font-semibold text-red-800 hover:bg-red-50">لغو {{ $label }}</button>
+                                </form>
+                            </details>
+                        @endif
                     </li>
                 @endforeach
             </ul>

@@ -85,7 +85,7 @@ class DashboardController extends Controller
                 ->orderBy('visit_actions.due_on')->orderBy('visit_actions.id')->limit(5)
                 ->get(['visit_actions.id', 'visit_actions.title', 'visit_actions.due_on', 'visits.id as visit_id', 'visits.greenhouse_id', 'greenhouses.name as greenhouse_name']);
 
-            $events = GreenhouseSchedule::whereIn('greenhouse_id', clone $visibleIds)->where('kind', 'event')
+            $events = GreenhouseSchedule::whereIn('greenhouse_id', clone $visibleIds)->where('kind', 'event')->where('status', 'recorded')
                 ->where('scheduled_at', '>=', now())->with('greenhouse:id,name')
                 ->orderBy('scheduled_at')->orderBy('id')->limit(5)->get();
             $overview['events'] = $followUps->concat($events)

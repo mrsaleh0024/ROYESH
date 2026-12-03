@@ -87,6 +87,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/greenhouses/{greenhouse}', GreenhouseRecordController::class)->name('greenhouses.show');
     Route::post('/greenhouses/{greenhouse}/schedule', [GreenhouseScheduleController::class, 'store'])
         ->middleware('throttle:20,1')->name('greenhouses.schedule.store');
+    Route::patch('/greenhouses/{greenhouse}/schedule/{schedule}', [GreenhouseScheduleController::class, 'update'])
+        ->whereNumber('schedule')->name('greenhouses.schedule.update');
+    Route::delete('/greenhouses/{greenhouse}/schedule/{schedule}', [GreenhouseScheduleController::class, 'destroy'])
+        ->whereNumber('schedule')->name('greenhouses.schedule.destroy');
     Route::patch('/greenhouses/{greenhouse}/notes', [GreenhouseRecordController::class, 'updateNotes'])->name('greenhouses.notes.update');
     Route::get('/greenhouses/{greenhouse}/complete', RecordWizard::class)->name('greenhouses.complete');
     Route::get('/greenhouses/{greenhouse}/cultivation', Cultivation::class)->name('greenhouses.cultivation');

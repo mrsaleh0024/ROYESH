@@ -97,6 +97,8 @@ class Activity extends Model
             'report_attachment_downloaded' => 'دریافت فایل گزارش',
             'report_sms_sent' => 'ارسال پیامک گزارش',
             'report_sms_logged' => 'ثبت پیامک آزمایشی گزارش',
+            'greenhouse_schedule_updated' => 'ویرایش برنامه گلخانه',
+            'greenhouse_schedule_cancelled' => 'لغو برنامه گلخانه',
             'greenhouse_event_recorded' => 'ثبت رویداد گلخانه',
             'greenhouse_reminder_scheduled' => 'تنظیم یادآوری گلخانه',
             'greenhouse_sms_requested' => 'درخواست ارسال پیامک گلخانه',
