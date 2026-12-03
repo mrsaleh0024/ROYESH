@@ -7,8 +7,10 @@ use App\Models\Concerns\TracksActors;
 use App\Models\Concerns\VisibleToUser;
 use App\Services\GreenhouseCompleteness;
 use App\Support\PersianText;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -42,6 +44,18 @@ class Greenhouse extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function additionalOwners(): BelongsToMany
+    {
+        return $this->belongsToMany(Customer::class);
+    }
+
+    public function scopeForCustomer(Builder $query, Customer $customer): Builder
+    {
+        return $query->where(fn (Builder $owners) => $owners
+            ->where('greenhouses.customer_id', $customer->id)
+            ->orWhereAttachedTo($customer, 'additionalOwners'));
     }
 
     public function province(): BelongsTo

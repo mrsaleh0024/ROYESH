@@ -28,6 +28,11 @@ class GreenhousePolicy extends DomainPolicy
         return $this->update($user, $model);
     }
 
+    public function manageOwners(User $user, Model $model): bool
+    {
+        return $this->admin($user) && $this->view($user, $model);
+    }
+
     public function manageCycles(User $user, Model $model): bool
     {
         return $this->update($user, $model);

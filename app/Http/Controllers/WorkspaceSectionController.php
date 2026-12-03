@@ -36,7 +36,7 @@ class WorkspaceSectionController extends Controller
         }
         $dashboardFilters->apply($records, $filters);
         $records->with(['province:id,label_fa', 'city:id,label_fa'])
-            ->when($showOwners, fn ($query) => $query->with('customer:id,full_name'));
+            ->when($showOwners, fn ($query) => $query->with(['customer:id,full_name', 'additionalOwners:id,full_name']));
         if ($archived) {
             $records->onlyTrashed()->latest('deleted_at')->orderByDesc('id');
         } else {
@@ -144,7 +144,7 @@ class WorkspaceSectionController extends Controller
             'customer' => $customer,
             'canSeeNotes' => $user->hasWorkspacePermission(WorkspacePermission::ViewInternalNotes),
             'canSeePlans' => $canSeePlans,
-            'greenhouses' => $customer->greenhouses()->visibleTo($user)
+            'greenhouses' => Greenhouse::visibleTo($user)->forCustomer($customer)
                 ->when($canSeePlans, fn ($query) => $query->with([
                     'visits' => fn ($visits) => $visits->where('status', 'scheduled')->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->orderBy('id')->limit(1),
                     'schedules' => fn ($schedules) => $schedules->where('kind', 'event')->where('status', 'recorded')->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->orderBy('id')->limit(1),

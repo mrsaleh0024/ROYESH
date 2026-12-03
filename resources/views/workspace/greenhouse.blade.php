@@ -4,6 +4,7 @@
         $secondaryActionClasses = $actionClasses.' border-gray-200 bg-white text-green-900 hover:border-green-700 hover:bg-green-50 active:bg-green-100';
         $showPlanning = $canSeeVisits || $canSendSms || $canSeeReports;
         $canRecordVisits = $canSeeVisits && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::RecordVisits);
+        $owners = collect([$contact])->filter()->concat($additionalOwners)->unique('id');
     @endphp
     <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
         <a href="{{ route('greenhouses.index') }}" class="{{ $secondaryActionClasses }}">
@@ -32,10 +33,10 @@
                     <dt class="text-gray-600">وضعیت</dt>
                     <dd class="mt-1 font-semibold">{{ \App\Services\DashboardFilters::STATUSES[$greenhouse->status] ?? 'نامشخص' }}</dd>
                 </div>
-                @if ($contact)
+                @if ($owners->isNotEmpty())
                     <div>
-                        <dt class="text-gray-600">مالک</dt>
-                        <dd class="mt-1 break-words font-semibold">{{ $contact->full_name }}</dd>
+                        <dt class="text-gray-600">مالکان</dt>
+                        <dd class="mt-1 break-words font-semibold">{{ $owners->pluck('full_name')->join('، ') }}</dd>
                     </div>
                 @endif
                 <div class="min-w-0">
@@ -147,11 +148,8 @@
             @if ($canSeeContact || $notes !== null)
                 <div class="grid min-w-0 gap-4">
                     @if ($canSeeContact)
-                        <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
+                        <section id="greenhouse-owners" class="scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
                             <h2 class="text-lg font-bold">اطلاعات تماس</h2>
-                            @if ($contact)
-                                <p class="mt-3">{{ $contact->full_name }}</p>
-                            @endif
                             <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-700">
                                 @if ($greenhouse->contact_mobile)
                                     <a href="tel:{{ $greenhouse->contact_mobile }}" class="font-semibold text-green-800 underline" dir="ltr">{{ $greenhouse->contact_mobile }}</a>
@@ -163,7 +161,48 @@
                                 @endforeach
                             </p>
                             <p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ $greenhouse->address ?: $contact?->address ?: 'نشانی ثبت نشده است.' }}</p>
-
+                            <ul class="mt-4 divide-y divide-gray-100 border-y border-gray-100">
+                                @forelse ($owners as $owner)
+                                    <li class="flex flex-wrap items-center justify-between gap-x-3 py-2 text-sm">
+                                        <div class="min-w-0">
+                                            <a href="{{ route('customers.show', $owner) }}" class="inline-flex min-h-11 items-center break-words font-semibold text-green-900 hover:underline">{{ $owner->full_name }}</a>
+                                            @if ($owner->id === $contact?->id)
+                                                <span class="ms-1 text-xs text-gray-600">مالک اصلی</span>
+                                            @elseif (filled($owner->mobile))
+                                                <a href="tel:{{ $owner->mobile }}" class="block text-green-800 underline"><bdi>{{ $owner->mobile }}</bdi></a>
+                                            @endif
+                                        </div>
+                                        @can('manageOwners', $greenhouse)
+                                            @if ($owner->id !== $contact?->id)
+                                                <form method="POST" action="{{ route('greenhouses.owners.destroy', [$greenhouse, $owner]) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="min-h-11 rounded-lg px-2 text-xs font-semibold text-red-800 hover:bg-red-50" type="submit" aria-label="برداشتن ارتباط {{ $owner->full_name }}">برداشتن ارتباط</button>
+                                                </form>
+                                            @endif
+                                        @endcan
+                                    </li>
+                                @empty
+                                    <li class="py-3 text-sm text-gray-600">مالکی ثبت نشده است.</li>
+                                @endforelse
+                            </ul>
+                            @can('manageOwners', $greenhouse)
+                                @if (session('owner_notice'))
+                                    <p role="status" class="mt-3 text-sm text-green-900">{{ session('owner_notice') }}</p>
+                                @endif
+                                <form method="POST" action="{{ route('greenhouses.owners.store', $greenhouse) }}" class="mt-4">
+                                    @csrf
+                                    <x-input-label for="owner-code" value="کد مشتری برای افزودن مالک" />
+                                    <div class="mt-1 flex flex-wrap gap-2">
+                                        <x-text-input id="owner-code" name="customer_code" :value="old('customer_code')" maxlength="20" placeholder="CU-000001" required dir="ltr"
+                                            :aria-invalid="$errors->owner->has('customer_code') ? 'true' : 'false'"
+                                            :aria-describedby="$errors->owner->has('customer_code') ? 'owner-code-help owner-code-error' : 'owner-code-help'" class="min-w-0 flex-1" />
+                                        <button type="submit" class="workspace-button">افزودن مالک</button>
+                                    </div>
+                                    <p id="owner-code-help" class="mt-2 text-xs text-gray-600">کد را از <a href="{{ route('customers.index') }}" class="font-semibold text-green-800 underline">فهرست مشتریان</a> بردارید.</p>
+                                    <x-input-error id="owner-code-error" :messages="$errors->owner->get('customer_code')" class="mt-1" />
+                                </form>
+                            @endcan
                         </section>
                     @endif
 

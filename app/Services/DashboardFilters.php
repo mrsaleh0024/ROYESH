@@ -78,7 +78,8 @@ class DashboardFilters
                 ->orWhereRaw("replace(lower(greenhouses.greenhouse_code), '-', '') like ?", [$pattern]);
 
             if ($canViewContact) {
-                $matches->orWhereHas('customer', fn (Builder $customers) => $this->matchCustomer($customers, $normalized));
+                $matches->orWhereHas('customer', fn (Builder $customers) => $this->matchCustomer($customers, $normalized))
+                    ->orWhereHas('additionalOwners', fn (Builder $customers) => $this->matchCustomer($customers, $normalized));
                 $mobile = Mobile::normalize($normalized);
                 if (ctype_digit($mobile)) {
                     $matches->orWhereLike('greenhouses.contact_mobile', '%'.$mobile.'%');
@@ -104,7 +105,10 @@ class DashboardFilters
         }
 
         if (isset($filters['customer'])) {
-            $greenhouses->whereHas('customer', fn (Builder $customers) => $this->matchCustomer($customers, PersianText::normalize($filters['customer'])));
+            $normalized = PersianText::normalize($filters['customer']);
+            $greenhouses->where(fn (Builder $owners) => $owners
+                ->whereHas('customer', fn (Builder $customers) => $this->matchCustomer($customers, $normalized))
+                ->orWhereHas('additionalOwners', fn (Builder $customers) => $this->matchCustomer($customers, $normalized)));
         }
 
         if (isset($filters['open_issue'])) {

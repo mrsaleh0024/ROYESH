@@ -21,7 +21,7 @@ class Customer extends Model
     protected static function booted(): void
     {
         static::deleting(function (self $customer) {
-            if (! $customer->isForceDeleting() && $customer->greenhouses()->exists()) {
+            if (! $customer->isForceDeleting() && Greenhouse::withTrashed()->forCustomer($customer)->exists()) {
                 throw new \LogicException('مشتری دارای گلخانه را نمی‌توان حذف کرد.');
             }
         });

@@ -31,7 +31,9 @@ trait VisibleToUser
         return match ($this->getTable()) {
             'zones', 'cultivation_cycles', 'activities' => $query->whereIn($this->qualifyColumn('greenhouse_id'), $greenhouses),
             'customers' => $user->hasWorkspacePermission(WorkspacePermission::ViewContact)
-                ? ($assigned === null ? $query : $query->whereIn('customers.id', $greenhouses->select('greenhouses.customer_id')))
+                ? ($user->isSeniorExpert() ? $query : $query->where(fn (Builder $customers) => $customers
+                    ->whereIn('customers.id', (clone $greenhouses)->select('greenhouses.customer_id'))
+                    ->orWhereIn('customers.id', DB::table('customer_greenhouse')->select('customer_id')->whereIn('greenhouse_id', $greenhouses))))
                 : $query->whereRaw('1 = 0'),
             default => $query->whereRaw('1 = 0'),
         };

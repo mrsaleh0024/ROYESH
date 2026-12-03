@@ -26,7 +26,7 @@
             </div>
             <dl class="mt-3 grid grid-cols-2 gap-2 text-xs sm:text-sm">
                 @if ($showOwners)
-                    <div class="min-w-0"><dt class="text-gray-600">مالک</dt><dd class="mt-1 break-words font-semibold">{{ $record->customer?->full_name ?? '—' }}</dd></div>
+                    <div class="min-w-0"><dt class="text-gray-600">مالک</dt><dd class="mt-1 break-words font-semibold">{{ collect([$record->customer])->filter()->concat($record->additionalOwners)->unique('id')->pluck('full_name')->join('، ') ?: '—' }}</dd></div>
                 @endif
                 <div class="min-w-0"><dt class="text-gray-600">موقعیت</dt><dd class="mt-1 break-words font-semibold">{{ collect([$record->province?->label_fa, $record->city?->label_fa])->filter()->join('، ') ?: '—' }}</dd></div>
                 <div><dt class="text-gray-600">{{ $archived ? 'تاریخ آرشیو' : 'آخرین ویرایش' }}</dt><dd class="mt-1 font-semibold"><bdi>{{ $date ? \App\Support\JalaliDate::fromGregorian($date->copy()->tz('Asia/Tehran')) : '—' }}</bdi></dd></div>

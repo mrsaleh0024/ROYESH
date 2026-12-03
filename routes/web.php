@@ -89,6 +89,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     })->name('greenhouses.restore');
     Route::get('/greenhouses/create', CreateGreenhouse::class)->name('greenhouses.create');
     Route::get('/greenhouses/{greenhouse}', GreenhouseRecordController::class)->name('greenhouses.show');
+    Route::post('/greenhouses/{greenhouse}/owners', [GreenhouseRecordController::class, 'addOwner'])->name('greenhouses.owners.store');
+    Route::delete('/greenhouses/{greenhouse}/owners/{customer}', [GreenhouseRecordController::class, 'removeOwner'])->name('greenhouses.owners.destroy');
     Route::post('/greenhouses/{greenhouse}/schedule', [GreenhouseScheduleController::class, 'store'])
         ->middleware('throttle:20,1')->name('greenhouses.schedule.store');
     Route::patch('/greenhouses/{greenhouse}/schedule/{schedule}', [GreenhouseScheduleController::class, 'update'])

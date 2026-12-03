@@ -4,19 +4,58 @@ namespace App\Http\Controllers;
 
 use App\Enums\WorkspacePermission;
 use App\Models\Activity;
+use App\Models\Customer;
 use App\Models\Greenhouse;
 use App\Models\Report;
 use App\Models\VisitAction;
 use App\Services\ActivityLogger;
 use App\Services\ReportWorkspace;
 use App\Services\VisitWorkspace;
+use App\Support\Mobile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class GreenhouseRecordController extends Controller
 {
+    public function addOwner(Request $request, Greenhouse $greenhouse, ActivityLogger $audit): RedirectResponse
+    {
+        Gate::authorize('manageOwners', $greenhouse);
+        $data = $request->validateWithBag('owner', ['customer_code' => ['required', 'string', 'max:20']]);
+        $code = strtoupper(Mobile::latinDigits($data['customer_code']));
+
+        DB::transaction(function () use ($greenhouse, $code, $audit): void {
+            $record = Greenhouse::query()->lockForUpdate()->findOrFail($greenhouse->id);
+            $customer = Customer::query()->where('customer_code', $code)->lockForUpdate()->first();
+            if (! $customer) {
+                throw ValidationException::withMessages(['customer_code' => 'مشتری با این کد یافت نشد.'])->errorBag('owner');
+            }
+            if ($record->customer_id !== $customer->id && $record->additionalOwners()->syncWithoutDetaching([$customer->id])['attached'] !== []) {
+                $audit->log($record, 'owner_added', ['owner_customer_id' => ['old' => null, 'new' => $customer->id]]);
+            }
+        }, 3);
+
+        return redirect()->to(route('greenhouses.show', $greenhouse).'#greenhouse-owners')->with('owner_notice', 'مشتری در فهرست مالکان گلخانه است.');
+    }
+
+    public function removeOwner(Greenhouse $greenhouse, Customer $customer, ActivityLogger $audit): RedirectResponse
+    {
+        Gate::authorize('manageOwners', $greenhouse);
+
+        DB::transaction(function () use ($greenhouse, $customer, $audit): void {
+            $record = Greenhouse::query()->lockForUpdate()->findOrFail($greenhouse->id);
+            abort_if($record->customer_id === $customer->id, 422);
+            if ($record->additionalOwners()->detach($customer->id)) {
+                $audit->log($record, 'owner_removed', ['owner_customer_id' => ['old' => $customer->id, 'new' => null]]);
+            }
+        }, 3);
+
+        return redirect()->to(route('greenhouses.show', $greenhouse).'#greenhouse-owners')->with('owner_notice', 'ارتباط مالک با گلخانه برداشته شد.');
+    }
+
     public function updateNotes(Request $request, Greenhouse $greenhouse): RedirectResponse
     {
         Gate::authorize('update', $greenhouse);
@@ -44,6 +83,7 @@ class GreenhouseRecordController extends Controller
             'greenhouse' => $greenhouse,
             'canSeeContact' => $canSeeContact,
             'contact' => $canSeeContact ? $customer : null,
+            'additionalOwners' => $canSeeContact ? $greenhouse->additionalOwners()->orderBy('full_name')->orderBy('customers.id')->get() : collect(),
             'notes' => $canSeeNotes ? [$greenhouse->notes, $customer?->notes] : null,
             'canSeeVisits' => $canSeeVisits,
             'canSeeReports' => $canSeeReports,

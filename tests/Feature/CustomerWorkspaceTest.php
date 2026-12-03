@@ -55,4 +55,43 @@ class CustomerWorkspaceTest extends TestCase
             'full_name' => 'مشتری تکراری', 'mobile' => '+98 912 345 6789',
         ])->assertSessionHasErrors('mobile');
     }
+
+    public function test_additional_owners_can_share_multiple_greenhouses_without_changing_the_primary_owner(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $senior = User::factory()->role(Role::SuperAdmin)->create();
+        $expert = User::factory()->role(Role::Expert)->create([
+            'workspace_permissions' => [WorkspacePermission::ViewContact->value],
+        ]);
+        $primary = Customer::create(['full_name' => 'مالک نخست', 'mobile' => '09123456789']);
+        $partner = Customer::create(['full_name' => 'مالک مشترک', 'mobile' => '09123456788']);
+        $first = Greenhouse::create(['name' => 'گلخانه شمال', 'customer_id' => $primary->id]);
+        $second = Greenhouse::create(['name' => 'گلخانه جنوب', 'customer_id' => $primary->id]);
+        $expert->assignedGreenhouses()->attach($first);
+        $firstOwners = route('greenhouses.owners.store', $first);
+        $remove = route('greenhouses.owners.destroy', [$first, $partner]);
+
+        $this->actingAs($expert)->post($firstOwners, ['customer_code' => $partner->customer_code])->assertForbidden();
+        $this->actingAs($senior)->post($firstOwners, ['customer_code' => 'CU-999999'])
+            ->assertSessionHasErrorsIn('owner', 'customer_code');
+        foreach ([$first, $first, $second] as $greenhouse) {
+            $this->post(route('greenhouses.owners.store', $greenhouse), ['customer_code' => $partner->customer_code])->assertRedirect();
+        }
+        $this->assertDatabaseCount('customer_greenhouse', 2);
+        $this->assertEquals($primary->id, $first->refresh()->customer_id);
+        $this->get(route('customers.show', $partner))->assertOk()->assertSee($first->name)->assertSee($second->name);
+        $this->get(route('greenhouses.index', ['customer' => $partner->full_name]))
+            ->assertOk()->assertSee($first->name)->assertSee($partner->full_name);
+        $this->get(route('greenhouses.show', $first))->assertOk()->assertSee(route('customers.show', $partner));
+        $this->actingAs($expert)->get(route('customers.show', $partner))
+            ->assertOk()->assertSee($first->name)->assertDontSee($second->name);
+        $this->delete($remove)->assertForbidden();
+
+        $first->delete();
+        $this->assertDatabaseHas('customer_greenhouse', ['greenhouse_id' => $first->id, 'customer_id' => $partner->id]);
+        $first->restore();
+        $this->actingAs($senior)->delete($remove)->assertRedirect();
+        $this->assertDatabaseMissing('customer_greenhouse', ['greenhouse_id' => $first->id, 'customer_id' => $partner->id]);
+        $this->actingAs($expert)->get(route('customers.show', $partner))->assertForbidden();
+    }
 }

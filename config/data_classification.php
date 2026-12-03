@@ -180,6 +180,10 @@ return [
             'updated_at' => 'safe',
             'deleted_at' => 'internal',
         ],
+        'customer_greenhouse' => [
+            'customer_id' => 'internal',
+            'greenhouse_id' => 'internal',
+        ],
         'customer_user' => [
             'id' => 'safe',
             'customer_id' => 'safe',
