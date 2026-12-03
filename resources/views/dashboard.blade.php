@@ -36,19 +36,17 @@
             </div>
 
             <div class="mt-4 flex max-w-3xl flex-wrap items-end gap-2">
-                @if ($showSearch)
-                    <form method="GET" action="{{ route('dashboard') }}" role="search" class="min-w-0 flex-1 basis-52">
-                        @foreach ($filters as $key => $value)
-                            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
-                        @endforeach
-                        <label for="greenhouse-search" class="sr-only">جست‌وجوی گلخانه</label>
-                        <div class="flex gap-2">
+                <form method="GET" action="{{ route('dashboard') }}" role="search" class="min-w-0 flex-1 basis-52">
+                    @foreach ($filters as $key => $value)
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endforeach
+                    <label for="greenhouse-search" class="sr-only">جست‌وجوی گلخانه</label>
+                    <div class="flex gap-2">
                         <input id="greenhouse-search" type="search" name="q" value="{{ $search }}" maxlength="150" dir="auto"
-                               placeholder="{{ $canViewContact ? 'گلخانه، مشتری، تلفن' : 'نام یا کد گلخانه' }}" class="min-h-11 min-w-0 flex-1 rounded-xl border-gray-300 px-3 text-sm focus:border-green-700 focus:ring-green-700">
+                           placeholder="{{ $canViewContact ? 'نام گلخانه یا مالک، کد، تلفن' : 'نام یا کد گلخانه' }}" class="min-h-11 min-w-0 flex-1 rounded-xl border-gray-300 px-3 text-sm focus:border-green-700 focus:ring-green-700">
                         <button type="submit" class="min-h-11 rounded-xl bg-green-700 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700">جست‌وجو</button>
-                        </div>
-                    </form>
-                @endif
+                    </div>
+                </form>
                 <x-greenhouse-filters :filters="$filters" :options="$filterOptions" :search="$search" :can-view-contact="$canViewContact" :can-see-visits="$canSeeVisits" />
                 @if ($search !== '')
                     <a href="{{ route('dashboard', $filters) }}" class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-green-800 hover:underline">پاک کردن جست‌وجو</a>
@@ -95,7 +93,7 @@
                 </article>
             @empty
                 @if ($search !== '')
-                    <p class="mt-4 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">گلخانه‌ای با این نام یا کد پیدا نشد.</p>
+                    <p class="mt-4 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">گلخانه‌ای مطابق جست‌وجو پیدا نشد.</p>
                 @elseif ($filters !== [])
                     <p class="mt-4 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">گلخانه‌ای با فیلترهای انتخاب‌شده پیدا نشد.</p>
                 @else

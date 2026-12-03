@@ -28,8 +28,7 @@ class DashboardController extends Controller
         $filters = $dashboardFilters->read($request, $canViewContact, $canSeeVisits);
         $search = $dashboardFilters->text($request, 'q');
         $normalizedSearch = PersianText::normalize($search);
-        $showSearch = (clone $visibleGreenhouses)->offset(2)->limit(1)->exists();
-        if ($showSearch && $normalizedSearch !== '') {
+        if ($normalizedSearch !== '') {
             $dashboardFilters->search($visibleGreenhouses, $normalizedSearch, $canViewContact);
         } else {
             $search = '';
@@ -48,7 +47,6 @@ class DashboardController extends Controller
             'overview' => $params === [] ? $this->overview($request, $canSeeVisits) : [],
             'records' => $records,
             'search' => $search,
-            'showSearch' => $showSearch,
             'canViewContact' => $canViewContact,
             'canSeeVisits' => $canSeeVisits,
             'filters' => $filters,

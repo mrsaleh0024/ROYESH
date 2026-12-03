@@ -144,21 +144,21 @@ class DashboardTest extends TestCase
             ->assertSee(route('visits.show', [$greenhouse, $visit]).'#action-'.$last->id);
     }
 
-    public function test_search_is_available_only_with_more_than_two_visible_greenhouses(): void
+    public function test_search_finds_an_owner_and_links_to_their_only_visible_greenhouse(): void
     {
         $this->withoutVite();
-        $expert = User::factory()->role(Role::Expert)->create();
-        $senior = User::factory()->role(Role::SuperAdmin)->create();
-        $first = Greenhouse::create(['name' => 'گلخانه سپید']);
-        $second = Greenhouse::create(['name' => 'گلخانه سبز']);
-        $third = Greenhouse::create(['name' => 'گلخانه آبی']);
-        $expert->assignedGreenhouses()->attach([$first->id, $second->id]);
+        $expert = User::factory()->role(Role::Expert)->create([
+            'workspace_permissions' => [WorkspacePermission::ViewContact->value],
+        ]);
+        $owner = Customer::create(['full_name' => 'مالک کیان']);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه سپید', 'customer_id' => $owner->id]);
+        Greenhouse::create(['name' => 'گلخانه سبز', 'customer_id' => $owner->id]);
+        $expert->assignedGreenhouses()->attach($greenhouse);
 
-        $this->actingAs($expert)->get(route('dashboard'))->assertOk()->assertDontSee('greenhouse-search');
-        $this->actingAs($senior)->get(route('dashboard'))->assertOk()->assertSee('greenhouse-search');
-
-        $expert->assignedGreenhouses()->attach($third);
-        $this->actingAs($expert)->get(route('dashboard'))->assertOk()->assertSee('greenhouse-search');
+        $this->actingAs($expert)->get(route('dashboard', ['q' => 'مالك كيان']))->assertOk()
+            ->assertSee('greenhouse-search')
+            ->assertSee('href="'.route('greenhouses.show', $greenhouse).'"', false)
+            ->assertSee($greenhouse->name)->assertDontSee('گلخانه سبز');
     }
 
     public function test_search_matches_normalized_names_and_codes_within_the_users_assignments(): void
@@ -178,7 +178,7 @@ class DashboardTest extends TestCase
         }
 
         $this->get(route('dashboard', ['q' => 'نام ناموجود']))->assertOk()
-            ->assertSee('گلخانه‌ای با این نام یا کد پیدا نشد.')->assertSee('پاک کردن');
+            ->assertSee('گلخانه‌ای مطابق جست‌وجو پیدا نشد.')->assertSee('پاک کردن');
     }
 
     public function test_expert_only_sees_their_greenhouse_and_a_visit_shortcut(): void
