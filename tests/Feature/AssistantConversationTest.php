@@ -199,7 +199,26 @@ class AssistantConversationTest extends TestCase
         Http::assertSentCount(2);
         Http::assertSent(fn ($request) => str_contains($request['input'][0]['content'][0]['text'], 'متن ویرایش‌شده')
             && ! str_contains($request['input'][0]['content'][0]['text'], 'متن اولیه'));
-        $this->get(route('assistant.conversations.show', $conversation))->assertSee('ارسال لغو شد.')->assertSee('متن ویرایش‌شده');
+        $this->get(route('assistant.conversations.show', $conversation))
+            ->assertSee('ارسال لغو شد.')->assertSee('متن ویرایش‌شده')
+            ->assertSee('2 / 2')->assertSee('نسخهٔ قبلی')
+            ->assertViewHas('messagePage', fn ($page) => $page->total() === 2 && count($page->items()[1]) === 2);
+
+        $this->post($edit, ['request_id' => (string) Str::uuid(), 'text' => 'نسخه سوم'])->assertRedirect();
+        Http::assertSent(fn ($request) => str_contains($request['input'][0]['content'][0]['text'], 'نسخه سوم')
+            && ! str_contains($request['input'][0]['content'][0]['text'], 'متن ویرایش‌شده'));
+        $this->get(route('assistant.conversations.show', $conversation))->assertSee('3 / 3')
+            ->assertViewHas('messagePage', fn ($page) => count($page->items()[1]) === 3);
+
+        $reply = DB::table('assistant_messages')->where('role', 'assistant')->latest('id')->firstOrFail();
+        $this->post(route('assistant.conversations.edit', [$conversation, $reply->id]), [
+            'request_id' => (string) Str::uuid(), 'text' => 'پاسخ اصلاح‌شده',
+        ])->assertRedirect();
+        $this->get(route('assistant.conversations.show', $conversation))
+            ->assertSee('پاسخ اصلاح‌شده')->assertSee('نسخه‌های پاسخ');
+        $saved = DB::table('assistant_messages')->find($reply->id);
+        $this->assertSame(['پیش‌نویس را بررسی کنید.'], json_decode($saved->content, true)['display_versions']);
+        Http::assertSentCount(3);
     }
 
     public function test_reports_popup_shares_history_and_adds_report_writing_context(): void

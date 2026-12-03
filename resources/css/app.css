@@ -253,3 +253,35 @@
         transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, opacity 150ms ease, transform 150ms ease;
     }
 }
+
+.assistant-message-tools { margin-inline: .15rem; }
+.assistant-message-incoming .assistant-message-tools { margin-inline-start: auto; }
+.assistant-icon-button.assistant-message-action {
+    display: inline-grid;
+    width: 1.65rem;
+    min-width: 1.65rem;
+    height: 2rem;
+    min-height: 2rem;
+    border-radius: .45rem;
+}
+.assistant-message-action svg { width: .875rem; height: .875rem; }
+.assistant-message-versions { margin-inline-start: .125rem; color: #526158; }
+.assistant-inline-editor { min-width: min(16rem, 67vw); }
+.assistant-edit-textarea {
+    width: 100%;
+    min-height: 3.4rem;
+    max-height: 12rem;
+    field-sizing: content;
+    border: 1px solid rgb(var(--theme-primary) / .22);
+    border-radius: .7rem;
+    background: rgb(var(--theme-white) / .72);
+    padding: .45rem .65rem;
+    font: inherit;
+    resize: vertical;
+}
+.assistant-edit-textarea:focus { outline: 2px solid rgb(var(--theme-primary) / .52); outline-offset: 1px; }
+.assistant-icon-button.assistant-edit-save { background: #e1eee6; color: #16452e; }
+.assistant-icon-button.assistant-edit-save:hover { background: #d2e5d9; }
+@media (pointer: coarse) {
+    .assistant-icon-button.assistant-message-action { width: 2.5rem; min-width: 2.5rem; height: 2.75rem; min-height: 2.75rem; }
+}

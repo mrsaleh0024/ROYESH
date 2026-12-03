@@ -9,10 +9,12 @@ use App\Services\AssistantDraftWriter;
 use App\Services\AssistantIntakeGateway;
 use App\Services\AssistantPageContext;
 use App\Support\PersianText;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -41,8 +43,7 @@ class AssistantConversationController extends Controller
         $search = is_string($q) ? mb_substr(trim($q), 0, 150) : '';
 
         $pageScope = app(AssistantPageContext::class)->resolve($request, $this->pageContext($request)['context'] ?? null, $greenhouse);
-        $page = $conversation === null ? null : DB::table('assistant_messages')
-            ->where('conversation_id', $conversation)->latest('id')->paginate(30, pageName: 'messages_page')->withQueryString();
+        $page = $conversation === null ? null : $this->messageTurns($request, $conversation);
         $latestDraft = $thread === null ? null : $this->latestDraft($conversation, $thread->greenhouse_id);
 
         return response()->view('assistant.conversation', [
@@ -61,14 +62,58 @@ class AssistantConversationController extends Controller
                 ->selectSub(DB::table('assistant_messages')->select('content')
                     ->whereColumn('conversation_id', 'assistant_conversations.id')->where('role', 'user')->oldest('id')->limit(1), 'first_message')
                 ->orderByDesc('updated_at')->orderByDesc('id')->paginate(15, pageName: 'threads_page')->withQueryString(),
-            'messages' => ($page?->getCollection() ?? collect())->reverse()
-                ->map(function ($message) use ($request) {
-                    $message->content = $this->content($message);
-                    $message->links = $this->resultLinks($request, $message->content['results'] ?? []);
-
-                    return $message;
-                }),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function messageTurns(Request $request, int $conversation): LengthAwarePaginator
+    {
+        $query = DB::table('assistant_messages')->where('conversation_id', $conversation);
+        $turns = array_reverse(array_values($this->turnVersions($query)));
+        $pageName = 'messages_page';
+        $perPage = 15;
+        $page = LengthAwarePaginator::resolveCurrentPage($pageName);
+        $target = $request->integer('turn_message');
+        if ($target > 0) {
+            foreach ($turns as $offset => $turn) {
+                if (in_array($target, array_merge(...array_values($turn)), true)) {
+                    $page = intdiv($offset, $perPage) + 1;
+                    break;
+                }
+            }
+        }
+
+        $visible = array_reverse(array_slice($turns, ($page - 1) * $perPage, $perPage));
+        $ids = collect($visible)->flatten()->all();
+        $messages = $query->whereIntegerInRaw('id', $ids)->get()->keyBy('id')
+            ->each(function (object $message) use ($request): void {
+                $message->content = $this->content($message);
+                $message->links = $this->resultLinks($request, $message->content['results'] ?? []);
+            });
+
+        $groups = collect($visible)->map(function (array $turn) use ($messages): array {
+            return array_values(array_map(
+                fn (array $ids): array => array_values(array_filter(array_map(fn (int $id): ?object => $messages->get($id), $ids))),
+                $turn,
+            ));
+        });
+
+        return (new LengthAwarePaginator($groups, count($turns), $perPage, $page, [
+            'path' => $request->url(), 'pageName' => $pageName,
+        ]))->appends($request->except('turn_message'));
+    }
+
+    private function turnVersions(Builder $query): array
+    {
+        $rows = (clone $query)->orderBy('id')->get(['id', 'request_id', 'content->revises as revises']);
+        $turns = [];
+        $roots = [];
+        foreach ($rows as $row) {
+            $root = $roots[$row->request_id] ?? $roots[$row->revises] ?? $row->request_id;
+            $roots[$row->request_id] = $root;
+            $turns[$root][$row->request_id][] = $row->id;
+        }
+
+        return $turns;
     }
 
     public function panel(Request $request, ?int $greenhouse = null): Response
@@ -258,6 +303,11 @@ class AssistantConversationController extends Controller
             DB::transaction(function () use ($message, $data): void {
                 $current = DB::table('assistant_messages')->lockForUpdate()->find($message);
                 $content = $this->content($current);
+                $currentText = $content['display_text'] ?? $content['text'] ?? '';
+                if ($data['text'] === $currentText) {
+                    return;
+                }
+                $content['display_versions'][] = $currentText;
                 $content['display_text'] = $data['text'];
                 $this->updateContent($message, $content);
             }, 3);
@@ -403,12 +453,25 @@ class AssistantConversationController extends Controller
         $greenhouse = $this->linkedGreenhouse($request, $thread);
         abort_if($thread->greenhouse_id !== null && ! $greenhouse, 403);
         abort_unless(($content['greenhouse_id'] ?? null) === $thread->greenhouse_id, 409);
-        $history = DB::table('assistant_messages')->where('conversation_id', $conversation)->where('id', '<=', $message->id)
-            ->latest('id')->limit(24)->get()->reverse()->filter(function ($row) use ($thread, $content): bool {
+        $historyQuery = DB::table('assistant_messages')->where('conversation_id', $conversation)->where('id', '<=', $message->id);
+        $historyIds = [];
+        foreach ($this->turnVersions($historyQuery) as $variants) {
+            if (isset($variants[$message->request_id])) {
+                $historyIds[] = $message->id;
+                break;
+            }
+
+            array_push($historyIds, ...end($variants));
+        }
+        $history = $historyQuery->whereIntegerInRaw('id', array_slice($historyIds, -24))->get()->keyBy('id');
+        $history = collect(array_slice($historyIds, -24))->map(fn (int $id): ?object => $history->get($id))
+            ->filter(function (?object $row) use ($thread): bool {
+                if (! $row) {
+                    return false;
+                }
                 $entry = $this->content($row);
 
-                return empty($entry['cancelled']) && ($entry['greenhouse_id'] ?? null) === $thread->greenhouse_id
-                    && $row->request_id !== ($content['revises'] ?? null);
+                return empty($entry['cancelled']) && ($entry['greenhouse_id'] ?? null) === $thread->greenhouse_id;
             })->take(-12)->map(function ($row): array {
                 $entry = $this->content($row);
 
@@ -523,7 +586,7 @@ class AssistantConversationController extends Controller
 
     private function backToConversation(int $conversation, int $message): RedirectResponse
     {
-        return redirect()->to(route('assistant.conversations.show', ['conversation' => $conversation] + $this->pageContext(request())).'#message-'.$message);
+        return redirect()->to(route('assistant.conversations.show', ['conversation' => $conversation, 'turn_message' => $message] + $this->pageContext(request())).'#message-'.$message);
     }
 
     private function pageContext(Request $request): array
