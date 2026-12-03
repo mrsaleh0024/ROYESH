@@ -62,6 +62,9 @@
             </ul>
         </div>
     @endif
+    @if (($focusEvent ?? 0) > 0)
+        <a href="{{ route('greenhouses.show', $greenhouse) }}#greenhouse-history" class="text-sm font-semibold text-green-800 underline">نمایش همه برنامه‌ها</a>
+    @endif
     @if ($scheduleHistory->isEmpty() && $workHistory->isEmpty())
         <p class="text-sm text-gray-600">هنوز فعالیتی ثبت نشده است.</p>
     @endif

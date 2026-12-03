@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AssistantController;
+use App\Http\Controllers\AssistantConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GreenhouseRecordController;
 use App\Http\Controllers\GreenhouseScheduleController;
@@ -41,7 +42,16 @@ Route::prefix('r/{token}')->where(['token' => '[a-f0-9]{64}'])->name('public-rep
 });
 
 Route::middleware(['auth', 'active'])->group(function () {
-    Route::get('/assistant', [AssistantController::class, 'general'])->name('assistant.general');
+    Route::get('/assistant', [AssistantConversationController::class, 'index'])->name('assistant.general');
+    Route::prefix('assistant/conversations')->name('assistant.conversations.')->controller(AssistantConversationController::class)->group(function () {
+        Route::post('/', 'store')->name('store');
+        Route::get('/{conversation}', 'index')->whereNumber('conversation')->name('show');
+        Route::post('/{conversation}/messages', 'send')->whereNumber('conversation')->middleware('throttle:20,1')->name('send');
+        Route::post('/{conversation}/messages/{message}/review', 'review')->whereNumber(['conversation', 'message'])->middleware('throttle:20,1')->name('review');
+        Route::post('/{conversation}/messages/{message}/retry', 'retry')->whereNumber(['conversation', 'message'])->middleware('throttle:20,1')->name('retry');
+        Route::post('/{conversation}/messages/{message}/confirm', 'confirm')->whereNumber(['conversation', 'message'])->middleware('throttle:20,1')->name('confirm');
+        Route::get('/{conversation}/messages/{message}/{kind}', 'media')->whereNumber(['conversation', 'message'])->whereIn('kind', ['image', 'audio'])->name('media');
+    });
     Route::post('/assistant/chat/{greenhouse?}', [AssistantController::class, 'chat'])->middleware('throttle:20,1')->name('assistant.chat');
     Route::get('/greenhouses/{greenhouse}/assistant', [AssistantController::class, 'show'])->name('assistant.show');
     Route::post('/greenhouses/{greenhouse}/assistant', [AssistantController::class, 'ask'])->middleware('throttle:20,1')->name('assistant.ask');

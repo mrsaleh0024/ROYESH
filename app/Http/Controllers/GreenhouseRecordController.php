@@ -74,6 +74,7 @@ class GreenhouseRecordController extends Controller
         $customer = $canSeeContact || $canSeeNotes ? $greenhouse->customer()->first() : null;
         $user = auth()->user();
         $canSeeVisits = $visits->canSeeHistory($user);
+        $focusEvent = $canSeeVisits ? request()->integer('event') : 0;
         $canSeeReports = $reports->canView($user, $greenhouse);
         $canSendSms = $canSeeContact && $user->hasWorkspacePermission(WorkspacePermission::ShareReports);
         $greenhouse->load(['province:id,label_fa', 'city:id,label_fa']);
@@ -88,11 +89,13 @@ class GreenhouseRecordController extends Controller
             'canSeeVisits' => $canSeeVisits,
             'canSeeReports' => $canSeeReports,
             'canSendSms' => $canSendSms,
+            'focusEvent' => $focusEvent,
             'upcomingEvents' => $canSeeVisits ? $greenhouse->schedules()->where('kind', 'event')->where('status', 'recorded')
                 ->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->orderBy('id')->limit(5)->get() : null,
             'scheduleHistory' => $greenhouse->schedules()->whereIn('kind', [
                 ...($canSeeVisits ? ['event'] : []), ...($canSendSms ? ['sms', 'reminder'] : []),
-            ])->latest('id')->paginate(10, pageName: 'schedule')->withQueryString()->fragment('greenhouse-history'),
+            ])->when($focusEvent > 0, fn ($query) => $query->where('kind', 'event')->whereKey($focusEvent))
+                ->latest('id')->paginate(10, pageName: 'schedule')->withQueryString()->fragment('greenhouse-history'),
             'workHistory' => Activity::where('greenhouse_id', $greenhouse->id)
                 ->whereIn('event', [
                     ...($canSeeVisits ? ['visit_created', 'visit_updated', 'visit_completed', 'visit_cancelled'] : []),

@@ -7,7 +7,7 @@ return [
         ['label' => 'داشبورد', 'route' => 'dashboard', 'icon' => 'layout-dashboard'],
         ['label' => 'گلخانه‌ها', 'route' => 'greenhouses.index', 'active' => 'greenhouses.*', 'icon' => 'warehouse'],
         ['label' => 'مشتریان', 'route' => 'customers.index', 'permission' => WorkspacePermission::ViewContact, 'icon' => 'users'],
-        ['label' => 'دستیار هوش مصنوعی', 'route' => 'assistant.general', 'icon' => 'bot'],
+        ['label' => 'دستیار هوش مصنوعی', 'route' => 'assistant.general', 'active' => 'assistant.*', 'icon' => 'bot'],
         ['label' => 'گزارش‌ها', 'route' => 'reports.overview', 'active' => 'reports.*', 'permissions' => WorkspacePermission::reports(), 'icon' => 'clipboard-check'],
         ['label' => 'پیامک', 'route' => 'sms.index', 'permission' => WorkspacePermission::ShareReports, 'icon' => 'layers'],
         ['label' => 'تنظیمات', 'route' => 'settings.index', 'icon' => 'sliders-horizontal'],
