@@ -14,15 +14,13 @@
         <div x-data="{ menuOpen: false, collapsed: false, desktop: window.innerWidth >= 1024 }" x-on:resize.window="desktop = window.innerWidth >= 1024; if (desktop) menuOpen = false" :class="{ 'sidebar-is-collapsed': collapsed }" class="workspace-shell min-h-screen">
             <livewire:layout.navigation />
 
-            @isset($header)
-                <header class="bg-white shadow">
-                    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-                        {{ $header }}
-                    </div>
-                </header>
-            @endisset
-
             <main id="main-content" class="workspace-main">
+                @isset($header)
+                    <header class="bg-white px-4 py-6 shadow sm:px-6 lg:px-8">
+                        {{ $header }}
+                    </header>
+                @endisset
+
                 {{ $slot }}
             </main>
             @if (auth()->user()?->canUseWorkspace())

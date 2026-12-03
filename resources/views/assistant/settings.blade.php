@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot:title>مدیریت دستیار</x-slot:title>
-    <div class="mx-auto grid max-w-5xl gap-5 px-4 py-6 sm:px-6">
+    <div class="mx-auto grid w-full min-w-0 gap-5 px-4 py-6 sm:px-6">
         <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
             <div class="flex items-center gap-3">
                 <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-green-50 text-green-800"><x-line-icon name="sliders-horizontal" /></span>

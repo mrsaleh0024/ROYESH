@@ -4,7 +4,7 @@
         $secondaryActionClasses = $actionClasses.' border-gray-300 bg-white text-green-800 hover:border-green-700 hover:bg-green-50 active:bg-green-100';
         $canRecordVisits = $canSeeVisits && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::RecordVisits);
     @endphp
-    <div class="mx-auto max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
+    <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
         <a href="{{ route('dashboard') }}" class="{{ $secondaryActionClasses }}">
             <x-line-icon name="chevron-left" class="shrink-0 rotate-180" />
             بازگشت به گلخانه‌ها

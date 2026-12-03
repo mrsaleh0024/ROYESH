@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
+    <div class="mx-auto w-full min-w-0 space-y-5 px-4 py-6 sm:px-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <a href="{{ route('greenhouses.show', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">{{ $greenhouse->name }}</a>

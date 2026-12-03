@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6" dir="rtl" x-data
+<div class="mx-auto w-full min-w-0 space-y-5 px-4 py-6 sm:px-6" dir="rtl" x-data
      x-on:expert-selected.window="$nextTick(() => $refs.permissions?.focus())"
      x-on:expert-deleted.window="$nextTick(() => $refs.accounts?.focus())"
      x-on:invitation-ready.window="$nextTick(() => $refs.invitation?.focus())">

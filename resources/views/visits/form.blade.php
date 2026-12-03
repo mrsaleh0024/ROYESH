@@ -6,7 +6,7 @@
         $back = $visit ? route('visits.show', [$greenhouse, $visit]) : route('greenhouses.show', $greenhouse);
         $canAddIssue = auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::ManageVisitIssues);
     @endphp
-    <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+    <div class="mx-auto w-full min-w-0 px-4 py-6 sm:px-6">
         <a href="{{ $back }}" class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-green-800"><x-line-icon name="chevron-left" class="rotate-180" />بازگشت</a>
         <h1 class="text-2xl font-bold">{{ $scheduling ? 'برنامه‌ریزی بازدید' : ($visit?->status === 'completed' ? 'ویرایش بازدید' : 'ثبت بازدید') }}</h1>
         <p class="mt-1 text-sm text-gray-600">{{ $greenhouse->name }}</p>

@@ -1,5 +1,5 @@
 <x-app-layout>
-    <section dir="rtl" class="mx-auto max-w-4xl px-4 py-6 sm:px-6" aria-labelledby="activity-heading">
+    <section dir="rtl" class="mx-auto w-full min-w-0 px-4 py-6 sm:px-6" aria-labelledby="activity-heading">
         <h1 id="activity-heading" class="mb-5 text-2xl font-bold">سابقه فعالیت‌ها</h1>
         <ul class="space-y-3">
             @forelse ($activities as $activity)

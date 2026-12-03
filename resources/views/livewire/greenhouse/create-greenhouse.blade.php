@@ -1,4 +1,4 @@
-<div class="record-workspace mx-auto max-w-3xl px-4 py-10">
+<div class="record-workspace mx-auto w-full min-w-0 px-4 py-10">
     <a href="{{ route('dashboard') }}" class="text-green-700"><x-line-icon name="arrow-left" class="action-arrow action-arrow-back" /> بازگشت به گلخانه‌های من</a>
     <section class="mt-7 rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
         <h1 class="text-2xl font-bold">افزودن گلخانه</h1>

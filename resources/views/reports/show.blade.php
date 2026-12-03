@@ -8,7 +8,7 @@
         $button = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold text-green-900 hover:bg-green-50';
         $assetUrl = fn ($key) => route('reports.asset', [$greenhouse, $report, $version->number, $key]);
     @endphp
-    <div class="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6">
+    <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-6 sm:px-6">
         <a href="{{ route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">گزارش‌های {{ $greenhouse->name }}</a>
         @include('reports.feedback')
         <section class="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">

@@ -3,7 +3,7 @@
         $permissions = \App\Enums\WorkspacePermission::class;
         $date = ($visit->visited_at ?? $visit->scheduled_at)?->copy()->setTimezone('Asia/Tehran');
     @endphp
-    <div class="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6">
+    <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-6 sm:px-6">
         @include('visits.feedback')
         <a href="{{ route('visits.index', $greenhouse) }}" class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-green-800"><x-line-icon name="chevron-left" /> همه بازدیدها</a>
         <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">

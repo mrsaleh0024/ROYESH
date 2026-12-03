@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot:title>منابع بانک دانش</x-slot:title>
-    <div class="mx-auto grid max-w-4xl gap-4 px-4 py-6 sm:px-6">
+    <div class="mx-auto grid w-full min-w-0 gap-4 px-4 py-6 sm:px-6">
         <h1 class="text-2xl font-bold">منابع بانک دانش</h1>
         <form method="GET" action="{{ route('assistant.sources') }}" class="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4">
             <label class="grid gap-1 text-sm font-bold" for="source-search">جست‌وجوی منابع

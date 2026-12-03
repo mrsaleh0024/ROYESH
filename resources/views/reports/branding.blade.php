@@ -9,7 +9,7 @@
         $focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700';
     @endphp
 
-    <div class="mx-auto grid max-w-3xl gap-4 px-4 pb-24 pt-5 sm:px-6 sm:pt-8">
+    <div class="mx-auto grid w-full min-w-0 gap-4 px-4 pb-24 pt-5 sm:px-6 sm:pt-8">
         <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
             <div class="flex items-center gap-3">
                 <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-green-50 text-green-800"><x-line-icon name="clipboard-check" /></span>

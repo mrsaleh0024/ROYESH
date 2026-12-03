@@ -1,4 +1,4 @@
-<div x-data="formAccordion" x-on:click="toggle($event)" x-on:catalog-reveal="reveal($event.detail)" class="record-workspace mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+<div x-data="formAccordion" x-on:click="toggle($event)" x-on:catalog-reveal="reveal($event.detail)" class="record-workspace mx-auto w-full min-w-0 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
     <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-green-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700">
         <x-line-icon name="arrow-left" class="action-arrow action-arrow-back" /> بازگشت به داشبورد
     </a>

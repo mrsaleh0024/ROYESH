@@ -5,7 +5,7 @@
         $visitLabels = $visits->mapWithKeys(fn ($visit) => [$visit->id => \App\Models\Visit::TYPES[$visit->type].' · '.($visit->visited_at ? \App\Support\JalaliDate::fromGregorian($visit->visited_at->copy()->setTimezone('Asia/Tehran')) : $visit->id)]);
         $defaultDate = \App\Support\JalaliDate::fromGregorian($draft?->report_date ?? now('Asia/Tehran'));
     @endphp
-    <div class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
+    <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-6 sm:px-6">
         <a href="{{ $report ? route('reports.show', [$greenhouse, $report]) : route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">بازگشت به گزارش‌ها</a>
         <header>
             <h1 class="text-2xl font-bold">{{ $draft ? 'ویرایش پیش‌نویس' : 'گزارش جدید' }}</h1>
