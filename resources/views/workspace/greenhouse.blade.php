@@ -1,7 +1,7 @@
 <x-app-layout>
     @php
-        $actionClasses = 'inline-flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold leading-5 transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700';
-        $secondaryActionClasses = $actionClasses.' border-gray-300 bg-white text-green-800 hover:border-green-700 hover:bg-green-50 active:bg-green-100';
+        $actionClasses = 'inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 text-sm font-semibold leading-5 transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700';
+        $secondaryActionClasses = $actionClasses.' border-gray-200 bg-white text-green-900 hover:border-green-700 hover:bg-green-50 active:bg-green-100';
         $showPlanning = $canSeeVisits || $canSendSms || $canSeeReports;
         $canRecordVisits = $canSeeVisits && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::RecordVisits);
     @endphp
@@ -22,21 +22,7 @@
                 @endcan
             </header>
 
-            <nav aria-label="اقدام‌های پرونده" class="flex flex-wrap items-center gap-2 border-b border-gray-100 px-4 py-3 sm:px-6">
-                @if ($canRecordVisits)
-                    <a class="{{ $actionClasses }} border-transparent bg-green-600 text-white hover:bg-green-700 active:bg-green-700" href="{{ route('visits.create', $greenhouse) }}">
-                        <x-line-icon name="calendar-days" class="shrink-0" />
-                        ثبت بازدید
-                    </a>
-                    <a class="{{ $secondaryActionClasses }}" href="{{ route('visits.create', [$greenhouse, 'mode' => 'scheduled']) }}"><x-line-icon name="calendar-days" />برنامه‌ریزی بازدید</a>
-                @endif
-                @if ($canSeeReports && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::WriteReports))
-                    <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.create', $greenhouse) }}"><x-line-icon name="clipboard" />نوشتن گزارش</a>
-                @endif
-                @if ($showPlanning)
-                    <a class="{{ $secondaryActionClasses }}" href="#greenhouse-history"><x-line-icon name="calendar-days" />مدیریت برنامه‌ها</a>
-                @endif
-            </nav>
+
             <dl class="grid grid-cols-2 gap-4 px-4 py-4 text-sm sm:grid-cols-3 sm:px-6 xl:grid-cols-5">
                 <div>
                     <dt class="text-gray-600">موقعیت</dt>
@@ -114,12 +100,25 @@
             @endif
 
 
-            <nav aria-label="بخش‌های پرونده گلخانه" class="grid grid-cols-2 gap-2 border-t border-gray-200 p-4 sm:flex sm:flex-wrap sm:justify-start sm:gap-3 sm:px-6">
+            <nav aria-label="بخش‌های پرونده گلخانه" class="grid grid-cols-2 gap-2 border-t border-gray-200 p-4 sm:flex sm:flex-wrap sm:justify-start sm:gap-2 sm:px-6">
                 <button type="button" class="{{ $actionClasses }} border-transparent bg-slate-900 text-white hover:bg-slate-800"
                     aria-haspopup="dialog" aria-controls="assistant-dialog" data-assistant-record
                     @click="$dispatch('assistant-open', { opener: $el, endpoint: @js(route('assistant.chat', $greenhouse, false)), name: @js($greenhouse->name), id: @js($greenhouse->id), history: @js($canSeeVisits) })">
                     <x-line-icon name="bot" class="shrink-0" />دستیار پرونده
                 </button>
+                @if ($canRecordVisits)
+                    <a class="{{ $actionClasses }} border-transparent bg-green-600 text-white hover:bg-green-700 active:bg-green-700" href="{{ route('visits.create', $greenhouse) }}">
+                        <x-line-icon name="calendar-days" class="shrink-0" />
+                        ثبت بازدید
+                    </a>
+                    <a class="{{ $secondaryActionClasses }}" href="{{ route('visits.create', [$greenhouse, 'mode' => 'scheduled']) }}"><x-line-icon name="calendar-days" />برنامه‌ریزی بازدید</a>
+                @endif
+                @if ($canSeeReports && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::WriteReports))
+                    <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.create', $greenhouse) }}"><x-line-icon name="clipboard" />نوشتن گزارش</a>
+                @endif
+                @if ($showPlanning)
+                    <a class="{{ $secondaryActionClasses }}" href="#greenhouse-history"><x-line-icon name="calendar-days" />مدیریت برنامه‌ها</a>
+                @endif
                 @if ($canSeeReports)
                     <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.index', $greenhouse) }}"><x-line-icon name="clipboard-check" />گزارش‌ها</a>
                 @endif
