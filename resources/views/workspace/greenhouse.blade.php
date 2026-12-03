@@ -22,6 +22,20 @@
             </header>
 
             <dl class="grid grid-cols-2 gap-4 px-4 py-4 text-sm sm:px-6">
+                <div>
+                    <dt class="text-gray-600">موقعیت</dt>
+                    <dd class="mt-1 font-semibold">{{ collect([$greenhouse->province?->label_fa, $greenhouse->city?->label_fa])->filter()->join('، ') ?: 'ثبت نشده' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-gray-600">وضعیت</dt>
+                    <dd class="mt-1 font-semibold">{{ \App\Services\DashboardFilters::STATUSES[$greenhouse->status] ?? 'نامشخص' }}</dd>
+                </div>
+                @if ($contact)
+                    <div>
+                        <dt class="text-gray-600">مالک</dt>
+                        <dd class="mt-1 break-words font-semibold">{{ $contact->full_name }}</dd>
+                    </div>
+                @endif
                 <div class="min-w-0">
                     <dt class="text-gray-600">مساحت</dt>
                     <dd class="mt-1 break-words font-semibold text-gray-900">{{ $greenhouse->area_m2 ? $greenhouse->area_m2 . ' متر مربع' : 'ثبت نشده' }}</dd>
@@ -35,6 +49,51 @@
                 </div>
             </dl>
 
+            @if ($canSeeReports || $canSeeVisits)
+                <dl class="grid gap-4 border-t border-gray-100 px-4 py-4 text-sm sm:grid-cols-2 sm:px-6">
+                    @if ($canSeeReports)
+                        <div>
+                            <dt class="font-bold">آخرین گزارش</dt>
+                            <dd class="mt-1">
+                                @if ($latestReport)
+                                    <a class="text-green-800 underline" href="{{ route('reports.show', [$greenhouse, $latestReport]) }}"><bdi>{{ $latestReport->number }}</bdi></a>
+                                @else
+                                    گزارشی ثبت نشده است.
+                                @endif
+                            </dd>
+                        </div>
+                    @endif
+                    @if ($canSeeVisits)
+                        <div>
+                            <dt class="font-bold">آخرین بازدید</dt>
+                            <dd class="mt-1">
+                                @if ($latestVisit)
+                                    <a class="text-green-800 underline" href="{{ route('visits.show', [$greenhouse, $latestVisit]) }}">{{ \App\Support\JalaliDate::fromGregorian($latestVisit->visited_at->copy()->tz('Asia/Tehran')) }}</a>
+                                @else
+                                    بازدیدی ثبت نشده است.
+                                @endif
+                            </dd>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <dt class="font-bold">رویدادها و بازدیدهای پیشِ رو</dt>
+                            <dd class="mt-1">
+                                <ul class="space-y-2">
+                                    @foreach ($upcomingVisits as $visit)
+                                        <li><a class="text-green-800 underline" href="{{ route('visits.show', [$greenhouse, $visit]) }}">بازدید {{ \App\Support\JalaliDate::fromGregorian($visit->scheduled_at->copy()->tz('Asia/Tehran')) }}</a></li>
+                                    @endforeach
+                                    @foreach ($upcomingActions as $action)
+                                        <li><a class="break-words text-green-800 underline" href="{{ route('visits.show', [$greenhouse, $action->visit_id]) }}">{{ $action->title }} · {{ \App\Support\JalaliDate::fromGregorian($action->due_on) }}</a></li>
+                                    @endforeach
+                                    @if ($upcomingVisits->isEmpty() && $upcomingActions->isEmpty())
+                                        <li>برنامه‌ای ثبت نشده است.</li>
+                                    @endif
+                                </ul>
+                            </dd>
+                        </div>
+                    @endif
+                </dl>
+            @endif
+
             <nav aria-label="بخش‌های پرونده گلخانه" class="grid grid-cols-2 gap-2 border-t border-gray-200 p-4 sm:flex sm:flex-wrap sm:justify-end sm:gap-3 sm:px-6">
                 <button type="button" class="{{ $actionClasses }} border-transparent bg-slate-900 text-white hover:bg-slate-800"
                     aria-haspopup="dialog" aria-controls="assistant-dialog" data-assistant-record
@@ -47,7 +106,7 @@
                         ثبت بازدید
                     </a>
                 @endif
-                @if (app(\App\Services\ReportWorkspace::class)->canView(auth()->user(), $greenhouse))
+                @if ($canSeeReports)
                     <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.index', $greenhouse) }}"><x-line-icon name="clipboard-check" />گزارش‌ها</a>
                 @endif
                 @if ($canSeeVisits)

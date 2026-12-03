@@ -3,26 +3,47 @@
 namespace App\Http\Controllers;
 
 use App\Models\Greenhouse;
+use App\Models\Report;
+use App\Models\VisitAction;
 use App\Services\ActivityLogger;
+use App\Services\ReportWorkspace;
 use App\Services\VisitWorkspace;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
 class GreenhouseRecordController extends Controller
 {
-    public function __invoke(Greenhouse $greenhouse, ActivityLogger $audit, VisitWorkspace $visits): View
+    public function __invoke(Greenhouse $greenhouse, ActivityLogger $audit, VisitWorkspace $visits, ReportWorkspace $reports): View
     {
         Gate::authorize('view', $greenhouse);
         $canSeeContact = Gate::allows('viewContact', $greenhouse);
         $canSeeNotes = Gate::allows('viewInternalNotes', $greenhouse);
         $customer = $canSeeContact || $canSeeNotes ? $greenhouse->customer()->first() : null;
+        $user = auth()->user();
+        $canSeeVisits = $visits->canSeeHistory($user);
+        $canSeeReports = $reports->canView($user, $greenhouse);
+        $greenhouse->load(['province:id,label_fa', 'city:id,label_fa']);
         $audit->log($greenhouse, 'record_viewed', description: 'overview');
 
         return view('workspace.greenhouse', [
             'greenhouse' => $greenhouse,
             'contact' => $canSeeContact ? $customer : null,
             'notes' => $canSeeNotes ? [$greenhouse->notes, $customer?->notes] : null,
-            'canSeeVisits' => $visits->canSeeHistory(auth()->user()),
+            'canSeeVisits' => $canSeeVisits,
+            'canSeeReports' => $canSeeReports,
+            'latestReport' => $canSeeReports ? Report::where('greenhouse_id', $greenhouse->id)->has('versions')->latest('id')->first() : null,
+            'latestVisit' => $canSeeVisits ? $greenhouse->visits()->where('status', 'completed')->latest('visited_at')->latest('id')->first() : null,
+            'upcomingVisits' => $canSeeVisits ? $greenhouse->visits()->where('status', 'scheduled')
+                ->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->orderBy('id')->limit(5)->get() : null,
+            'upcomingActions' => $canSeeVisits ? VisitAction::query()
+                ->join('visit_issues', 'visit_issues.id', '=', 'visit_actions.visit_issue_id')
+                ->join('visits', 'visits.id', '=', 'visit_issues.visit_id')
+                ->where('visits.greenhouse_id', $greenhouse->id)->where('visit_issues.greenhouse_id', $greenhouse->id)
+                ->whereIn('visits.status', ['draft', 'completed'])
+                ->whereIn('visit_actions.status', ['pending', 'in_progress'])
+                ->where('due_on', '>=', today('Asia/Tehran')->toDateString())
+                ->orderBy('due_on')->orderBy('visit_actions.id')->limit(5)
+                ->get(['visit_actions.title', 'visit_actions.due_on', 'visits.id as visit_id']) : null,
         ]);
     }
 }
