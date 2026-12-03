@@ -41,6 +41,7 @@ class AssistantConversationController extends Controller
 
         return response()->view('assistant.conversation', [
             'conversation' => $conversation,
+            'pageContext' => $this->pageContext($request)['context'] ?? null,
             'search' => $search,
             'greenhouse' => $greenhouse,
             'unavailableGreenhouse' => $thread?->greenhouse_id !== null && ! $greenhouse,
@@ -48,6 +49,9 @@ class AssistantConversationController extends Controller
             'messagePage' => $page,
             'latestDraft' => $latestDraft,
             'conversations' => DB::table('assistant_conversations')->where('user_id', $request->user()->id)
+                ->select('assistant_conversations.*')
+                ->selectSub(DB::table('assistant_messages')->select('content')
+                    ->whereColumn('conversation_id', 'assistant_conversations.id')->where('role', 'user')->oldest('id')->limit(1), 'first_message')
                 ->orderByDesc('updated_at')->orderByDesc('id')->paginate(15, pageName: 'threads_page')->withQueryString(),
             'messages' => ($page?->getCollection() ?? collect())->reverse()
                 ->map(function ($message) use ($request) {
@@ -89,7 +93,7 @@ class AssistantConversationController extends Controller
         DB::table('assistant_conversations')->where('id', $conversation)
             ->update(['greenhouse_id' => $greenhouse?->id, 'updated_at' => now()]);
 
-        return to_route('assistant.conversations.show', $conversation);
+        return to_route('assistant.conversations.show', ['conversation' => $conversation] + $this->pageContext($request));
     }
 
     private function greenhouseMatches(Request $request, string $query): array
@@ -321,7 +325,8 @@ class AssistantConversationController extends Controller
                 DB::table('assistant_conversations')->where('id', $conversation)->update(['updated_at' => now()]);
             }, 3);
         } catch (ValidationException $error) {
-            return $this->backToConversation($conversation, $message)->withErrors($error->errors())->withInput();
+            return $this->backToConversation($conversation, $message)->withErrors($error->errors())->withInput()
+                ->with('assistant_draft_error_message', $message);
         }
 
         return $this->backToConversation($conversation, $message);
@@ -394,10 +399,11 @@ class AssistantConversationController extends Controller
         if (! empty($this->content($this->message($conversation, $message->id))['cancelled'])) {
             return $this->backToConversation($conversation, $message->id);
         }
-        $result = $gateway->extract($history, $content['image'] ?? null, $records);
+        $result = $gateway->extract($history, $content['image'] ?? null, $records, $this->pageContext($request)['context'] ?? null);
         if ($result === null) {
             return $this->backToConversation($conversation, $message->id)
-                ->with('assistant_error', 'پاسخ دریافت نشد. اتصال OpenAI را در تنظیمات بررسی کنید و دوباره تلاش کنید.');
+                ->with('assistant_error', 'پاسخ دریافت نشد. اتصال OpenAI را در تنظیمات بررسی کنید و دوباره تلاش کنید.')
+                ->with('assistant_error_message', $message->id);
         }
         $draft = $this->draft($result['draft']);
         if ($greenhouse && isset($draft['event']) && ! isset($draft['greenhouse']) && $draft['event']['greenhouse_code'] === '') {
@@ -476,7 +482,12 @@ class AssistantConversationController extends Controller
 
     private function backToConversation(int $conversation, int $message): RedirectResponse
     {
-        return redirect()->to(route('assistant.conversations.show', $conversation).'#message-'.$message);
+        return redirect()->to(route('assistant.conversations.show', ['conversation' => $conversation] + $this->pageContext(request())).'#message-'.$message);
+    }
+
+    private function pageContext(Request $request): array
+    {
+        return $request->input('context') === 'reports' ? ['context' => 'reports'] : [];
     }
 
     public function store(Request $request): RedirectResponse
@@ -490,7 +501,7 @@ class AssistantConversationController extends Controller
             'user_id' => $request->user()->id, 'greenhouse_id' => $greenhouse?->id, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return to_route('assistant.conversations.show', $conversation);
+        return to_route('assistant.conversations.show', ['conversation' => $conversation] + $this->pageContext($request));
     }
 
     public function media(Request $request, int $conversation, int $message, string $kind): StreamedResponse

@@ -200,6 +200,21 @@ class AssistantConversationTest extends TestCase
         $this->get(route('assistant.conversations.show', $conversation))->assertSee('ارسال لغو شد.')->assertSee('متن ویرایش‌شده');
     }
 
+    public function test_reports_popup_shares_history_and_adds_report_writing_context(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $actor = User::factory()->role(Role::SuperAdmin)->create();
+        $this->fakeDraft([]);
+        $conversation = $this->start($actor);
+        $this->get(route('reports.overview'))->assertSee(route('assistant.panel', ['context' => 'reports']));
+        $this->post(route('assistant.conversations.send', $conversation), [
+            'request_id' => (string) Str::uuid(), 'text' => 'برای گزارش بازدید کمک می‌خواهم', 'context' => 'reports',
+        ])->assertRedirectContains('context=reports');
+        Http::assertSent(fn ($request) => json_decode($request['input'][0]['content'][0]['text'], true)['workspace_page'] === 'reports');
+        $this->get(route('assistant.panel', ['context' => 'reports']))->assertSee('برای گزارش بازدید کمک می‌خواهم');
+        $this->get(route('assistant.conversations.show', $conversation))->assertSee('برای گزارش بازدید کمک می‌خواهم');
+    }
+
     private function start(User $actor): int
     {
         $this->actingAs($actor)->post(route('assistant.conversations.store'))->assertRedirect();

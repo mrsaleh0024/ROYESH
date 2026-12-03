@@ -11,6 +11,10 @@
 
 <form method="POST" action="{{ route('assistant.conversations.confirm', [$conversation, $message->id]) }}" class="mt-4 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
     @csrf
+    <input type="hidden" name="context" value="{{ $pageContext }}" />
+    @if((int) session('assistant_draft_error_message') === $message->id && $errors->any())
+        <p role="alert" class="assistant-inline-error">{{ $errors->first() }}</p>
+    @endif
     <div>
         <h3 class="font-bold text-gray-900">پیش‌نویس ثبت</h3>
         <p class="mt-1 leading-6 text-gray-700">مقادیر را بررسی یا اصلاح کنید. برای حذف یک مورد از ثبت، تیک آن را بردارید.</p>

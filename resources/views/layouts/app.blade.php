@@ -26,21 +26,20 @@
 
                 {{ $slot }}
             </main>
-            @if (auth()->user()?->canUseWorkspace())
+            @if (auth()->user()?->canUseWorkspace() && !request()->routeIs('assistant.general', 'assistant.panel', 'assistant.conversations.*', 'assistant.show'))
                 @php
                     $routeGreenhouse = request()->route('greenhouse');
                     $contextId = $routeGreenhouse instanceof \App\Models\Greenhouse ? $routeGreenhouse->id : null;
+                    $panelContext = array_filter(['greenhouse' => $contextId, 'context' => request()->routeIs('reports.*') ? 'reports' : null]);
                 @endphp
                 <div x-data @assistant-panel-open.window="if (!$refs.panel.open) { $refs.frame.src = $refs.frame.dataset.src; $refs.panel.showModal() }"
                     class="assistant-launchers"
                     x-init="$nextTick(() => { const context = new URLSearchParams(location.search).get('assistant'); if (context === 'open') $dispatch('assistant-panel-open'); if (context === 'file') document.querySelector('[data-assistant-record]')?.click() })">
-                    @unless(request()->routeIs('assistant.general', 'assistant.panel', 'assistant.conversations.*'))
                     <button type="button" @click="$dispatch('assistant-panel-open')" aria-haspopup="dialog" aria-controls="assistant-panel-dialog" aria-label="گفت‌وگو با دستیار {{ config('branding.name') }}"
                         class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-green-700/25 bg-white px-3.5 text-sm font-bold text-green-800 shadow-md hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700 sm:left-6">
                         <x-line-icon name="bot" class="!size-[22px] shrink-0" />
                         <span class="hidden sm:inline">دستیار {{ config('branding.name') }}</span>
                     </button>
-                    @endunless
                     <dialog id="assistant-panel-dialog" x-ref="panel" aria-labelledby="assistant-panel-title"
                         @close="if ($refs.frame) $refs.frame.removeAttribute('src')" @click.self="$el.close()" class="assistant-dialog">
                         <div class="flex h-[min(44rem,88dvh)] min-w-0 flex-col bg-white">
@@ -49,7 +48,7 @@
                                 <h2 id="assistant-panel-title" class="flex-1 text-sm font-bold">دستیار هوکارو</h2>
                                 <button type="button" aria-label="بستن دستیار" @click="$refs.panel.close()" class="grid size-11 place-items-center rounded-lg hover:bg-gray-100"><x-line-icon name="x" class="!size-4" /></button>
                             </header>
-                            <iframe x-ref="frame" data-src="{{ route('assistant.panel', $contextId ? ['greenhouse' => $contextId] : []) }}"
+                            <iframe x-ref="frame" data-src="{{ route('assistant.panel', $panelContext) }}"
                                 allow="microphone 'self'" title="گفتگو با دستیار هوکارو" class="min-h-0 w-full flex-1 border-0"></iframe>
                         </div>
                     </dialog>

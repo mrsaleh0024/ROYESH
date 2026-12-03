@@ -110,7 +110,7 @@ class AssistantWorkspaceTest extends TestCase
         $this->assertSame($embeddingKey, $settings->embedding_api_key);
         $this->assertNotSame($embeddingKey, $settings->getRawOriginal('embedding_api_key'));
 
-        $this->get(route('assistant.general'))->assertOk()->assertSee('تحلیل سوابق گلخانه‌ها')->assertSee('گفتگوی جدید');
+        $this->get(route('assistant.general'))->assertOk()->assertSee('گفتگوی جدید')->assertDontSee('assistant-panel-dialog');
         $this->get(route('dashboard'))->assertOk()->assertSee('assistant-dialog')->assertSee('گفت‌وگوی جدید');
         $this->postJson(route('assistant.chat'), [
             'question' => 'چه نتیجه‌ای ثبت شد؟',

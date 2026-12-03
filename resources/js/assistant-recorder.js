@@ -46,16 +46,30 @@ export default (cancelEndpoint, unavailable) => ({
     image: null,
     audio: null,
     notice: '',
+    noticeIsError: false,
+    attachmentsOpen: false,
+    resizeText() {
+        const input = this.$refs.text;
+        input.style.height = '0';
+        input.style.height = input.value ? `${input.scrollHeight}px` : '';
+    },
+    enter(event) {
+        if (event.shiftKey || event.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        if (!event.repeat) event.currentTarget.form.requestSubmit();
+    },
     attach(kind, file) {
         this.remove(kind, false);
         if (!file) return;
         const limit = kind === 'image' ? 5 : 20;
         if (!file.size || file.size > limit * 1024 * 1024) {
             this.remove(kind);
+            this.noticeIsError = true;
             this.notice = kind === 'image' ? 'تصویر باید بین ۱ بایت و ۵ مگابایت باشد.' : 'فایل صوتی باید بین ۱ بایت و ۲۰ مگابایت باشد.';
             return;
         }
         this.notice = '';
+        this.noticeIsError = false;
         this[kind] = { name: file.name, url: URL.createObjectURL(file) };
     },
     remove(kind, clearInput = true) {
@@ -66,6 +80,7 @@ export default (cancelEndpoint, unavailable) => ({
     async send(form) {
         if (this.sending || this.recording || this.opening || this.unavailable) return;
         if (!this.$refs.text.value.trim() && !this.image && !this.audio) {
+            this.noticeIsError = true;
             this.notice = 'متن بنویسید یا یک فایل پیوست کنید.';
             this.$refs.text.focus();
             return;
@@ -74,6 +89,8 @@ export default (cancelEndpoint, unavailable) => ({
         const request = new AbortController();
         this.sendRequest = request;
         this.sending = true;
+        this.attachmentsOpen = false;
+        this.noticeIsError = false;
         this.notice = 'در حال ارسال و پردازش پیام…';
         try {
             const response = await fetch(form.action, { method: 'POST', body: data, signal: request.signal });
@@ -81,6 +98,7 @@ export default (cancelEndpoint, unavailable) => ({
             if (!this.cancelling && !request.signal.aborted) window.location.assign(response.url);
         } catch {
             if (!request.signal.aborted && !this.cancelling) {
+                this.noticeIsError = true;
                 this.notice = 'ارسال انجام نشد. دوباره تلاش کنید.';
                 this.sending = false;
             }
@@ -96,6 +114,7 @@ export default (cancelEndpoint, unavailable) => ({
             this.sendRequest?.abort();
             window.location.reload();
         } catch {
+            this.noticeIsError = true;
             this.notice = 'لغو ارسال انجام نشد. دوباره تلاش کنید.';
             this.cancelling = false;
         }
@@ -115,6 +134,7 @@ export default (cancelEndpoint, unavailable) => ({
         this.held = true;
         this.opening = true;
         this.notice = '';
+        this.noticeIsError = false;
         let stream;
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -148,6 +168,7 @@ export default (cancelEndpoint, unavailable) => ({
                     this.attach('audio', file);
                     this.notice = 'ویس به پیام پیوست شد.';
                 } else {
+                    this.noticeIsError = true;
                     this.notice = 'فایل ضبط‌شده خالی است یا از ۲۰ مگابایت بیشتر است.';
                 }
             }, { once: true });
@@ -162,6 +183,7 @@ export default (cancelEndpoint, unavailable) => ({
             this.notice = 'در حال ضبط…';
         } catch {
             stream?.getTracks().forEach((track) => track.stop());
+            this.noticeIsError = true;
             this.notice = 'ضبط صدا در دسترس نیست. می‌توانید فایل صوتی پیوست کنید.';
         } finally {
             this.opening = false;
