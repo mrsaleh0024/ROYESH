@@ -8,6 +8,7 @@ use App\Http\Controllers\PublicReportController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\WorkspaceActivityController;
+use App\Http\Controllers\WorkspaceSectionController;
 use App\Livewire\Actions\Logout;
 use App\Livewire\Admin\CatalogManager;
 use App\Livewire\Admin\ExpertManager;
@@ -64,6 +65,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         });
     });
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/greenhouses', [WorkspaceSectionController::class, 'greenhouses'])->name('greenhouses.index');
+    Route::get('/customers', [WorkspaceSectionController::class, 'customers'])->name('customers.index');
+    Route::get('/reports', [WorkspaceSectionController::class, 'reports'])->name('reports.overview');
+    Route::get('/sms', [WorkspaceSectionController::class, 'sms'])->name('sms.index');
+    Route::view('/settings', 'workspace.settings')->name('settings.index');
     Route::post('/greenhouses/{id}/restore', function (int $id) {
         $record = Greenhouse::onlyTrashed()->findOrFail($id);
         Gate::authorize('restore', $record);
