@@ -112,6 +112,9 @@ class AssistantConversationTest extends TestCase
         $conversation = $this->start($actor);
         $this->get(route('assistant.conversations.show', ['conversation' => $conversation, 'q' => 'خصوصی']))
             ->assertOk()->assertDontSee($greenhouse->name);
+        $this->getJson(route('assistant.conversations.greenhouses', ['conversation' => $conversation, 'q' => 'خصوصی']))->assertExactJson([]);
+        $this->post(route('assistant.conversations.greenhouse', $conversation), ['greenhouse_id' => $greenhouse->id])->assertNotFound();
+        $this->get(route('assistant.panel', $greenhouse))->assertNotFound();
         $this->post(route('assistant.conversations.send', $conversation), [
             'request_id' => (string) Str::uuid(), 'text' => $greenhouse->greenhouse_code,
         ])->assertRedirect();
@@ -144,6 +147,57 @@ class AssistantConversationTest extends TestCase
             'selected' => ['customer'], 'draft' => $draft,
         ])->assertConflict();
         $this->assertDatabaseCount('customers', 0);
+    }
+
+    public function test_linked_greenhouse_supplies_event_context_and_switching_invalidates_the_draft(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $actor = User::factory()->role(Role::SuperAdmin)->create();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه سپیدار']);
+        $draft = ['event' => ['title' => 'آبیاری', 'date' => '1406/01/15', 'time' => '09:00']];
+        $this->fakeDraft($draft);
+        $conversation = $this->start($actor);
+        $this->getJson(route('assistant.conversations.greenhouses', ['conversation' => $conversation, 'q' => 'سپیدار']))
+            ->assertJsonPath('0.id', $greenhouse->id);
+        $assign = route('assistant.conversations.greenhouse', $conversation);
+        $this->post($assign, ['greenhouse_id' => $greenhouse->id])->assertRedirect();
+        $this->post(route('assistant.conversations.send', $conversation), [
+            'request_id' => (string) Str::uuid(), 'text' => 'رویداد آبیاری را ثبت کن',
+        ])->assertRedirect();
+        Http::assertSent(fn ($request) => str_contains($request['input'][0]['content'][0]['text'], $greenhouse->greenhouse_code));
+        $reply = DB::table('assistant_messages')->where('role', 'assistant')->sole();
+        $this->assertSame($greenhouse->greenhouse_code, json_decode($reply->content, true)['draft']['event']['greenhouse_code']);
+        $this->get(route('assistant.conversations.show', $conversation))->assertSee($greenhouse->name);
+        $this->get(route('assistant.panel', $greenhouse))->assertOk()
+            ->assertSee('رویداد آبیاری را ثبت کن')->assertSee(route('assistant.conversations.show', $conversation));
+        $this->post($assign, ['greenhouse_id' => null])->assertRedirect();
+        $this->post(route('assistant.conversations.confirm', [$conversation, $reply->id]), [
+            'selected' => ['event'], 'draft' => $draft,
+        ])->assertConflict();
+    }
+
+    public function test_cancelled_request_is_not_processed_and_edit_creates_one_revision(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $actor = User::factory()->role(Role::SuperAdmin)->create();
+        $this->fakeDraft([]);
+        $conversation = $this->start($actor);
+        $send = route('assistant.conversations.send', $conversation);
+        $cancelled = ['request_id' => (string) Str::uuid(), 'text' => 'متن لغوشده'];
+        $this->postJson(route('assistant.conversations.cancel', $conversation), $cancelled)->assertNoContent();
+        $this->post($send, $cancelled)->assertRedirect();
+        Http::assertNothingSent();
+
+        $this->post($send, ['request_id' => (string) Str::uuid(), 'text' => 'متن اولیه'])->assertRedirect();
+        $message = DB::table('assistant_messages')->where('role', 'user')->latest('id')->first();
+        $edit = route('assistant.conversations.edit', [$conversation, $message->id]);
+        $revision = ['request_id' => (string) Str::uuid(), 'text' => 'متن ویرایش‌شده'];
+        $this->post($edit, $revision)->assertRedirect();
+        $this->post($edit, $revision)->assertRedirect();
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => str_contains($request['input'][0]['content'][0]['text'], 'متن ویرایش‌شده')
+            && ! str_contains($request['input'][0]['content'][0]['text'], 'متن اولیه'));
+        $this->get(route('assistant.conversations.show', $conversation))->assertSee('ارسال لغو شد.')->assertSee('متن ویرایش‌شده');
     }
 
     private function start(User $actor): int

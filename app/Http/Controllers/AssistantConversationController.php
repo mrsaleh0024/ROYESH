@@ -8,6 +8,7 @@ use App\Models\Greenhouse;
 use App\Services\AssistantDraftWriter;
 use App\Services\AssistantIntakeGateway;
 use App\Support\PersianText;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,20 +30,21 @@ class AssistantConversationController extends Controller
     public function index(Request $request, ?int $conversation = null): Response
     {
         $this->authorizeWorkspace($request);
-        if ($conversation !== null) {
-            $this->conversation($request, $conversation);
-        }
+        $thread = $conversation === null ? null : $this->conversation($request, $conversation);
+        $greenhouse = $thread ? $this->linkedGreenhouse($request, $thread) : $request->attributes->get('assistantGreenhouse');
         $q = $request->query('q');
         $search = is_string($q) ? mb_substr(trim($q), 0, 150) : '';
 
         $page = $conversation === null ? null : DB::table('assistant_messages')
             ->where('conversation_id', $conversation)->latest('id')->paginate(30, pageName: 'messages_page')->withQueryString();
-        $latestDraft = $conversation === null ? null : $this->latestDraft($conversation);
+        $latestDraft = $thread === null ? null : $this->latestDraft($conversation, $thread->greenhouse_id);
 
         return response()->view('assistant.conversation', [
             'conversation' => $conversation,
             'search' => $search,
-            'records' => $this->records($request, $search),
+            'greenhouse' => $greenhouse,
+            'unavailableGreenhouse' => $thread?->greenhouse_id !== null && ! $greenhouse,
+            'records' => $thread ? $this->greenhouseMatches($request, $search) : [],
             'messagePage' => $page,
             'latestDraft' => $latestDraft,
             'conversations' => DB::table('assistant_conversations')->where('user_id', $request->user()->id)
@@ -57,9 +59,60 @@ class AssistantConversationController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    public function send(Request $request, int $conversation, AssistantIntakeGateway $gateway): RedirectResponse
+    public function panel(Request $request, ?int $greenhouse = null): Response
+    {
+        $this->authorizeWorkspace($request);
+        $context = $greenhouse === null ? null : Greenhouse::visibleTo($request->user())->findOrFail($greenhouse);
+        $conversation = DB::table('assistant_conversations')->where('user_id', $request->user()->id)
+            ->where('greenhouse_id', $context?->id)->latest('updated_at')->latest('id')->value('id');
+        $request->attributes->set('assistantGreenhouse', $context);
+
+        return $this->index($request, $conversation);
+    }
+
+    public function searchGreenhouses(Request $request, int $conversation): JsonResponse
     {
         $this->conversation($request, $conversation);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:150']]);
+
+        return response()->json($this->greenhouseMatches($request, $data['q'] ?? ''))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function assignGreenhouse(Request $request, int $conversation): RedirectResponse
+    {
+        $this->conversation($request, $conversation);
+        $data = $request->validate(['greenhouse_id' => ['present', 'nullable', 'integer']]);
+        $greenhouse = isset($data['greenhouse_id'])
+            ? Greenhouse::visibleTo($request->user())->findOrFail($data['greenhouse_id'])
+            : null;
+        DB::table('assistant_conversations')->where('id', $conversation)
+            ->update(['greenhouse_id' => $greenhouse?->id, 'updated_at' => now()]);
+
+        return to_route('assistant.conversations.show', $conversation);
+    }
+
+    private function greenhouseMatches(Request $request, string $query): array
+    {
+        $query = PersianText::normalize($query);
+        if ($query === '') {
+            return [];
+        }
+
+        return Greenhouse::visibleTo($request->user())->whereLike('search_text', '%'.$query.'%')->orderBy('name')->limit(8)
+            ->get(['id', 'name', 'greenhouse_code'])
+            ->map(fn (Greenhouse $greenhouse): array => ['id' => $greenhouse->id, 'name' => $greenhouse->name, 'code' => $greenhouse->greenhouse_code])->all();
+    }
+
+    private function linkedGreenhouse(Request $request, object $thread): ?Greenhouse
+    {
+        return $thread->greenhouse_id === null ? null : Greenhouse::visibleTo($request->user())->find($thread->greenhouse_id);
+    }
+
+    public function send(Request $request, int $conversation, AssistantIntakeGateway $gateway): RedirectResponse
+    {
+        $thread = $this->conversation($request, $conversation);
+        abort_if($thread->greenhouse_id !== null && ! $this->linkedGreenhouse($request, $thread), 403);
         $data = $request->validate([
             'request_id' => ['required', 'uuid'],
             'text' => ['nullable', 'required_without_all:image,audio', 'string', 'max:8000'],
@@ -72,7 +125,7 @@ class AssistantConversationController extends Controller
             return $this->backToConversation($conversation, $existing->id);
         }
 
-        $content = ['text' => $data['text'] ?? ''];
+        $content = ['text' => $data['text'] ?? '', 'greenhouse_id' => $thread->greenhouse_id];
         try {
             foreach (['image', 'audio'] as $kind) {
                 if ($file = $request->file($kind)) {
@@ -107,15 +160,17 @@ class AssistantConversationController extends Controller
 
     public function review(Request $request, int $conversation, int $message, AssistantIntakeGateway $gateway): RedirectResponse
     {
-        $this->conversation($request, $conversation);
+        $thread = $this->conversation($request, $conversation);
         $record = $this->message($conversation, $message);
         $content = $this->content($record);
-        abort_unless($record->role === 'user' && isset($content['audio']), 404);
+        abort_unless($record->role === 'user' && isset($content['audio']) && empty($content['cancelled']), 404);
+        abort_if($thread->greenhouse_id !== null && ! $this->linkedGreenhouse($request, $thread), 403);
+        abort_unless(($content['greenhouse_id'] ?? null) === $thread->greenhouse_id, 409);
         $data = $request->validate(['transcript' => ['required', 'string', 'max:8000']]);
         DB::transaction(function () use ($conversation, $message, $data): void {
             $current = DB::table('assistant_messages')->where('conversation_id', $conversation)->lockForUpdate()->find($message);
             $content = $this->content($current);
-            if (! isset($content['reviewed_transcript'])) {
+            if (empty($content['cancelled']) && ! isset($content['reviewed_transcript'])) {
                 $content['reviewed_transcript'] = $data['transcript'];
                 $this->updateContent($message, $content);
             }
@@ -124,12 +179,81 @@ class AssistantConversationController extends Controller
         return $this->respond($request, $conversation, $this->message($conversation, $message), $gateway);
     }
 
-    public function retry(Request $request, int $conversation, int $message, AssistantIntakeGateway $gateway): RedirectResponse
+    public function cancel(Request $request, int $conversation): RedirectResponse|Response
     {
         $this->conversation($request, $conversation);
+        $data = $request->validate(['request_id' => ['required', 'uuid']]);
+        DB::transaction(function () use ($conversation, $data): void {
+            DB::table('assistant_conversations')->where('id', $conversation)->lockForUpdate()->first();
+            $turn = DB::table('assistant_messages')->where('conversation_id', $conversation)
+                ->where('request_id', $data['request_id'])->get()->keyBy('role');
+            if ($turn->has('assistant')) {
+                return;
+            }
+            if ($message = $turn->get('user')) {
+                $message = DB::table('assistant_messages')->lockForUpdate()->find($message->id);
+                $this->updateContent($message->id, $this->content($message) + ['cancelled' => true]);
+            } else {
+                $this->append($conversation, $data['request_id'], 'user', ['cancelled' => true]);
+            }
+        }, 3);
+
+        return $request->expectsJson() ? response()->noContent() : to_route('assistant.conversations.show', $conversation);
+    }
+
+    public function edit(Request $request, int $conversation, int $message, AssistantIntakeGateway $gateway): RedirectResponse
+    {
+        $thread = $this->conversation($request, $conversation);
+        abort_if($thread->greenhouse_id !== null && ! $this->linkedGreenhouse($request, $thread), 403);
+        $original = $this->message($conversation, $message);
+        $content = $this->content($original);
+        $data = $request->validate([
+            'request_id' => ['required', 'uuid'],
+            'text' => ['nullable', 'string', 'max:8000'],
+            'transcript' => ['nullable', 'string', 'max:8000'],
+        ]);
+        if ($original->role === 'assistant') {
+            abort_unless(filled($data['text'] ?? null), 422);
+            DB::transaction(function () use ($message, $data): void {
+                $current = DB::table('assistant_messages')->lockForUpdate()->find($message);
+                $content = $this->content($current);
+                $content['display_text'] = $data['text'];
+                $this->updateContent($message, $content);
+            }, 3);
+
+            return $this->backToConversation($conversation, $message);
+        }
+
+        $content['text'] = $data['text'] ?? '';
+        $content['greenhouse_id'] = $thread->greenhouse_id;
+        $content['revises'] = $original->request_id;
+        unset($content['cancelled']);
+        if (isset($content['audio'])) {
+            if (filled($data['transcript'] ?? null)) {
+                $content['reviewed_transcript'] = $data['transcript'];
+            } else {
+                unset($content['reviewed_transcript']);
+            }
+        }
+        abort_unless(filled($content['text']) || isset($content['image']) || isset($content['audio']), 422);
+        $inserted = $this->append($conversation, $data['request_id'], 'user', $content);
+        $revision = DB::table('assistant_messages')->where('conversation_id', $conversation)
+            ->where('request_id', $data['request_id'])->where('role', 'user')->firstOrFail();
+        if (! $inserted || (isset($content['audio']) && ! isset($content['reviewed_transcript']))) {
+            return $this->backToConversation($conversation, $revision->id);
+        }
+
+        return $this->respond($request, $conversation, $revision, $gateway);
+    }
+
+    public function retry(Request $request, int $conversation, int $message, AssistantIntakeGateway $gateway): RedirectResponse
+    {
+        $thread = $this->conversation($request, $conversation);
         $record = $this->message($conversation, $message);
         $content = $this->content($record);
-        abort_unless($record->role === 'user', 404);
+        abort_unless($record->role === 'user' && empty($content['cancelled']), 404);
+        abort_if($thread->greenhouse_id !== null && ! $this->linkedGreenhouse($request, $thread), 403);
+        abort_unless(($content['greenhouse_id'] ?? null) === $thread->greenhouse_id, 409);
         if (isset($content['audio']) && ! isset($content['reviewed_transcript'])) {
             $this->transcribe($record, $content, $gateway);
 
@@ -141,25 +265,31 @@ class AssistantConversationController extends Controller
 
     private function transcribe(object $message, array $content, AssistantIntakeGateway $gateway): void
     {
-        if (filled($content['transcript'] ?? null)) {
+        if (! empty($content['cancelled']) || filled($content['transcript'] ?? null)) {
             return;
         }
         $transcript = $gateway->transcribe($content['audio']);
         DB::transaction(function () use ($message, $transcript): void {
             $current = DB::table('assistant_messages')->lockForUpdate()->find($message->id);
             $content = $this->content($current);
+            if (! empty($content['cancelled'])) {
+                return;
+            }
             $content['transcript'] ??= $transcript;
             $this->updateContent($message->id, $content);
         }, 3);
     }
 
-    private function latestDraft(int $conversation): ?int
+    private function latestDraft(int $conversation, ?int $greenhouseId): ?int
     {
-        $requestId = DB::table('assistant_messages')->where('conversation_id', $conversation)
-            ->where('role', 'user')->latest('id')->value('request_id');
+        $latest = DB::table('assistant_messages')->where('conversation_id', $conversation)
+            ->where('role', 'user')->latest('id')->first();
+        if (! $latest || ($this->content($latest)['greenhouse_id'] ?? null) !== $greenhouseId) {
+            return null;
+        }
 
-        return $requestId === null ? null : DB::table('assistant_messages')->where('conversation_id', $conversation)
-            ->where('role', 'assistant')->where('request_id', $requestId)->value('id');
+        return DB::table('assistant_messages')->where('conversation_id', $conversation)
+            ->where('role', 'assistant')->where('request_id', $latest->request_id)->value('id');
     }
 
     public function confirm(Request $request, int $conversation, int $message, AssistantDraftWriter $writer): RedirectResponse
@@ -167,14 +297,15 @@ class AssistantConversationController extends Controller
         $this->conversation($request, $conversation);
         try {
             DB::transaction(function () use ($request, $conversation, $message, $writer): void {
-                DB::table('assistant_conversations')->where('id', $conversation)->lockForUpdate()->first();
+                $thread = DB::table('assistant_conversations')->where('id', $conversation)->lockForUpdate()->first();
+                abort_if($thread->greenhouse_id !== null && ! $this->linkedGreenhouse($request, $thread), 403);
                 $record = $this->message($conversation, $message);
                 $content = $this->content($record);
                 abort_unless($record->role === 'assistant' && ! empty($content['draft']), 404);
                 if (isset($content['results'])) {
                     return;
                 }
-                abort_unless($this->latestDraft($conversation) === $message, 409, 'این پیش‌نویس به آخرین پیام گفتگو تعلق ندارد.');
+                abort_unless($this->latestDraft($conversation, $thread->greenhouse_id) === $message, 409, 'این پیش‌نویس به آخرین پیام و گلخانهٔ گفتگو تعلق ندارد.');
                 $data = $request->validate([
                     'selected' => ['required', 'array', 'list', 'min:1', 'max:3'],
                     'selected.*' => ['required', 'string', 'distinct', Rule::in(array_keys($content['draft']))],
@@ -223,19 +354,45 @@ class AssistantConversationController extends Controller
             return $this->backToConversation($conversation, $response->id);
         }
         $content = $this->content($message);
+        if (! empty($content['cancelled'])) {
+            return $this->backToConversation($conversation, $message->id);
+        }
+        $thread = $this->conversation($request, $conversation);
+        $greenhouse = $this->linkedGreenhouse($request, $thread);
+        abort_if($thread->greenhouse_id !== null && ! $greenhouse, 403);
+        abort_unless(($content['greenhouse_id'] ?? null) === $thread->greenhouse_id, 409);
         $history = DB::table('assistant_messages')->where('conversation_id', $conversation)->where('id', '<=', $message->id)
-            ->latest('id')->limit(12)->get()->reverse()->map(function ($row): array {
+            ->latest('id')->limit(24)->get()->reverse()->filter(function ($row) use ($thread, $content): bool {
+                $entry = $this->content($row);
+
+                return empty($entry['cancelled']) && ($entry['greenhouse_id'] ?? null) === $thread->greenhouse_id
+                    && $row->request_id !== ($content['revises'] ?? null);
+            })->take(-12)->map(function ($row): array {
                 $entry = $this->content($row);
 
                 return ['role' => $row->role, 'text' => $entry['text'] ?? '', 'transcript' => $entry['reviewed_transcript'] ?? null,
                     'draft' => isset($entry['results']) ? null : ($entry['draft'] ?? null)];
             })->values()->all();
         $records = [];
+        if ($greenhouse) {
+            $greenhouse->load(['province:id,label_fa', 'city:id,label_fa']);
+            $records[] = [
+                'context' => 'current_greenhouse',
+                'name' => $greenhouse->name,
+                'code' => $greenhouse->greenhouse_code,
+                'province' => $greenhouse->province?->label_fa,
+                'city' => $greenhouse->city?->label_fa,
+                'area_m2' => $greenhouse->area_m2,
+            ];
+        }
         preg_match_all('/(?:CU|GH)-[0-9]{6,}/i', ($content['text'] ?? '').' '.($content['reviewed_transcript'] ?? ''), $codes);
         foreach (array_slice(array_unique($codes[0]), 0, 8) as $code) {
             foreach ($this->records($request, $code) as $match) {
                 $records[] = array_diff_key($match, ['url' => true]);
             }
+        }
+        if (! empty($this->content($this->message($conversation, $message->id))['cancelled'])) {
+            return $this->backToConversation($conversation, $message->id);
         }
         $result = $gateway->extract($history, $content['image'] ?? null, $records);
         if ($result === null) {
@@ -243,13 +400,16 @@ class AssistantConversationController extends Controller
                 ->with('assistant_error', 'پاسخ دریافت نشد. اتصال OpenAI را در تنظیمات بررسی کنید و دوباره تلاش کنید.');
         }
         $draft = $this->draft($result['draft']);
+        if ($greenhouse && isset($draft['event']) && ! isset($draft['greenhouse']) && $draft['event']['greenhouse_code'] === '') {
+            $draft['event']['greenhouse_code'] = $greenhouse->greenhouse_code;
+        }
         $this->append($conversation, $message->request_id, 'assistant', [
-            'text' => mb_substr($result['text'], 0, 8000), 'draft' => $draft,
+            'text' => mb_substr($result['text'], 0, 8000), 'draft' => $draft, 'greenhouse_id' => $thread->greenhouse_id,
         ]);
         $response = DB::table('assistant_messages')->where('conversation_id', $conversation)
-            ->where('request_id', $message->request_id)->where('role', 'assistant')->firstOrFail();
+            ->where('request_id', $message->request_id)->where('role', 'assistant')->first();
 
-        return $this->backToConversation($conversation, $response->id);
+        return $this->backToConversation($conversation, $response?->id ?? $message->id);
     }
 
     private function draft(array $input): array
@@ -285,6 +445,14 @@ class AssistantConversationController extends Controller
     private function append(int $conversation, string $requestId, string $role, array $content): bool
     {
         return DB::transaction(function () use ($conversation, $requestId, $role, $content): bool {
+            $thread = DB::table('assistant_conversations')->where('id', $conversation)->lockForUpdate()->first();
+            if ($role === 'assistant') {
+                $source = DB::table('assistant_messages')->where('conversation_id', $conversation)
+                    ->where('request_id', $requestId)->where('role', 'user')->firstOrFail();
+                if (! empty($this->content($source)['cancelled']) || ($content['greenhouse_id'] ?? null) !== $thread->greenhouse_id) {
+                    return false;
+                }
+            }
             DB::table('assistant_conversations')->where('id', $conversation)->update(['updated_at' => now()]);
 
             return DB::table('assistant_messages')->insertOrIgnore([
@@ -314,8 +482,12 @@ class AssistantConversationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $this->authorizeWorkspace($request);
+        $data = $request->validate(['greenhouse_id' => ['nullable', 'integer']]);
+        $greenhouse = isset($data['greenhouse_id'])
+            ? Greenhouse::visibleTo($request->user())->findOrFail($data['greenhouse_id'])
+            : null;
         $conversation = DB::table('assistant_conversations')->insertGetId([
-            'user_id' => $request->user()->id, 'created_at' => now(), 'updated_at' => now(),
+            'user_id' => $request->user()->id, 'greenhouse_id' => $greenhouse?->id, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
         return to_route('assistant.conversations.show', $conversation);

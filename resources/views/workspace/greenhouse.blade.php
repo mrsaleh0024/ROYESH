@@ -103,8 +103,8 @@
 
             <nav aria-label="بخش‌های پرونده گلخانه" class="grid grid-cols-2 gap-2 border-t border-gray-200 p-4 sm:flex sm:flex-wrap sm:justify-start sm:gap-2 sm:px-6">
                 <button type="button" class="{{ $actionClasses }} border-transparent bg-slate-900 text-white hover:bg-slate-800"
-                    aria-haspopup="dialog" aria-controls="assistant-dialog" data-assistant-record
-                    @click="$dispatch('assistant-open', { opener: $el, endpoint: @js(route('assistant.chat', $greenhouse, false)), name: @js($greenhouse->name), id: @js($greenhouse->id), history: @js($canSeeVisits) })">
+                    aria-haspopup="dialog" aria-controls="assistant-panel-dialog" data-assistant-record
+                    @click="$dispatch('assistant-panel-open')">
                     <x-line-icon name="bot" class="shrink-0" />دستیار پرونده
                 </button>
                 @if ($canRecordVisits)

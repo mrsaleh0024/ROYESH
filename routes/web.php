@@ -43,10 +43,15 @@ Route::prefix('r/{token}')->where(['token' => '[a-f0-9]{64}'])->name('public-rep
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/assistant', [AssistantConversationController::class, 'index'])->name('assistant.general');
+    Route::get('/assistant/panel/{greenhouse?}', [AssistantConversationController::class, 'panel'])->whereNumber('greenhouse')->name('assistant.panel');
     Route::prefix('assistant/conversations')->name('assistant.conversations.')->controller(AssistantConversationController::class)->group(function () {
         Route::post('/', 'store')->name('store');
         Route::get('/{conversation}', 'index')->whereNumber('conversation')->name('show');
+        Route::get('/{conversation}/greenhouses', 'searchGreenhouses')->whereNumber('conversation')->middleware('throttle:60,1')->name('greenhouses');
+        Route::post('/{conversation}/greenhouse', 'assignGreenhouse')->whereNumber('conversation')->name('greenhouse');
         Route::post('/{conversation}/messages', 'send')->whereNumber('conversation')->middleware('throttle:20,1')->name('send');
+        Route::post('/{conversation}/cancel', 'cancel')->whereNumber('conversation')->middleware('throttle:30,1')->name('cancel');
+        Route::post('/{conversation}/messages/{message}/edit', 'edit')->whereNumber(['conversation', 'message'])->middleware('throttle:20,1')->name('edit');
         Route::post('/{conversation}/messages/{message}/review', 'review')->whereNumber(['conversation', 'message'])->middleware('throttle:20,1')->name('review');
         Route::post('/{conversation}/messages/{message}/retry', 'retry')->whereNumber(['conversation', 'message'])->middleware('throttle:20,1')->name('retry');
         Route::post('/{conversation}/messages/{message}/confirm', 'confirm')->whereNumber(['conversation', 'message'])->middleware('throttle:20,1')->name('confirm');

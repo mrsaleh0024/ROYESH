@@ -1,25 +1,134 @@
-export default () => ({
+export function greenhousePicker(query, endpoint) {
+    let timer;
+    let request;
+    return {
+        query,
+        matches: [],
+        status: '',
+        init() { this.search(); },
+        search() {
+            clearTimeout(timer);
+            request?.abort();
+            this.matches = [];
+            this.status = '';
+            const term = this.query.trim();
+            if (!term) return;
+            timer = setTimeout(async () => {
+                const current = new AbortController();
+                request = current;
+                this.status = 'در حال جست‌وجو…';
+                try {
+                    const response = await fetch(`${endpoint}?q=${encodeURIComponent(term)}`, {
+                        signal: current.signal, headers: { Accept: 'application/json' },
+                    });
+                    if (!response.ok) throw new Error();
+                    const matches = await response.json();
+                    if (current.signal.aborted) return;
+                    this.matches = matches;
+                    this.status = matches.length ? '' : 'گلخانه‌ای پیدا نشد.';
+                } catch {
+                    if (!current.signal.aborted) this.status = 'جست‌وجو انجام نشد. دوباره تلاش کنید.';
+                }
+            }, 220);
+        },
+        clear() { this.query = ''; this.search(); },
+        destroy() { clearTimeout(timer); request?.abort(); },
+    };
+}
+
+export default (cancelEndpoint, unavailable) => ({
     supported: Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder && window.DataTransfer),
     recording: false,
     opening: false,
     sending: false,
+    cancelling: false,
+    unavailable,
+    image: null,
+    audio: null,
     notice: '',
-    async toggle() {
-        if (this.recording) {
-            this.stopRecording?.();
+    attach(kind, file) {
+        this.remove(kind, false);
+        if (!file) return;
+        const limit = kind === 'image' ? 5 : 20;
+        if (!file.size || file.size > limit * 1024 * 1024) {
+            this.remove(kind);
+            this.notice = kind === 'image' ? 'تصویر باید بین ۱ بایت و ۵ مگابایت باشد.' : 'فایل صوتی باید بین ۱ بایت و ۲۰ مگابایت باشد.';
             return;
         }
+        this.notice = '';
+        this[kind] = { name: file.name, url: URL.createObjectURL(file) };
+    },
+    remove(kind, clearInput = true) {
+        if (this[kind]) URL.revokeObjectURL(this[kind].url);
+        this[kind] = null;
+        if (clearInput) this.$refs[kind].value = '';
+    },
+    async send(form) {
+        if (this.sending || this.recording || this.opening || this.unavailable) return;
+        if (!this.$refs.text.value.trim() && !this.image && !this.audio) {
+            this.notice = 'متن بنویسید یا یک فایل پیوست کنید.';
+            this.$refs.text.focus();
+            return;
+        }
+        const data = new FormData(form);
+        const request = new AbortController();
+        this.sendRequest = request;
+        this.sending = true;
+        this.notice = 'در حال ارسال و پردازش پیام…';
+        try {
+            const response = await fetch(form.action, { method: 'POST', body: data, signal: request.signal });
+            if (!response.ok) throw new Error();
+            if (!this.cancelling && !request.signal.aborted) window.location.assign(response.url);
+        } catch {
+            if (!request.signal.aborted && !this.cancelling) {
+                this.notice = 'ارسال انجام نشد. دوباره تلاش کنید.';
+                this.sending = false;
+            }
+        }
+    },
+    async cancel(form) {
+        this.cancelling = true;
+        const { request_id, _token } = form.elements;
+        const body = new URLSearchParams({ request_id: request_id.value, _token: _token.value });
+        try {
+            const response = await fetch(cancelEndpoint, { method: 'POST', body, headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error();
+            this.sendRequest?.abort();
+            window.location.reload();
+        } catch {
+            this.notice = 'لغو ارسال انجام نشد. دوباره تلاش کنید.';
+            this.cancelling = false;
+        }
+    },
+    hold(event) {
+        if (event.button !== 0 || this.opening || this.recording || this.sending || this.unavailable) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        this.startRecording();
+    },
+    release(discard = false) {
+        this.held = false;
+        this.stopRecording?.(discard);
+    },
+    async startRecording() {
+        if (this.opening || this.recording || this.sending || this.unavailable) return;
 
+        this.held = true;
         this.opening = true;
         this.notice = '';
         let stream;
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (!this.held) {
+                stream.getTracks().forEach((track) => track.stop());
+                this.notice = 'میکروفون آماده است. برای ضبط، دکمه را نگه دارید.';
+                return;
+            }
             const type = ['audio/webm', 'audio/mp4'].find((format) => MediaRecorder.isTypeSupported(format));
             if (!type) {
                 throw new Error('Unsupported recording format');
             }
             const recorder = new MediaRecorder(stream, { mimeType: type });
+            let discarded = false;
             const chunks = [];
             recorder.addEventListener('dataavailable', (event) => {
                 if (event.data.size) chunks.push(event.data);
@@ -27,18 +136,24 @@ export default () => ({
             recorder.addEventListener('stop', () => {
                 stream.getTracks().forEach((track) => track.stop());
                 this.recording = false;
+                if (discarded) {
+                    this.notice = 'ضبط لغو شد.';
+                    return;
+                }
                 const file = new File(chunks, type.endsWith('mp4') ? 'voice.m4a' : 'voice.webm', { type });
                 if (file.size && file.size <= 20 * 1024 * 1024) {
                     const transfer = new DataTransfer();
                     transfer.items.add(file);
                     this.$refs.audio.files = transfer.files;
+                    this.attach('audio', file);
                     this.notice = 'ویس به پیام پیوست شد.';
                 } else {
                     this.notice = 'فایل ضبط‌شده خالی است یا از ۲۰ مگابایت بیشتر است.';
                 }
             }, { once: true });
             const timer = setTimeout(() => this.stopRecording?.(), 180000);
-            this.stopRecording = () => {
+            this.stopRecording = (discard = false) => {
+                discarded ||= discard;
                 clearTimeout(timer);
                 if (recorder.state !== 'inactive') recorder.stop();
             };
@@ -53,6 +168,10 @@ export default () => ({
         }
     },
     destroy() {
-        this.stopRecording?.();
+        this.release(true);
+        this.sendRequest?.abort();
+        for (const item of [this.image, this.audio]) {
+            if (item) URL.revokeObjectURL(item.url);
+        }
     },
 });
