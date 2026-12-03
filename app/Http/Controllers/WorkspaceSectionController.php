@@ -13,7 +13,16 @@ class WorkspaceSectionController extends Controller
 {
     public function greenhouses(Request $request): View
     {
-        return $this->greenhouseLinks($request, 'گلخانه‌ها', 'greenhouses.show');
+        $user = $request->user();
+        $showOwners = $user->hasWorkspacePermission(WorkspacePermission::ViewContact);
+
+        return view('workspace.greenhouse-directory', [
+            'showOwners' => $showOwners,
+            'greenhouses' => Greenhouse::visibleTo($user)
+                ->with(['province:id,label_fa', 'city:id,label_fa'])
+                ->when($showOwners, fn ($query) => $query->with('customer:id,full_name'))
+                ->orderBy('name')->orderBy('id')->paginate(15),
+        ]);
     }
 
     public function customers(Request $request): View

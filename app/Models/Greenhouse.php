@@ -44,6 +44,16 @@ class Greenhouse extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    public function province(): BelongsTo
+    {
+        return $this->belongsTo(CatalogItem::class);
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(CatalogItem::class);
+    }
+
     public function zones(): HasMany
     {
         return $this->hasMany(Zone::class);
