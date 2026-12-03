@@ -1,16 +1,21 @@
 <x-app-layout title="دستیار هوش مصنوعی">
-    <div x-data="{ historyOpen: false }" class="assistant-conversation-page space-y-3 px-3 pb-8 pt-4 sm:px-5">
+    <div x-data class="assistant-conversation-page space-y-3 px-3 pb-8 pt-4 sm:px-5">
         <header class="assistant-full-heading flex min-h-12 items-center gap-3">
-            <button type="button" class="assistant-icon-button lg:hidden" @click="historyOpen = !historyOpen" :aria-expanded="historyOpen" aria-controls="assistant-history" aria-label="تاریخچه گفتگوها" title="تاریخچه گفتگوها">
-                <x-line-icon name="menu" />
+            <button type="button" class="assistant-icon-button bg-green-950/[.055]" @click="$refs.history.showModal()" aria-haspopup="dialog" aria-controls="assistant-history" aria-label="تاریخچه گفتگوها" title="تاریخچه گفتگوها">
+                <x-assistant-icon name="history" />
             </button>
             <h1 class="font-bold text-green-950">دستیار هوکارو</h1>
         </header>
-        <div class="assistant-conversation-grid grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-            <aside id="assistant-history" :class="{ '!block': historyOpen }" class="assistant-conversation-history hidden rounded-2xl bg-green-950/[.045] p-3 lg:sticky lg:top-4 lg:block" aria-label="گفتگوها">
+        <div class="assistant-conversation-grid">
+            <dialog id="assistant-history" x-ref="history" @click.self="$el.close()" aria-labelledby="assistant-history-title" class="assistant-history-drawer">
+              <div class="min-h-full space-y-4 p-4">
+                <header class="flex items-center justify-between gap-3 border-b border-green-950/10 pb-2">
+                    <div class="flex items-center gap-2 font-bold text-green-950"><x-line-icon name="bot" /> <h2 id="assistant-history-title">تاریخچهٔ هوکارو</h2></div>
+                    <button type="button" autofocus @click="$refs.history.close()" class="assistant-icon-button" title="بستن تاریخچه" aria-label="بستن تاریخچه"><x-assistant-icon name="close" /></button>
+                </header>
                 <form method="POST" action="{{ route('assistant.conversations.store') }}">
                     @csrf
-                    <button type="submit" class="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm font-bold text-green-950 hover:bg-white">
+                    <button type="submit" class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-green-950/15 bg-white px-3 text-sm font-bold text-green-950 hover:bg-green-50">
                         <x-assistant-icon name="edit" /> گفتگوی جدید
                     </button>
                 </form>
@@ -25,7 +30,8 @@
                     @endforeach
                 </nav>
                 {{ $conversations->links() }}
-            </aside>
+              </div>
+            </dialog>
             <section class="assistant-conversation-body min-w-0 rounded-2xl bg-white p-3 sm:p-5" aria-label="پیام‌ها">
                 <div class="assistant-embedded-actions mx-auto mb-3 max-w-3xl items-center justify-between gap-2">
                     <form method="POST" action="{{ route('assistant.conversations.store') }}">

@@ -71,6 +71,47 @@
 .workspace-main .assistant-composer-text:focus { outline: none; box-shadow: none; }
 .workspace-main .assistant-conversation-body,
 .workspace-main .assistant-conversation-body article { border: 0; box-shadow: none; }
+.assistant-history-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: min(22rem, 88vw);
+    height: 100dvh;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    background: rgb(var(--theme-white));
+    box-shadow: var(--shadow-float);
+}
+.assistant-history-drawer::backdrop { background: rgb(var(--theme-text) / .32); }
+.workspace-main .assistant-message {
+    position: relative;
+    isolation: isolate;
+    border-radius: 1rem;
+    background: var(--assistant-bubble);
+}
+.assistant-message-outgoing { --assistant-bubble: #eaf2ed; }
+.assistant-message-incoming { --assistant-bubble: #f4f5f3; }
+.assistant-message::before {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    width: .8rem;
+    height: .85rem;
+    background: var(--assistant-bubble);
+    content: '';
+}
+.assistant-message-outgoing::before {
+    right: -.21rem;
+    border-radius: 0 .16rem .78rem 0;
+    transform: skewX(-24deg);
+}
+.assistant-message-incoming::before {
+    left: -.21rem;
+    border-radius: .16rem 0 0 .78rem;
+    transform: skewX(24deg);
+}
 .assistant-inline-error {
     border-radius: .75rem;
     background: #fff6f2;

@@ -9,7 +9,7 @@
             $cancelled = !empty($message->content['cancelled']);
             $hasReply = $message->role === 'user' && $messages->contains(fn ($reply) => $reply->role === 'assistant' && $reply->request_id === $message->request_id);
         @endphp
-        <article id="message-{{ $message->id }}" x-data="{ editing: false, copied: '' }" class="min-w-0 scroll-mt-8 text-sm leading-7 {{ $message->role === 'user' ? 'ms-auto max-w-[90%] rounded-2xl rounded-ee-md bg-green-950/[.055] px-4 py-2 sm:max-w-[80%]' : 'w-full py-2' }}">
+        <article id="message-{{ $message->id }}" x-data="{ editing: false, copied: '' }" class="assistant-message min-w-0 max-w-[92%] scroll-mt-8 px-4 py-2 text-sm leading-7 sm:max-w-[82%] {{ $message->role === 'user' ? 'assistant-message-outgoing me-auto' : 'assistant-message-incoming ms-auto '.(!empty($message->content['draft']) ? 'w-full' : '') }}">
             <h2 class="{{ $message->role === 'user' ? 'sr-only' : 'flex items-center gap-2 font-semibold text-green-950' }}">
                 @if($message->role === 'assistant') <x-line-icon name="bot" class="!size-4" /> @endif
                 {{ $message->role === 'user' ? 'شما' : 'دستیار هوکارو' }}
@@ -114,13 +114,13 @@
                 <audio :src="audio?.url" controls preload="metadata" class="w-full" aria-label="پیش‌شنیدن فایل صوتی"></audio>
             </div>
         </div>
-        <div class="flex min-w-0 items-end gap-1">
+        <div class="flex min-w-0 flex-row-reverse items-end gap-1">
             <div class="relative shrink-0" @click.outside="attachmentsOpen = false" @keydown.escape.stop="attachmentsOpen = false; $refs.attachments.focus()">
                 <button type="button" x-ref="attachments" aria-label="افزودن پیوست" title="افزودن پیوست" aria-controls="assistant-attachment-options"
                     :aria-expanded="attachmentsOpen" :disabled="sending || unavailable" @click="attachmentsOpen = !attachmentsOpen" class="assistant-icon-button rounded-full">
                     <x-assistant-icon name="plus" />
                 </button>
-                <div id="assistant-attachment-options" x-cloak x-show="attachmentsOpen" class="absolute bottom-full start-0 z-20 mb-2 grid w-44 gap-1 rounded-2xl border border-gray-200 bg-white p-1.5 text-sm shadow-lg">
+                <div id="assistant-attachment-options" x-cloak x-show="attachmentsOpen" class="absolute bottom-full end-0 z-20 mb-2 grid w-44 gap-1 rounded-2xl border border-gray-200 bg-white p-1.5 text-sm shadow-lg">
                     <button type="button" @click="$refs.image.click(); attachmentsOpen = false; $refs.attachments.focus()" class="flex min-h-11 items-center gap-2 rounded-xl px-3 text-start hover:bg-green-50"><x-assistant-icon name="image" />افزودن تصویر</button>
                     <button type="button" @click="$refs.audio.click(); attachmentsOpen = false; $refs.attachments.focus()" :disabled="recording" class="flex min-h-11 items-center gap-2 rounded-xl px-3 text-start hover:bg-green-50"><x-assistant-icon name="audio" />افزودن فایل صوتی</button>
                 </div>
