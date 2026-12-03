@@ -6,14 +6,14 @@
 <div class="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-2">
     @forelse ($records as $record)
         @php($date = $archived ? $record->deleted_at : $record->updated_at)
-        <article class="min-w-0 rounded-2xl border border-gray-200 bg-white p-3.5 md:p-6">
+        <article class="relative isolate min-w-0 [&_a:not(.record-link)]:relative [&_a:not(.record-link)]:z-10 rounded-2xl border border-gray-200 bg-white p-3.5 md:p-6">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h3 class="break-words text-base font-bold text-gray-900 md:text-lg">
                         @if ($archived)
                             {{ $record->name }}
                         @else
-                            <a href="{{ route('greenhouses.show', $record) }}" class="inline-flex min-h-11 items-center hover:text-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700 md:min-h-0">{{ $record->name }}</a>
+                            <a href="{{ route('greenhouses.show', $record) }}" class="record-link after:absolute after:inset-0 after:z-[1] after:rounded-2xl hover:after:ring-1 hover:after:ring-green-800 focus-visible:after:ring-2 focus-visible:after:ring-green-800 inline-flex min-h-11 items-center hover:text-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700 md:min-h-0">{{ $record->name }}</a>
                         @endif
                     </h3>
                     <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600 md:mt-2 md:text-sm">
