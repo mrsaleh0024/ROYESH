@@ -41,24 +41,19 @@
 
     <div class="px-3.5 pb-3 pt-3 sm:px-5 sm:pb-4">
         @if ($work['experts']->count() > 1)
-            <details class="mb-2 rounded-xl border border-gray-200 bg-green-50/50 px-2.5">
-                <summary class="min-h-11 cursor-pointer rounded-lg py-2.5 text-xs font-semibold leading-6 text-green-800 {{ $focus }}">{{ $work['expert']?->name ?? 'همه کارشناسان' }}</summary>
-                <form action="{{ route('dashboard') }}#worklist" method="GET" class="grid gap-2 pb-2.5 sm:flex sm:items-end">
-                    @foreach (['work' => $section] + $work['recordParams'] + ($work['withoutAction'] ? ['work_without_action' => '1'] : []) as $name => $value)
-                        <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+            <form action="{{ route('dashboard') }}#worklist" method="GET" class="mb-3 grid max-w-xl grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-1 rounded-xl border border-gray-200 bg-gray-50 p-2.5 sm:p-3">
+                @foreach (['work' => $section] + $work['recordParams'] + ($work['withoutAction'] ? ['work_without_action' => '1'] : []) as $name => $value)
+                    <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                @endforeach
+                <label for="work-expert" class="col-span-2 flex items-center gap-1.5 text-xs font-semibold text-gray-800"><x-line-icon name="users" class="!size-4 text-green-900" />کارشناس مسئول</label>
+                <select id="work-expert" name="work_expert" class="min-h-11 min-w-0 w-full rounded-lg border-gray-300 bg-white ps-2 text-base focus:border-green-800 focus:ring-green-800 sm:text-sm">
+                    <option value="">همه کارشناسان</option>
+                    @foreach ($work['experts'] as $expert)
+                        <option value="{{ $expert->id }}" @selected($work['expert']?->id === $expert->id)>{{ $expert->name }}</option>
                     @endforeach
-                    <div class="min-w-0 grow">
-                        <label for="work-expert" class="mb-1 block text-xs font-semibold">کارشناس مسئول</label>
-                        <select id="work-expert" name="work_expert" class="min-h-11 w-full rounded-lg border-gray-300 bg-white px-2 text-sm focus:border-green-700 focus:ring-green-700">
-                            <option value="">همه کارشناسان</option>
-                            @foreach ($work['experts'] as $expert)
-                                <option value="{{ $expert->id }}" @selected($work['expert']?->id === $expert->id)>{{ $expert->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <button type="submit" class="min-h-11 rounded-lg bg-green-700 px-4 text-sm font-semibold text-white {{ $focus }}">اعمال فیلتر</button>
-                </form>
-            </details>
+                </select>
+                <button type="submit" class="min-h-11 rounded-lg border border-gray-300 bg-white px-2.5 text-xs font-semibold text-green-900 hover:border-green-800 hover:bg-green-50 sm:px-4 sm:text-sm {{ $focus }}">اعمال فیلتر</button>
+            </form>
         @endif
 
         <div class="flex flex-wrap items-center justify-between gap-x-2">
