@@ -68,7 +68,7 @@ class DashboardController extends Controller
 
         if (collect(WorkspacePermission::reports())->contains(fn ($permission) => $user->hasWorkspacePermission($permission))) {
             $overview['reports'] = Report::whereIn('greenhouse_id', clone $visibleIds)
-                ->with('greenhouse:id,name')->latest()->orderByDesc('id')->limit(5)->get();
+                ->has('versions')->with('greenhouse:id,name')->latest()->orderByDesc('id')->limit(5)->get();
         }
 
         if ($user->can('viewAny', Activity::class)) {

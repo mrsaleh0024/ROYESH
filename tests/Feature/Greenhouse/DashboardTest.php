@@ -33,6 +33,13 @@ class DashboardTest extends TestCase
         $customer = Customer::create(['full_name' => 'مالک نمونه']);
         $report = Report::create(['greenhouse_id' => $greenhouse->id, 'customer_id' => $customer->id, 'author_id' => $expert->id]);
         $privateReport = Report::create(['greenhouse_id' => $private->id, 'customer_id' => $customer->id, 'author_id' => $expert->id]);
+        foreach ([$report, $privateReport] as $record) {
+            $record->versions()->create([
+                'number' => 1,
+                'report_date' => today(),
+                'content' => ['greenhouse_name' => $record->greenhouse->name, 'customer_name' => $customer->full_name, 'expert_name' => $expert->name],
+            ]);
+        }
         $visit = $greenhouse->visits()->create(['expert_id' => $expert->id, 'type' => 'initial', 'status' => 'completed']);
         $issue = $visit->issues()->forceCreate(['greenhouse_id' => $greenhouse->id, 'title' => 'عارضه برگ', 'description' => 'علائم']);
         $event = $issue->actions()->create(['expert_id' => $expert->id, 'title' => 'پیگیری فردا', 'due_on' => today('Asia/Tehran')->addDay()]);
@@ -46,7 +53,13 @@ class DashboardTest extends TestCase
                 && $overview['events']->modelKeys() === [$event->id]
                 && ! isset($overview['activities']))
             ->assertSee($report->number)->assertDontSee($privateReport->number)
-            ->assertSee('پیگیری فردا');
+            ->assertSee('پیگیری فردا')
+            ->assertSee('href="'.route('reports.show', [$greenhouse, $report]).'"', false)
+            ->assertSee('href="'.route('visits.show', [$greenhouse, $visit]).'#action-'.$event->id.'"', false)
+            ->assertSee('href="'.route('visits.show', [$greenhouse, $scheduled]).'"', false);
+
+        $this->get(route('reports.show', [$greenhouse, $report]))->assertOk();
+        $this->get(route('visits.show', [$greenhouse, $visit]))->assertOk()->assertSee('id="action-'.$event->id.'"', false);
     }
 
     public function test_worklist_limits_findings_to_visible_greenhouses_and_can_filter_unaddressed_issues(): void
