@@ -41,11 +41,8 @@
                 </ul>
                 {{ $greenhouses->links() }}
             </section>
-            @if ($canSeeNotes && filled($customer->notes))
-                <section aria-labelledby="customer-notes" class="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
-                    <h2 id="customer-notes" class="font-bold text-gray-900">یادداشت‌ها</h2>
-                    <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-7">{{ $customer->notes }}</p>
-                </section>
+            @if ($canSeeNotes)
+                <x-internal-notes :notes="$customer->notes" :action="route('customers.notes.update', $customer)" :editable="auth()->user()->can('update', $customer)" />
             @endif
         </div>
     </div>

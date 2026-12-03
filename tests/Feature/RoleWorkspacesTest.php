@@ -15,6 +15,26 @@ class RoleWorkspacesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_internal_notes_can_be_added_and_edited_from_both_records_by_an_authorized_user(): void
+    {
+        $this->withoutVite();
+        $senior = User::factory()->role(Role::SuperAdmin)->create();
+        $customer = Customer::create(['full_name' => 'مالک گلخانه']);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه آزمایشی', 'customer_id' => $customer->id]);
+
+        $this->actingAs($senior)->get(route('customers.show', $customer))->assertOk()->assertSee('افزودن یادداشت');
+        $this->patch(route('customers.notes.update', $customer), ['notes' => 'یادداشت مشتری'])->assertRedirect();
+        $this->patch(route('greenhouses.notes.update', $greenhouse), ['notes' => 'یادداشت گلخانه'])->assertRedirect();
+        $this->get(route('greenhouses.show', $greenhouse))->assertOk()->assertSee('یادداشت گلخانه')->assertSee('یادداشت مشتری');
+        $this->patch(route('greenhouses.notes.update', $greenhouse), ['notes' => 'یادداشت اصلاح‌شده'])->assertRedirect();
+        $this->assertSame('یادداشت اصلاح‌شده', $greenhouse->refresh()->notes);
+
+        $expert = User::factory()->role(Role::Expert)->create();
+        $expert->assignedGreenhouses()->attach($greenhouse);
+        $this->actingAs($expert)->patch(route('greenhouses.notes.update', $greenhouse), ['notes' => 'تغییر غیرمجاز'])->assertForbidden();
+        $this->patch(route('customers.notes.update', $customer), ['notes' => 'تغییر غیرمجاز'])->assertForbidden();
+    }
+
     public function test_workspace_navigation_orders_sections_and_respects_permissions(): void
     {
         $this->withoutVite();

@@ -11,10 +11,22 @@ use App\Services\ActivityLogger;
 use App\Services\ReportWorkspace;
 use App\Services\VisitWorkspace;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class GreenhouseRecordController extends Controller
 {
+    public function updateNotes(Request $request, Greenhouse $greenhouse): RedirectResponse
+    {
+        Gate::authorize('update', $greenhouse);
+        Gate::authorize('viewInternalNotes', $greenhouse);
+        $data = $request->validateWithBag('notes', ['notes' => ['present', 'nullable', 'string', 'max:10000']]);
+        $greenhouse->update($data);
+
+        return redirect()->to(route('greenhouses.show', $greenhouse).'#internal-notes')->with('notes_notice', 'یادداشت ذخیره شد.');
+    }
+
     public function __invoke(Greenhouse $greenhouse, ActivityLogger $audit, VisitWorkspace $visits, ReportWorkspace $reports): View
     {
         Gate::authorize('view', $greenhouse);

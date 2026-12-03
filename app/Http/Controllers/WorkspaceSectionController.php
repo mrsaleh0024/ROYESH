@@ -8,6 +8,7 @@ use App\Models\Greenhouse;
 use App\Services\DashboardFilters;
 use App\Support\PersianText;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -75,6 +76,17 @@ class WorkspaceSectionController extends Controller
             'greenhouses' => $customer->greenhouses()->visibleTo($user)->orderBy('name')->orderBy('id')
                 ->paginate(12, ['greenhouses.id', 'name', 'greenhouse_code']),
         ]);
+    }
+
+    public function updateCustomerNotes(Request $request, Customer $customer): RedirectResponse
+    {
+        Gate::authorize('view', $customer);
+        Gate::authorize('update', $customer);
+        abort_unless($request->user()->hasWorkspacePermission(WorkspacePermission::ViewInternalNotes), 403);
+        $data = $request->validateWithBag('notes', ['notes' => ['present', 'nullable', 'string', 'max:10000']]);
+        $customer->update($data);
+
+        return redirect()->to(route('customers.show', $customer).'#internal-notes')->with('notes_notice', 'یادداشت ذخیره شد.');
     }
 
     public function reports(Request $request): View

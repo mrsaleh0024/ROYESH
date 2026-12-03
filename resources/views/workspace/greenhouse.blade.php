@@ -158,14 +158,7 @@
         @endcan
 
         @if ($notes !== null)
-            <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
-                <h2 class="text-lg font-bold">یادداشت‌های داخلی</h2>
-                @forelse (array_filter($notes) as $note)
-                    <p class="mt-3 whitespace-pre-wrap break-words text-sm">{{ $note }}</p>
-                @empty
-                    <p class="mt-3 text-sm text-gray-600">یادداشتی ثبت نشده است.</p>
-                @endforelse
-            </section>
+            <x-internal-notes :notes="$notes[0]" :related-notes="$notes[1]" :action="route('greenhouses.notes.update', $greenhouse)" :editable="auth()->user()->can('update', $greenhouse)" />
         @endif
     </div>
 </x-app-layout>

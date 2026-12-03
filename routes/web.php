@@ -70,6 +70,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/greenhouses', [WorkspaceSectionController::class, 'greenhouses'])->name('greenhouses.index');
     Route::get('/customers', [WorkspaceSectionController::class, 'customers'])->name('customers.index');
     Route::get('/customers/{customer}', [WorkspaceSectionController::class, 'customer'])->name('customers.show');
+    Route::patch('/customers/{customer}/notes', [WorkspaceSectionController::class, 'updateCustomerNotes'])->name('customers.notes.update');
     Route::get('/reports', [WorkspaceSectionController::class, 'reports'])->name('reports.overview');
     Route::get('/sms', [WorkspaceSectionController::class, 'sms'])->name('sms.index');
     Route::view('/settings', 'workspace.settings')->name('settings.index');
@@ -86,6 +87,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/greenhouses/{greenhouse}', GreenhouseRecordController::class)->name('greenhouses.show');
     Route::post('/greenhouses/{greenhouse}/schedule', [GreenhouseScheduleController::class, 'store'])
         ->middleware('throttle:20,1')->name('greenhouses.schedule.store');
+    Route::patch('/greenhouses/{greenhouse}/notes', [GreenhouseRecordController::class, 'updateNotes'])->name('greenhouses.notes.update');
     Route::get('/greenhouses/{greenhouse}/complete', RecordWizard::class)->name('greenhouses.complete');
     Route::get('/greenhouses/{greenhouse}/cultivation', Cultivation::class)->name('greenhouses.cultivation');
     Route::get('/greenhouses/{greenhouse}/zones', Zones::class)->name('greenhouses.zones');
