@@ -82,3 +82,8 @@
 @media (prefers-reduced-motion: reduce) {
     .visit-success-check { animation: none; }
 }
+
+.workspace-main select:dir(rtl):not([multiple]):not([size]) {
+    background-position: left 0.75rem center;
+    padding-inline-end: 2.75rem;
+}
