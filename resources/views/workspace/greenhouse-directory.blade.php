@@ -21,9 +21,10 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($greenhouses as $greenhouse)
-                        <tr class="hover:bg-green-50 focus-within:bg-green-50">
+                        <tr x-data class="cursor-pointer hover:bg-green-50 focus-within:bg-green-50"
+                            @click="if (!$event.target.closest('a, button, form') && !window.getSelection()?.toString()) $refs.record.click()">
                             <th scope="row" class="px-4 py-3 text-start">
-                                <a href="{{ route('greenhouses.show', $greenhouse) }}" class="font-bold text-green-800 hover:underline">{{ $greenhouse->name }}</a>
+                                <a x-ref="record" href="{{ route('greenhouses.show', $greenhouse) }}" class="font-bold text-green-800 hover:underline">{{ $greenhouse->name }}</a>
                                 <bdi class="block text-xs font-normal text-gray-600">{{ $greenhouse->greenhouse_code }}</bdi>
                             </th>
                             @if ($showOwners)

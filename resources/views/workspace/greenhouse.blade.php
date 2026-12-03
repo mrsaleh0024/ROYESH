@@ -5,7 +5,7 @@
         $canRecordVisits = $canSeeVisits && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::RecordVisits);
     @endphp
     <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
-        <a href="{{ route('dashboard') }}" class="{{ $secondaryActionClasses }}">
+        <a href="{{ route('greenhouses.index') }}" class="{{ $secondaryActionClasses }}">
             <x-line-icon name="chevron-left" class="shrink-0 rotate-180" />
             بازگشت به گلخانه‌ها
         </a>
