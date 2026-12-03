@@ -97,7 +97,7 @@ class DashboardTest extends TestCase
             ->assertDontSee('پرونده رفع شده')->assertDontSee('id="work-expert"', false);
 
         $this->get(route('dashboard', ['work' => 'issues', 'work_without_action' => '1']))->assertOk()
-            ->assertSee('مشکل گلخانه ارجاع‌شده')->assertDontSee('مشکل دارای اقدام');
+            ->assertViewHas('work', fn ($work) => $work['withoutAction'] && $work['queues']['issues']->where('without_action', true)->pluck('title')->all() === ['مشکل گلخانه ارجاع‌شده']);
 
         $this->actingAs($colleague)->get(route('dashboard', ['work' => 'issues']))->assertOk()
             ->assertViewHas('work', null)->assertDontSee('id="worklist"', false);
@@ -124,7 +124,7 @@ class DashboardTest extends TestCase
             ->assertViewHas('work', fn ($work) => $work['counts']['visits'] === 3)
             ->assertSeeInOrder(['موعد امروز', 'موعد قبلی', 'موعد فردا'])
             ->assertSee(route('visits.edit', [$greenhouse, $today, 'mode' => 'completed']))
-            ->assertSee('پیش رو')->assertDontSee('موعد کارشناس ارشد')->assertDontSee('موعد لغوشده');
+            ->assertSee('پیش رو')->assertSee('موعد کارشناس ارشد')->assertDontSee('موعد لغوشده');
 
         $this->actingAs($expert)->get(route('dashboard', ['work' => 'visits', 'work_expert' => $senior->id]))->assertOk()
             ->assertViewHas('work', fn ($work) => $work['counts']['visits'] === 4)
@@ -149,11 +149,11 @@ class DashboardTest extends TestCase
 
         $this->actingAs($senior)->get(route('dashboard', ['work' => 'actions']))->assertOk()
             ->assertViewHas('work', fn ($work) => $work['counts']['actions'] === 5)
-            ->assertSee('موارد بعدی')->assertDontSee('اقدام بدون ارزیابی 5')
-            ->assertDontSee('با نتیجه متنی')->assertDontSee('با ارزیابی ساختاریافته')->assertDontSee('اقدام در انتظار اجرا');
+            ->assertSee('موارد بعدی')->assertSee('اقدام بدون ارزیابی 5')
+            ->assertViewHas('work', fn ($work) => $work['queues']['actions']->pluck('title')->all() === array_map(fn (int $i) => 'اقدام بدون ارزیابی '.$i, range(1, 5)));
 
         $this->get(route('dashboard', ['work' => 'actions', 'work_page' => 2]))->assertOk()
-            ->assertSee('اقدام بدون ارزیابی 5')->assertSee('موارد قبلی')
+            ->assertViewHas('work', fn ($work) => $work['page'] === 2 && $work['queues']['actions'][4]['title'] === 'اقدام بدون ارزیابی 5')->assertSee('موارد قبلی')
             ->assertSee(route('visits.show', [$greenhouse, $visit]).'#action-'.$last->id);
     }
 

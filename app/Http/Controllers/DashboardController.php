@@ -51,7 +51,7 @@ class DashboardController extends Controller
             'search' => $search,
             'searchResults' => $results,
             'canViewContact' => $canViewContact,
-            'work' => $canSeeVisits ? $worklist->forDashboard($request, $user, Greenhouse::visibleTo($user), []) : null,
+            'work' => $canSeeVisits ? $worklist->forDashboard($request, $user, Greenhouse::visibleTo($user)) : null,
         ]);
     }
 
