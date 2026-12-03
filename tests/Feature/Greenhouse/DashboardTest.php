@@ -213,9 +213,10 @@ class DashboardTest extends TestCase
         $otherCustomer = Customer::create(['full_name' => 'دیگری', 'mobile' => '09123456788']);
         Greenhouse::create(['customer_id' => $otherCustomer->id, 'name' => 'گلخانه خصوصی دیگر']);
 
-        $this->actingAs($owner)->get(route('greenhouses.index', ['view' => 'cards']))->assertOk()
+        $this->actingAs($owner)->get(route('greenhouses.index'))->assertOk()
             ->assertSee('گلخانه متعلق به من')->assertDontSee('گلخانه خصوصی دیگر')
             ->assertSee(route('visits.create', $greenhouse))
+            ->assertDontSee('<table', false)
             ->assertDontSee(route('greenhouses.complete', $greenhouse));
     }
 

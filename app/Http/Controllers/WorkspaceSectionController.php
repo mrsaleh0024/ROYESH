@@ -20,7 +20,6 @@ class WorkspaceSectionController extends Controller
         $canOpenArchive = $user->isSeniorExpert();
         $archived = $request->boolean('archived');
         abort_if($archived && ! $canOpenArchive, 403);
-        $showCards = ! $archived && $request->query('view') === 'cards';
         $canSeeVisits = $user->hasWorkspacePermission(WorkspacePermission::ViewVisits);
         $visibleGreenhouses = Greenhouse::visibleTo($user);
         $records = clone $visibleGreenhouses;
@@ -33,28 +32,26 @@ class WorkspaceSectionController extends Controller
             $search = '';
         }
         $dashboardFilters->apply($records, $filters);
-        $records->when($archived, fn ($query) => $query->onlyTrashed());
-        if ($showCards) {
+        $records->with(['province:id,label_fa', 'city:id,label_fa'])
+            ->when($showOwners, fn ($query) => $query->with('customer:id,full_name'));
+        if ($archived) {
+            $records->onlyTrashed()->latest('deleted_at')->orderByDesc('id');
+        } else {
             $records->withCount('zones')
                 ->with(['zones' => fn ($query) => $query->select('id', 'greenhouse_id', 'name', 'code', 'area_m2', 'capacity_plants', 'status')->orderBy('id')->limit(6)])
                 ->latest('updated_at')->orderByDesc('id');
-        } else {
-            $records->with(['province:id,label_fa', 'city:id,label_fa'])
-                ->when($showOwners, fn ($query) => $query->with('customer:id,full_name'))
-                ->orderBy('name')->orderBy('id');
         }
 
         return view('workspace.greenhouse-directory', [
             'archived' => $archived,
             'canOpenArchive' => $canOpenArchive,
             'showOwners' => $showOwners,
-            'showCards' => $showCards,
             'canEdit' => $user->hasWorkspacePermission(WorkspacePermission::EditGreenhouse),
             'canSeeVisits' => $canSeeVisits,
             'filters' => $filters,
             'search' => $search,
             'filterOptions' => $archived ? [] : $dashboardFilters->options($visibleGreenhouses),
-            'greenhouses' => $records->paginate($showCards ? 9 : 15)->withQueryString(),
+            'greenhouses' => $records->paginate(9)->appends($archived ? ['archived' => 1] : array_filter(['q' => $search]) + $filters),
         ]);
     }
 

@@ -5,39 +5,61 @@
 @endphp
 <div class="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-2">
     @forelse ($records as $record)
+        @php($date = $archived ? $record->deleted_at : $record->updated_at)
         <article class="min-w-0 rounded-2xl border border-gray-200 bg-white p-3.5 md:p-6">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h3 class="break-words text-base font-bold text-gray-900 md:text-lg">
-                        <a href="{{ route('greenhouses.show', $record) }}" class="inline-flex min-h-11 items-center hover:text-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700 md:min-h-0">{{ $record->name }}</a>
+                        @if ($archived)
+                            {{ $record->name }}
+                        @else
+                            <a href="{{ route('greenhouses.show', $record) }}" class="inline-flex min-h-11 items-center hover:text-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700 md:min-h-0">{{ $record->name }}</a>
+                        @endif
                     </h3>
                     <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600 md:mt-2 md:text-sm">
                         <bdi class="font-semibold text-green-800">{{ $record->greenhouse_code }}</bdi>
                         @if ($record->area_m2)<span>{{ number_format((float) $record->area_m2, 0) }} متر مربع</span>@endif
-                        @if ($canEdit)<span class="md:hidden">· {{ $record->completeness_percent }}٪ تکمیل</span>@endif
+                        @if ($canEdit && !$archived)<span class="md:hidden">· {{ $record->completeness_percent }}٪ تکمیل</span>@endif
                     </p>
                 </div>
-                <span class="shrink-0 rounded-full bg-green-50 px-2 py-1 text-xs font-semibold text-green-800">{{ \App\Services\DashboardFilters::STATUSES[$record->status] ?? 'غیرفعال' }}</span>
+                <span class="shrink-0 rounded-full px-2 py-1 text-xs font-semibold {{ $archived ? 'bg-gray-100 text-gray-700' : 'bg-green-50 text-green-800' }}">{{ $archived ? 'آرشیوشده' : (\App\Services\DashboardFilters::STATUSES[$record->status] ?? 'نامشخص') }}</span>
             </div>
-            <div @class(['mt-2 grid gap-2 border-t border-gray-100 pt-2 md:mt-4 md:flex md:flex-wrap md:border-0 md:pt-0', 'grid-cols-3' => $canSeeVisits, 'grid-cols-2' => ! $canSeeVisits])>
-                @if ($canSeeVisits)
-                    <a href="{{ route($canRecordVisits ? 'visits.create' : 'visits.index', $record) }}" class="{{ $cardAction }} border-transparent bg-green-600 text-white hover:bg-green-700"><x-line-icon name="calendar-days" /><span>{{ $canRecordVisits ? 'ثبت بازدید' : 'بازدیدها' }}</span></a>
+            <dl class="mt-3 grid grid-cols-2 gap-2 text-xs sm:text-sm">
+                @if ($showOwners)
+                    <div class="min-w-0"><dt class="text-gray-600">مالک</dt><dd class="mt-1 break-words font-semibold">{{ $record->customer?->full_name ?? '—' }}</dd></div>
                 @endif
-                <a href="{{ route('greenhouses.zones', $record) }}" class="{{ $cardSecondary }}"><x-line-icon name="layers" /><span>{{ $record->zones_count }} بخش</span></a>
-                <a href="{{ route('greenhouses.cultivation', $record) }}" class="{{ $cardSecondary }}"><x-line-icon name="sprout" /><span>کشت‌ها و سوابق</span></a>
-            </div>
-            <div class="hidden md:block">
-            @if ($canEdit)
-                <div class="mt-6 border-t border-gray-200 pt-5"><div class="w-full max-w-sm"><div class="flex justify-between gap-4 text-xs font-semibold text-gray-700"><span>تکمیل پرونده</span><span>{{ $record->completeness_percent }}٪</span></div><progress class="record-progress mt-3 w-full" max="100" value="{{ $record->completeness_percent }}" aria-label="میزان تکمیل پرونده {{ $record->name }}">{{ $record->completeness_percent }}%</progress></div></div>
+                <div class="min-w-0"><dt class="text-gray-600">موقعیت</dt><dd class="mt-1 break-words font-semibold">{{ collect([$record->province?->label_fa, $record->city?->label_fa])->filter()->join('، ') ?: '—' }}</dd></div>
+                <div><dt class="text-gray-600">{{ $archived ? 'تاریخ آرشیو' : 'آخرین ویرایش' }}</dt><dd class="mt-1 font-semibold"><bdi>{{ $date ? \App\Support\JalaliDate::fromGregorian($date->copy()->tz('Asia/Tehran')) : '—' }}</bdi></dd></div>
+            </dl>
+            @if ($archived)
+                <form method="POST" action="{{ route('greenhouses.restore', $record->id) }}" class="mt-4 flex justify-end border-t border-gray-100 pt-3">
+                    @csrf
+                    <input type="hidden" name="from_archive" value="1">
+                    <button class="workspace-button workspace-button--secondary">بازگردانی</button>
+                </form>
             @else
-                <p class="mt-5 border-t border-gray-200 pt-4 text-xs leading-6 text-gray-500">دسترسی شما به اطلاعات این گلخانه فقط برای مشاهده است.</p>
+                <div @class(['mt-2 grid gap-2 border-t border-gray-100 pt-2 md:mt-4 md:flex md:flex-wrap md:border-0 md:pt-0', 'grid-cols-3' => $canSeeVisits, 'grid-cols-2' => ! $canSeeVisits])>
+                    @if ($canSeeVisits)
+                        <a href="{{ route($canRecordVisits ? 'visits.create' : 'visits.index', $record) }}" class="{{ $cardAction }} border-transparent bg-green-600 text-white hover:bg-green-700"><x-line-icon name="calendar-days" /><span>{{ $canRecordVisits ? 'ثبت بازدید' : 'بازدیدها' }}</span></a>
+                    @endif
+                    <a href="{{ route('greenhouses.zones', $record) }}" class="{{ $cardSecondary }}"><x-line-icon name="layers" /><span>{{ $record->zones_count }} بخش</span></a>
+                    <a href="{{ route('greenhouses.cultivation', $record) }}" class="{{ $cardSecondary }}"><x-line-icon name="sprout" /><span>کشت‌ها و سوابق</span></a>
+                </div>
+                <div class="hidden md:block">
+                @if ($canEdit)
+                    <div class="mt-6 border-t border-gray-200 pt-5"><div class="w-full max-w-sm"><div class="flex justify-between gap-4 text-xs font-semibold text-gray-700"><span>تکمیل پرونده</span><span>{{ $record->completeness_percent }}٪</span></div><progress class="record-progress mt-3 w-full" max="100" value="{{ $record->completeness_percent }}" aria-label="میزان تکمیل پرونده {{ $record->name }}">{{ $record->completeness_percent }}%</progress></div></div>
+                @else
+                    <p class="mt-5 border-t border-gray-200 pt-4 text-xs leading-6 text-gray-500">دسترسی شما به اطلاعات این گلخانه فقط برای مشاهده است.</p>
+                @endif
+            <x-zone-overview :greenhouse="$record" :can-edit-zones="$canEdit" mode="owner" />
+                </div>
             @endif
-        <x-zone-overview :greenhouse="$record" :can-edit-zones="$canEdit" mode="owner" />
-            </div>
         </article>
     @empty
         <div class="col-span-full">
-            @if ($search !== '')
+            @if ($archived)
+                <p class="rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">گلخانه‌ای در آرشیو نیست.</p>
+            @elseif ($search !== '')
                 <p class="rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">گلخانه‌ای مطابق جست‌وجو پیدا نشد.</p>
             @elseif ($filters !== [])
                 <p class="rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">گلخانه‌ای با فیلترهای انتخاب‌شده پیدا نشد.</p>
