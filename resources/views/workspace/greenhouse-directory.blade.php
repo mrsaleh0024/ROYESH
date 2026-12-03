@@ -19,20 +19,22 @@
         @endif
 
         @unless ($archived)
-            <div class="flex flex-wrap items-center gap-2">
-                <form method="GET" action="{{ route('greenhouses.index') }}" role="search" class="flex min-w-0 flex-1 basis-full gap-2 sm:basis-60">
+            <div class="flex max-w-lg items-center gap-2">
+                <form method="GET" action="{{ route('greenhouses.index') }}" role="search" class="relative min-w-0 flex-1">
                     @foreach ($filters as $key => $value)
                         <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                     @endforeach
                     <label for="directory-search" class="sr-only">جست‌وجوی گلخانه‌ها</label>
-                    <input id="directory-search" type="search" name="q" value="{{ $search }}" maxlength="150" placeholder="{{ $showOwners ? 'نام گلخانه، مالک یا کد' : 'نام یا کد گلخانه' }}" class="min-w-0 flex-1 rounded-xl border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
-                    <button class="workspace-button">جست‌وجو</button>
+                    <input id="directory-search" type="search" name="q" value="{{ $search }}" maxlength="150" placeholder="{{ $showOwners ? 'نام گلخانه، مالک یا کد' : 'نام یا کد گلخانه' }}" class="h-11 w-full rounded-xl border-gray-300 pe-12 text-base focus:border-green-800 focus:ring-green-800 sm:text-sm">
+                    <button type="submit" aria-label="جست‌وجو" class="absolute inset-y-0 end-0 grid w-11 place-items-center rounded-e-xl text-green-900 hover:bg-green-50 focus-visible:outline focus-visible:outline-green-800">
+                        <svg aria-hidden="true" class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+                    </button>
                 </form>
                 <x-greenhouse-filters :filters="$filters" :options="$filterOptions" :search="$search" :can-view-contact="$showOwners" :can-see-visits="$canSeeVisits" />
-                @if ($search !== '')
-                    <a href="{{ route('greenhouses.index', $filters) }}" class="workspace-button workspace-button--secondary">پاک کردن جست‌وجو</a>
-                @endif
             </div>
+            @if ($search !== '')
+                <a href="{{ route('greenhouses.index', $filters) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-900 underline">پاک کردن جست‌وجو</a>
+            @endif
             @error('visit_from') <p role="alert" class="text-sm text-red-800">{{ $message }}</p> @enderror
             @error('visit_to') <p role="alert" class="text-sm text-red-800">{{ $message }}</p> @enderror
         @endunless

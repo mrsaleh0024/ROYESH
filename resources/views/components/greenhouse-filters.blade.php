@@ -1,6 +1,6 @@
 @props(['filters', 'options', 'search', 'canViewContact', 'canSeeVisits'])
 
-<div x-data="{ province: @js((string) ($filters['province'] ?? '')), county: @js((string) ($filters['county'] ?? '')), city: @js((string) ($filters['city'] ?? '')) }">
+<div class="shrink-0" x-data="{ province: @js((string) ($filters['province'] ?? '')), county: @js((string) ($filters['county'] ?? '')), city: @js((string) ($filters['city'] ?? '')) }">
     <button type="button" x-on:click="$refs.dialog.showModal()" aria-haspopup="dialog"
             class="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50">
         فیلترها
