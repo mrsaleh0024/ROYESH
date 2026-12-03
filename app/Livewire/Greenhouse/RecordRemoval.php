@@ -41,8 +41,8 @@ class RecordRemoval extends Component
             $record->save();
             app(ActivityLogger::class)->log($record, 'deleted');
         });
-        session()->flash('greenhouse_notice', 'گلخانه با موفقیت حذف شد. برای بازیابی پرونده می‌توانید با مدیر تماس بگیرید.');
-        $this->redirectRoute('dashboard', navigate: true);
+        session()->flash('greenhouse_notice', 'گلخانه به آرشیو منتقل شد.');
+        $this->redirectRoute('greenhouses.index', ['archived' => 1], navigate: true);
     }
 
     public function render(): View

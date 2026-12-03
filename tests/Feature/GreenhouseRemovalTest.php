@@ -31,12 +31,17 @@ class GreenhouseRemovalTest extends TestCase
         $component->call('remove')->assertStatus(422);
         $component = Livewire::actingAs($manager)->test(RecordRemoval::class, ['greenhouseId' => $record->id])->call('confirmFirst');
         $this->travel(4)->seconds();
-        $component->call('remove')->assertRedirect(route('dashboard'));
-        $this->assertStringContainsString('با موفقیت حذف شد', session('greenhouse_notice'));
+        $archiveUrl = route('greenhouses.index', ['archived' => 1]);
+        $component->call('remove')->assertRedirect($archiveUrl);
+        $this->assertStringContainsString('به آرشیو منتقل شد', session('greenhouse_notice'));
         $this->assertSoftDeleted($record);
         $this->assertFalse(Greenhouse::visibleTo($owner)->whereKey($record->id)->exists());
         $this->actingAs($owner)->post(route('greenhouses.restore', $record->id))->assertForbidden();
-        $this->actingAs($manager)->post(route('greenhouses.restore', $record->id))->assertRedirect(route('dashboard'));
+        $this->get($archiveUrl)->assertForbidden();
+        $this->actingAs($manager)->get($archiveUrl)->assertOk()->assertSee($record->greenhouse_code);
+        $this->get(route('greenhouses.index'))->assertOk()->assertDontSee($record->greenhouse_code);
+        $this->post(route('greenhouses.restore', $record->id), ['from_archive' => 1])->assertRedirect($archiveUrl);
         $this->assertNotSoftDeleted($record);
+        $this->get(route('greenhouses.index'))->assertOk()->assertSee($record->greenhouse_code);
     }
 }

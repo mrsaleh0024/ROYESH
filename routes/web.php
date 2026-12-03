@@ -20,6 +20,7 @@ use App\Livewire\Greenhouse\RecordWizard;
 use App\Livewire\Greenhouse\Zones;
 use App\Models\Greenhouse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
@@ -70,12 +71,14 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/reports', [WorkspaceSectionController::class, 'reports'])->name('reports.overview');
     Route::get('/sms', [WorkspaceSectionController::class, 'sms'])->name('sms.index');
     Route::view('/settings', 'workspace.settings')->name('settings.index');
-    Route::post('/greenhouses/{id}/restore', function (int $id) {
+    Route::post('/greenhouses/{id}/restore', function (Request $request, int $id) {
         $record = Greenhouse::onlyTrashed()->findOrFail($id);
         Gate::authorize('restore', $record);
         $record->restore();
 
-        return new RedirectResponse(route('dashboard'));
+        return new RedirectResponse($request->boolean('from_archive')
+            ? route('greenhouses.index', ['archived' => 1])
+            : route('dashboard'));
     })->name('greenhouses.restore');
     Route::get('/greenhouses/create', CreateGreenhouse::class)->name('greenhouses.create');
     Route::get('/greenhouses/{greenhouse}', GreenhouseRecordController::class)->name('greenhouses.show');
