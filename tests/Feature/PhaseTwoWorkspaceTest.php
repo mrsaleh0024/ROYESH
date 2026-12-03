@@ -163,7 +163,7 @@ class PhaseTwoWorkspaceTest extends TestCase
         $city = CatalogItem::create(['type' => 'city', 'slug' => 'test-city', 'label_fa' => 'شهر نمونه', 'parent_id' => $province->id, 'status' => 'approved']);
         $this->withoutVite();
 
-        $this->actingAs($expert)->get(route('dashboard'))->assertOk()->assertSee('افزودن گلخانه');
+        $this->actingAs($expert)->get(route('greenhouses.index'))->assertOk()->assertSee('افزودن گلخانه');
         Livewire::actingAs($expert)->test(CreateGreenhouse::class)->set('province_id', (string) $province->id)
             ->set('name', 'گلخانه جدید')->set('city', (string) $city->id)
             ->set('address', 'نشانی نمونه')->set('contact_mobile', 'شماره اشتباه')
