@@ -12,6 +12,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class WorkspaceSectionController extends Controller
 {
@@ -77,6 +78,58 @@ class WorkspaceSectionController extends Controller
         return view('workspace.customers', [
             'search' => $search,
             'customers' => $customers->orderBy('full_name')->orderBy('id')->paginate(15)->appends(['q' => $search]),
+        ]);
+    }
+
+    public function createCustomer(): View
+    {
+        Gate::authorize('create', Customer::class);
+
+        return view('workspace.customer-form', ['customer' => new Customer]);
+    }
+
+    public function storeCustomer(Request $request): RedirectResponse
+    {
+        Gate::authorize('create', Customer::class);
+        $customer = new Customer;
+        $customer->fill($this->customerData($request, $customer))->save();
+
+        return to_route('customers.show', $customer)->with('customer_notice', 'مشتری ثبت شد.');
+    }
+
+    public function editCustomer(Customer $customer): View
+    {
+        Gate::authorize('view', $customer);
+        Gate::authorize('updateContact', $customer);
+
+        return view('workspace.customer-form', compact('customer'));
+    }
+
+    public function updateCustomer(Request $request, Customer $customer): RedirectResponse
+    {
+        Gate::authorize('view', $customer);
+        Gate::authorize('updateContact', $customer);
+        $customer->update($this->customerData($request, $customer));
+
+        return to_route('customers.show', $customer)->with('customer_notice', 'اطلاعات مشتری ذخیره شد.');
+    }
+
+    private function customerData(Request $request, Customer $customer): array
+    {
+        $mobile = $request->input('mobile');
+        if (is_string($mobile)) {
+            $request->merge(['mobile' => Mobile::normalize($mobile)]);
+        }
+
+        return $request->validate([
+            'full_name' => ['required', 'string', 'max:150'],
+            'mobile' => [Rule::requiredIf(! $customer->exists || filled($customer->mobile)), 'nullable', 'regex:/^09[0-9]{9}$/', Rule::unique(Customer::class)->ignore($customer->id)],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'address' => ['nullable', 'string', 'max:5000'],
+            ...($request->user()->hasWorkspacePermission(WorkspacePermission::ViewInternalNotes)
+                ? ['notes' => ['nullable', 'string', 'max:10000']]
+                : []),
         ]);
     }
 

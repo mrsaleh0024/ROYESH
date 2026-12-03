@@ -31,7 +31,7 @@ trait VisibleToUser
         return match ($this->getTable()) {
             'zones', 'cultivation_cycles', 'activities' => $query->whereIn($this->qualifyColumn('greenhouse_id'), $greenhouses),
             'customers' => $user->hasWorkspacePermission(WorkspacePermission::ViewContact)
-                ? $query->whereIn('customers.id', $greenhouses->select('greenhouses.customer_id'))
+                ? ($assigned === null ? $query : $query->whereIn('customers.id', $greenhouses->select('greenhouses.customer_id')))
                 : $query->whereRaw('1 = 0'),
             default => $query->whereRaw('1 = 0'),
         };

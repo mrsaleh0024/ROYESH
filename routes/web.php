@@ -69,7 +69,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/greenhouses', [WorkspaceSectionController::class, 'greenhouses'])->name('greenhouses.index');
     Route::get('/customers', [WorkspaceSectionController::class, 'customers'])->name('customers.index');
+    Route::get('/customers/create', [WorkspaceSectionController::class, 'createCustomer'])->name('customers.create');
+    Route::post('/customers', [WorkspaceSectionController::class, 'storeCustomer'])->name('customers.store');
     Route::get('/customers/{customer}', [WorkspaceSectionController::class, 'customer'])->name('customers.show');
+    Route::get('/customers/{customer}/edit', [WorkspaceSectionController::class, 'editCustomer'])->name('customers.edit');
+    Route::patch('/customers/{customer}', [WorkspaceSectionController::class, 'updateCustomer'])->name('customers.update');
     Route::patch('/customers/{customer}/notes', [WorkspaceSectionController::class, 'updateCustomerNotes'])->name('customers.notes.update');
     Route::get('/reports', [WorkspaceSectionController::class, 'reports'])->name('reports.overview');
     Route::get('/sms', [WorkspaceSectionController::class, 'sms'])->name('sms.index');

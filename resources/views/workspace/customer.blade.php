@@ -3,6 +3,9 @@
         <x-workspace-page-heading :title="$customer->full_name" icon="user">
             <a href="{{ route('customers.index') }}" class="workspace-button workspace-button--secondary ms-auto">فهرست مشتریان</a>
         </x-workspace-page-heading>
+        @if (session('customer_notice'))
+            <p role="status" class="rounded-xl border border-gray-200 bg-white p-3 text-sm text-green-900">{{ session('customer_notice') }}</p>
+        @endif
 
         <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <section aria-labelledby="customer-greenhouses" class="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
@@ -38,7 +41,12 @@
                 {{ $greenhouses->links() }}
             </section>
             <section aria-labelledby="customer-contact" class="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
-                <h2 id="customer-contact" class="font-bold text-gray-900">اطلاعات مشتری</h2>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="customer-contact" class="font-bold text-gray-900">اطلاعات مشتری</h2>
+                    @can('updateContact', $customer)
+                        <a href="{{ route('customers.edit', $customer) }}" class="workspace-button workspace-button--secondary">ویرایش اطلاعات</a>
+                    @endcan
+                </div>
                 <dl class="mt-4 grid grid-cols-2 gap-4 text-sm">
                     <div><dt class="text-gray-600">کد مشتری</dt><dd class="mt-1 font-semibold"><bdi>{{ $customer->customer_code }}</bdi></dd></div>
                     @foreach (['موبایل' => $customer->mobile, 'تلفن' => $customer->phone] as $label => $number)

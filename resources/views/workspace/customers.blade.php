@@ -1,12 +1,16 @@
 <x-app-layout title="مشتریان">
     <div class="space-y-5 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
-        <x-workspace-page-heading title="مشتریان" icon="users" :count="$customers->total().' مشتری'" />
+        <x-workspace-page-heading title="مشتریان" icon="users" :count="$customers->total().' مشتری'">
+            @can('create', \App\Models\Customer::class)
+                <a href="{{ route('customers.create') }}" class="workspace-button ms-auto">افزودن مشتری</a>
+            @endcan
+        </x-workspace-page-heading>
         <form action="{{ route('customers.index') }}" class="flex max-w-xl items-end gap-2">
             <div class="min-w-0 flex-1">
                 <x-input-label for="customer-search" value="جست‌وجوی مشتریان" />
                 <x-text-input id="customer-search" name="q" type="search" maxlength="150" :value="$search" placeholder="نام، کد یا موبایل" class="mt-1 w-full" />
             </div>
-            <button class="workspace-button workspace-button--primary" type="submit">جست‌وجو</button>
+            <button class="workspace-button" type="submit">جست‌وجو</button>
         </form>
         @if ($search !== '')
             <a href="{{ route('customers.index') }}" class="inline-block text-sm font-semibold text-green-800 underline">نمایش همه مشتریان</a>
