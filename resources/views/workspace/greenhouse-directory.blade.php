@@ -20,16 +20,8 @@
 
         @unless ($archived)
             <div class="flex max-w-lg items-center gap-2">
-                <form method="GET" action="{{ route('greenhouses.index') }}" role="search" class="relative min-w-0 flex-1">
-                    @foreach ($filters as $key => $value)
-                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
-                    @endforeach
-                    <label for="directory-search" class="sr-only">جست‌وجوی گلخانه‌ها</label>
-                    <input id="directory-search" type="search" name="q" value="{{ $search }}" maxlength="150" placeholder="{{ $showOwners ? 'نام گلخانه، مالک یا کد' : 'نام یا کد گلخانه' }}" class="block h-11 w-full rounded-xl border-gray-300 pe-12 text-base focus:border-green-800 focus:ring-green-800 sm:text-sm">
-                    <button type="submit" aria-label="جست‌وجو" class="absolute inset-y-0 end-0 grid w-11 place-items-center rounded-e-xl text-green-900 hover:bg-green-50 focus-visible:outline focus-visible:outline-green-800">
-                        <svg aria-hidden="true" class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
-                    </button>
-                </form>
+                <x-directory-search :action="route('greenhouses.index')" id="directory-search" label="جست‌وجوی گلخانه‌ها"
+                    :placeholder="$showOwners ? 'نام گلخانه، مالک یا کد' : 'نام یا کد گلخانه'" :search="$search" :filters="$filters" />
                 <x-greenhouse-filters :filters="$filters" :options="$filterOptions" :search="$search" :can-view-contact="$showOwners" :can-see-visits="$canSeeVisits" />
             </div>
             @if ($search !== '')

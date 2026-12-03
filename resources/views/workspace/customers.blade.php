@@ -6,23 +6,9 @@
             @endcan
         </x-workspace-page-heading>
         <div class="flex max-w-lg items-center gap-2">
-            <form method="GET" action="{{ route('customers.index') }}" role="search" class="relative min-w-0 flex-1">
-                @foreach($filters as $key => $value)
-                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
-                @endforeach
-                <label for="customer-search" class="sr-only">جست‌وجوی مشتریان</label>
-                <input id="customer-search" name="q" type="search" maxlength="150" value="{{ $search }}" placeholder="نام، کد یا موبایل"
-                    class="block min-h-12 w-full rounded-xl border-gray-300 pe-14 text-base focus:border-green-800 focus:ring-green-800 sm:text-sm" />
-                <button type="submit" aria-label="جست‌وجو" title="جست‌وجو" class="absolute inset-y-0.5 end-0.5 grid w-11 place-items-center rounded-lg bg-green-950/[.06] text-green-900 hover:bg-green-100 focus-visible:outline focus-visible:outline-green-800">
-                    <x-assistant-icon name="search" />
-                </button>
-            </form>
+            <x-directory-search :action="route('customers.index')" id="customer-search" label="جست‌وجوی مشتریان" placeholder="نام، کد یا موبایل" :search="$search" :filters="$filters" />
             <div x-data class="shrink-0">
-                <button type="button" @click="$refs.filters.showModal()" aria-haspopup="dialog" aria-controls="customer-filters"
-                    class="inline-flex min-h-12 items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-2.5 text-sm font-semibold text-gray-800 hover:bg-green-50 sm:px-3">
-                    <x-line-icon name="sliders-horizontal" class="!size-4" /> فیلترها
-                    @if($filters) <span class="rounded-full bg-green-50 px-1.5 text-xs text-green-900">{{ count($filters) }}</span> @endif
-                </button>
+                <x-directory-filter-button dialog="customer-filters" :filters="$filters" />
                 <dialog id="customer-filters" x-ref="filters" @click.self="$el.close()" aria-labelledby="customer-filters-title"
                     class="m-auto max-h-[85dvh] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-gray-200 bg-white p-4 shadow-xl backdrop:bg-gray-950/40 sm:p-5">
                     <header class="mb-3 flex items-center justify-between">

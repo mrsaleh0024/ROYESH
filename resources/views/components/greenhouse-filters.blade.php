@@ -1,20 +1,14 @@
 @props(['filters', 'options', 'search', 'canViewContact', 'canSeeVisits'])
 
 <div class="shrink-0" x-data="{ province: @js((string) ($filters['province'] ?? '')), county: @js((string) ($filters['county'] ?? '')), city: @js((string) ($filters['city'] ?? '')) }">
-    <button type="button" x-on:click="$refs.dialog.showModal()" aria-haspopup="dialog"
-            class="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50">
-        فیلترها
-        @if ($filters !== [])
-            <span class="rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-800">{{ count($filters) }} <span class="sr-only">فیلتر فعال</span></span>
-        @endif
-    </button>
+    <x-directory-filter-button dialog="greenhouse-filters" :filters="$filters" />
 
-    <dialog x-ref="dialog" aria-labelledby="greenhouse-filter-title" x-on:click.self="$refs.dialog.close()"
+    <dialog id="greenhouse-filters" x-ref="filters" aria-labelledby="greenhouse-filter-title" x-on:click.self="$refs.filters.close()"
             class="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-0 text-gray-900 shadow-xl backdrop:bg-gray-950/50">
         <div class="px-3 pt-2 sm:px-6 sm:pt-4">
             <div class="mb-2 flex items-center justify-between gap-3 sm:mb-4">
                 <h3 id="greenhouse-filter-title" class="text-lg font-bold">فیلتر گلخانه‌ها</h3>
-                <button type="button" autofocus x-on:click="$refs.dialog.close()" class="min-h-11 rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100">بستن</button>
+                <button type="button" autofocus x-on:click="$refs.filters.close()" class="min-h-11 rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100">بستن</button>
             </div>
 
             <form method="GET" action="{{ route('greenhouses.index') }}" class="space-y-3">
