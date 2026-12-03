@@ -13,6 +13,10 @@
             <span class="hidden rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-green-700 sm:inline-block">{{ auth()->user()->primaryRole()?->label() }}</span>
         </div>
 
+        @if ($overview)
+            <x-dashboard-overview :overview="$overview" />
+        @endif
+
         @if ($work)
             <x-dashboard-worklist :work="$work" />
         @endif

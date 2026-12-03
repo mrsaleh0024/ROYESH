@@ -8,6 +8,7 @@ use App\Models\CatalogItem;
 use App\Models\CultivationCycle;
 use App\Models\Customer;
 use App\Models\Greenhouse;
+use App\Models\Report;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,6 +17,37 @@ use Tests\TestCase;
 class DashboardTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_overview_shows_recent_records_and_upcoming_work_within_workspace_permissions(): void
+    {
+        $this->withoutVite();
+        $expert = User::factory()->role(Role::Expert)->create([
+            'workspace_permissions' => [WorkspacePermission::ViewVisits->value, WorkspacePermission::WriteReports->value],
+        ]);
+        $older = Greenhouse::create(['name' => 'گلخانه قدیمی']);
+        Greenhouse::whereKey($older->id)->update(['updated_at' => now()->subDay()]);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه مجاز']);
+        $private = Greenhouse::create(['name' => 'گلخانه محرمانه']);
+        $expert->assignedGreenhouses()->attach([$older->id, $greenhouse->id]);
+
+        $customer = Customer::create(['full_name' => 'مالک نمونه']);
+        $report = Report::create(['greenhouse_id' => $greenhouse->id, 'customer_id' => $customer->id, 'author_id' => $expert->id]);
+        $privateReport = Report::create(['greenhouse_id' => $private->id, 'customer_id' => $customer->id, 'author_id' => $expert->id]);
+        $visit = $greenhouse->visits()->create(['expert_id' => $expert->id, 'type' => 'initial', 'status' => 'completed']);
+        $issue = $visit->issues()->forceCreate(['greenhouse_id' => $greenhouse->id, 'title' => 'عارضه برگ', 'description' => 'علائم']);
+        $event = $issue->actions()->create(['expert_id' => $expert->id, 'title' => 'پیگیری فردا', 'due_on' => today('Asia/Tehran')->addDay()]);
+        $issue->actions()->create(['expert_id' => $expert->id, 'title' => 'پیگیری گذشته', 'due_on' => today('Asia/Tehran')->subDay()]);
+        $scheduled = $greenhouse->visits()->create(['expert_id' => $expert->id, 'type' => 'periodic', 'status' => 'scheduled', 'scheduled_at' => now()->addDay()]);
+        $greenhouse->visits()->create(['expert_id' => $expert->id, 'type' => 'initial', 'status' => 'scheduled', 'scheduled_at' => now()->subDay()]);
+
+        $this->actingAs($expert)->get(route('dashboard'))->assertOk()
+            ->assertViewHas('overview', fn ($overview) => $overview['greenhouses']->first()->is($greenhouse)
+                && $overview['visits']->modelKeys() === [$scheduled->id]
+                && $overview['events']->modelKeys() === [$event->id]
+                && ! isset($overview['activities']))
+            ->assertSee($report->number)->assertDontSee($privateReport->number)
+            ->assertSee('پیگیری فردا');
+    }
 
     public function test_worklist_limits_findings_to_visible_greenhouses_and_can_filter_unaddressed_issues(): void
     {

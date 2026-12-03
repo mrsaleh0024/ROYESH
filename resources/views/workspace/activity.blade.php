@@ -4,42 +4,7 @@
         <ul class="space-y-3">
             @forelse ($activities as $activity)
                 <li class="rounded-xl border border-gray-200 bg-white p-4">
-                    <strong>{{ match ($activity->event) {
-                        'permissions_changed' => 'تغییر دسترسی کارشناس',
-                        'expert_suspended' => 'مسدود کردن حساب کارشناس',
-                        'expert_reactivated' => 'رفع مسدودی حساب کارشناس',
-                        'expert_deleted' => 'حذف حساب کارشناس',
-                        'greenhouse_assigned' => 'ارجاع گلخانه',
-                        'greenhouse_unassigned' => 'لغو ارجاع گلخانه',
-                        'record_viewed' => 'مشاهده پرونده',
-                        'invitation_created' => 'ساخت لینک دعوت',
-                        'invitation_revoked' => 'لغو لینک دعوت',
-                        'invitation_opened' => 'باز شدن لینک دعوت',
-                        'invitation_accepted' => 'پذیرش دعوت',
-                        'report_draft_saved' => 'ذخیره پیش‌نویس گزارش',
-                        'report_revision_started' => 'ساخت نسخه اصلاحی گزارش',
-                        'report_viewed' => 'مشاهده گزارش',
-                        'report_finalized' => 'نهایی‌سازی گزارش',
-                        'report_link_issued' => 'صدور لینک گزارش',
-                        'report_link_revoked' => 'لغو لینک گزارش',
-                        'report_link_opened' => 'باز شدن لینک گزارش',
-                        'report_attachment_downloaded' => 'دریافت فایل گزارش',
-                        'report_sms_sent' => 'ارسال پیامک گزارش',
-                        'report_sms_logged' => 'ثبت پیامک آزمایشی گزارش',
-                        'visit_created' => 'ثبت بازدید',
-                        'visit_updated' => 'ویرایش بازدید',
-                        'visit_completed' => 'نهایی‌سازی بازدید',
-                        'visit_cancelled' => 'لغو برنامه بازدید',
-                        'issue_created', 'issue_updated' => 'ثبت یا تغییر مشکل بازدید',
-                        'action_created', 'action_updated' => 'ثبت یا تغییر اقدام مشکل',
-                        'observation_created', 'observation_updated' => 'ثبت یا تغییر مشاهده',
-                        'sample_created', 'sample_updated' => 'ثبت یا تغییر نمونه',
-                        'created' => 'ثبت اطلاعات',
-                        'updated' => 'ویرایش پرونده',
-                        'deleted' => 'بایگانی',
-                        'restored' => 'بازیابی',
-                        default => 'ثبت فعالیت پرونده',
-                    } }}</strong>
+                    <strong>{{ $activity->label() }}</strong>
                     <p class="mt-2 text-sm text-gray-700">{{ $activity->actor?->name ?? 'بدون حساب واردشده' }} · {{ \App\Support\JalaliDate::fromGregorian($activity->occurred_at?->toDateString()) }} <bdi>{{ $activity->occurred_at?->format('H:i') }}</bdi></p>
                     <p class="mt-1 text-sm text-gray-600">
                         @if ($activity->greenhouse_id)
