@@ -2,66 +2,68 @@
     @if ($messagePage?->hasPages())
         {{ $messagePage->links() }}
     @endif
-    @forelse ($messages as $message)
+    @foreach ($messages as $message)
         @php
             $messageText = $message->content['display_text'] ?? $message->content['text'] ?? '';
             $transcript = $message->content['reviewed_transcript'] ?? $message->content['transcript'] ?? '';
             $cancelled = !empty($message->content['cancelled']);
             $hasReply = $message->role === 'user' && $messages->contains(fn ($reply) => $reply->role === 'assistant' && $reply->request_id === $message->request_id);
         @endphp
-        <article id="message-{{ $message->id }}" x-data="{ editing: false, copied: '' }" class="assistant-message min-w-0 max-w-[92%] scroll-mt-8 px-4 py-2 text-sm leading-7 sm:max-w-[82%] {{ $message->role === 'user' ? 'assistant-message-outgoing me-auto' : 'assistant-message-incoming ms-auto '.(!empty($message->content['draft']) ? 'w-full' : '') }}">
-            <h2 class="{{ $message->role === 'user' ? 'sr-only' : 'flex items-center gap-2 font-semibold text-green-950' }}">
-                @if($message->role === 'assistant') <x-line-icon name="bot" class="!size-4" /> @endif
-                {{ $message->role === 'user' ? 'شما' : 'دستیار هوکارو' }}
-            </h2>
-            @if($cancelled)
-                <p class="mt-1 text-gray-600">ارسال لغو شد.</p>
-            @endif
-            @if(isset($message->content['revises'], $message->content['text']))
-                <p class="mt-1 text-xs text-gray-600">نسخهٔ ویرایش‌شده</p>
-            @endif
-            <p class="mt-2 whitespace-pre-wrap break-words">{{ $messageText }}</p>
-            @if(isset($message->content['image']))
-                <img src="{{ route('assistant.conversations.media', [$conversation, $message->id, 'image']) }}" loading="lazy" alt="تصویر پیوست پیام" class="mt-3 max-h-64 max-w-full rounded-lg object-contain" />
-            @endif
-            @if(isset($message->content['audio']))
-                <audio src="{{ route('assistant.conversations.media', [$conversation, $message->id, 'audio']) }}" controls preload="none" class="mt-3 w-full max-w-xs"></audio>
-                @if(isset($message->content['reviewed_transcript']))
-                    <p class="mt-2 whitespace-pre-wrap break-words">{{ $message->content['reviewed_transcript'] }}</p>
-                @elseif(!$cancelled && !$unavailableGreenhouse)
-                    <form method="POST" action="{{ route('assistant.conversations.review', [$conversation, $message->id]) }}" class="mt-3 grid gap-2">
-                        @csrf
-                        <input type="hidden" name="context" value="{{ $pageContext }}" />
-                        <x-input-label :for="'transcript-'.$message->id" :value="isset($message->content['transcript']) ? 'متن ویس را بررسی و در صورت نیاز اصلاح کنید' : 'متن ویس دریافت نشد. متن را وارد کنید'" />
-                        <textarea id="transcript-{{ $message->id }}" name="transcript" rows="3" maxlength="8000" required class="w-full rounded-lg border-gray-300">{{ $message->content['transcript'] ?? '' }}</textarea>
-                        <button class="workspace-button justify-self-end">تأیید متن و ارسال</button>
-                    </form>
+        <article id="message-{{ $message->id }}" x-data="{ editing: false, copied: '' }" class="min-w-0 max-w-[92%] scroll-mt-8 text-sm leading-7 sm:max-w-[82%] {{ $message->role === 'user' ? 'assistant-message-outgoing me-auto' : 'assistant-message-incoming ms-auto '.(!empty($message->content['draft']) ? 'w-full' : '') }}">
+            <div class="assistant-message px-4 py-2">
+                <h2 class="{{ $message->role === 'user' ? 'sr-only' : 'flex items-center gap-2 font-semibold text-green-950' }}">
+                    @if($message->role === 'assistant') <x-line-icon name="bot" class="!size-4" /> @endif
+                    {{ $message->role === 'user' ? 'شما' : 'دستیار هوکارو' }}
+                </h2>
+                @if($cancelled)
+                    <p class="mt-1 text-gray-600">ارسال لغو شد.</p>
                 @endif
-            @endif
-            @if((int) session('assistant_error_message') === $message->id && session('assistant_error'))
-                <p role="alert" class="assistant-inline-error mt-2">{{ session('assistant_error') }}</p>
-            @endif
-            <div class="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-gray-700">
+                @if(isset($message->content['revises'], $message->content['text']))
+                    <p class="mt-1 text-xs text-gray-600">نسخهٔ ویرایش‌شده</p>
+                @endif
+                <p class="mt-2 whitespace-pre-wrap break-words">{{ $messageText }}</p>
+                @if(isset($message->content['image']))
+                    <img src="{{ route('assistant.conversations.media', [$conversation, $message->id, 'image']) }}" loading="lazy" alt="تصویر پیوست پیام" class="mt-3 max-h-64 max-w-full rounded-lg object-contain" />
+                @endif
+                @if(isset($message->content['audio']))
+                    <x-assistant-audio :src="route('assistant.conversations.media', [$conversation, $message->id, 'audio'])" class="mt-3" />
+                    @if(isset($message->content['reviewed_transcript']))
+                        <p class="mt-2 whitespace-pre-wrap break-words">{{ $message->content['reviewed_transcript'] }}</p>
+                    @elseif(!$cancelled && !$unavailableGreenhouse)
+                        <form method="POST" action="{{ route('assistant.conversations.review', [$conversation, $message->id]) }}" class="mt-3 grid gap-2">
+                            @csrf
+                            <input type="hidden" name="context" value="{{ $pageContext }}" />
+                            <x-input-label :for="'transcript-'.$message->id" :value="isset($message->content['transcript']) ? 'متن ویس را بررسی و در صورت نیاز اصلاح کنید' : 'متن ویس دریافت نشد. متن را وارد کنید'" />
+                            <textarea id="transcript-{{ $message->id }}" name="transcript" rows="3" maxlength="8000" required class="w-full rounded-lg border-gray-300">{{ $message->content['transcript'] ?? '' }}</textarea>
+                            <button class="workspace-button justify-self-end">تأیید متن و ارسال</button>
+                        </form>
+                    @endif
+                @endif
+                @if((int) session('assistant_error_message') === $message->id && session('assistant_error'))
+                    <p role="alert" class="assistant-inline-error mt-2">{{ session('assistant_error') }}</p>
+                @endif
+            </div>
+            <div class="flex flex-wrap items-center gap-x-0.5 px-1 text-xs text-gray-700">
                 @if(filled($messageText) || filled($transcript))
-                    <button type="button" class="assistant-icon-button" aria-label="کپی پیام" title="کپی پیام"
-                        @click="Promise.resolve().then(() => navigator.clipboard.writeText(@js(implode(chr(10), array_filter([$messageText, $transcript]))))).then(() => copied = 'کپی شد').catch(() => copied = 'کپی انجام نشد')"><x-assistant-icon name="copy" class="!size-4" /></button>
+                    <button type="button" class="assistant-icon-button assistant-compact-action" aria-label="کپی پیام" title="کپی پیام"
+                        @click="Promise.resolve().then(() => navigator.clipboard.writeText(@js(implode(chr(10), array_filter([$messageText, $transcript]))))).then(() => copied = 'کپی شد').catch(() => copied = 'کپی انجام نشد')"><x-assistant-icon name="copy" /></button>
                 @endif
                 @if(!$unavailableGreenhouse && (filled($messageText) || isset($message->content['audio']) || isset($message->content['image'])))
-                    <button type="button" class="assistant-icon-button" aria-label="ویرایش پیام" title="ویرایش پیام" :aria-expanded="editing"
-                        aria-controls="edit-message-{{ $message->id }}" @click="editing = !editing; if (editing) $nextTick(() => $refs.edit.focus())"><x-assistant-icon name="edit" class="!size-4" /></button>
+                    <button type="button" class="assistant-icon-button assistant-compact-action" aria-label="ویرایش پیام" title="ویرایش پیام" :aria-expanded="editing"
+                        aria-controls="edit-message-{{ $message->id }}" @click="editing = !editing; if (editing) $nextTick(() => $refs.edit.focus())"><x-assistant-icon name="edit" /></button>
                 @endif
                 @if($message->role === 'user' && !$hasReply && !$cancelled && !$unavailableGreenhouse)
                     @if(!isset($message->content['audio']) || !filled($transcript) || isset($message->content['reviewed_transcript']))
                         <form method="POST" action="{{ route('assistant.conversations.retry', [$conversation, $message->id]) }}">
                             @csrf
                             <input type="hidden" name="context" value="{{ $pageContext }}" />
-                            <button class="assistant-icon-button" aria-label="تلاش دوباره" title="تلاش دوباره"><x-assistant-icon name="retry" class="!size-4" /></button>
+                            <button class="assistant-icon-button assistant-compact-action" aria-label="تلاش دوباره" title="تلاش دوباره"><x-assistant-icon name="retry" /></button>
                         </form>
                     @endif
                     <form method="POST" action="{{ route('assistant.conversations.cancel', $conversation) }}">
                         @csrf
                         <input type="hidden" name="request_id" value="{{ $message->request_id }}" />
-                        <button class="assistant-icon-button" aria-label="لغو ارسال" title="لغو ارسال"><x-assistant-icon name="stop" class="!size-4" /></button>
+                        <button class="assistant-icon-button assistant-compact-action" aria-label="لغو ارسال" title="لغو ارسال"><x-assistant-icon name="stop" /></button>
                     </form>
                 @endif
                 <span role="status" x-text="copied"></span>
@@ -91,13 +93,14 @@
                 @include('assistant.conversation-draft')
             @endif
         </article>
-    @empty
-        <p class="py-8 text-center text-sm text-gray-600">این گفتگو هنوز پیامی ندارد.</p>
-    @endforelse
-    <form method="POST" action="{{ route('assistant.conversations.send', $conversation) }}" enctype="multipart/form-data"
-        x-data="assistantRecorder(@js(route('assistant.conversations.cancel', $conversation)), @js($unavailableGreenhouse))" @submit.prevent="send($el)"
+    @endforeach
+    <form method="POST" action="{{ $conversation ? route('assistant.conversations.send', $conversation) : route('assistant.conversations.store') }}" enctype="multipart/form-data"
+        x-data="assistantRecorder(@js($conversation ? route('assistant.conversations.cancel', $conversation) : null), @js($unavailableGreenhouse))" @submit.prevent="send($el)"
         class="assistant-composer grid gap-2 rounded-[1.6rem] border border-green-950/15 bg-white p-2 shadow-sm focus-within:border-green-900/50">
         @csrf
+        @if(!$conversation)
+            <input type="hidden" name="greenhouse_id" value="{{ $greenhouse?->id }}" />
+        @endif
         <input type="hidden" name="request_id" value="{{ old('request_id', (string) \Illuminate\Support\Str::uuid()) }}" />
         <input type="hidden" name="context" value="{{ $pageContext }}" />
         <div x-cloak x-show="image || audio" class="grid gap-2 sm:grid-cols-2">
@@ -111,7 +114,7 @@
                     <span x-text="audio?.name" dir="auto" class="min-w-0 flex-1 truncate text-sm"></span>
                     <button type="button" @click="remove('audio')" :disabled="sending" class="min-h-11 shrink-0 rounded-lg px-2 text-xs font-semibold text-red-800 hover:bg-red-50" aria-label="حذف فایل صوتی پیوست">حذف</button>
                 </div>
-                <audio :src="audio?.url" controls preload="metadata" class="w-full" aria-label="پیش‌شنیدن فایل صوتی"></audio>
+                <x-assistant-audio alpine-src="audio?.url" />
             </div>
         </div>
         <div class="flex min-w-0 flex-row-reverse items-end gap-1">
@@ -142,11 +145,17 @@
             <button type="submit" :disabled="recording || opening || sending || unavailable" @disabled($unavailableGreenhouse) x-show="!sending" class="assistant-icon-button assistant-send-button" aria-label="ارسال پیام" title="ارسال پیام">
                 <x-assistant-icon name="send" />
             </button>
-            <button type="button" x-cloak x-show="sending" :disabled="cancelling" @click="cancel($el.form)" class="assistant-icon-button assistant-send-button" aria-label="لغو ارسال" title="لغو ارسال">
+            <button type="button" x-cloak x-show="sending && canCancel" :disabled="cancelling" @click="cancel($el.form)" class="assistant-icon-button assistant-send-button" aria-label="لغو ارسال" title="لغو ارسال">
                 <x-assistant-icon name="stop" />
             </button>
         </div>
-        <p role="status" x-cloak x-show="notice" x-text="notice" :class="{ 'assistant-inline-error': noticeIsError }" class="mx-1 px-2 text-xs leading-6 text-gray-700"></p>
+        <div x-cloak x-show="recording" x-transition.opacity.duration.120ms class="assistant-recording">
+            <span class="assistant-recording-dot" aria-hidden="true"></span>
+            <bdi x-text="recordingTime" class="font-semibold tabular-nums">00:00</bdi>
+            <span class="min-w-0 flex-1 text-start">برای پایان ضبط، دکمه را رها کنید</span>
+            <x-assistant-icon name="audio" />
+        </div>
+        <p role="status" x-cloak x-show="notice && !recording" x-text="notice" :class="{ 'assistant-inline-error': noticeIsError }" class="mx-1 px-2 text-xs leading-6 text-gray-700"></p>
         @if($errors->any() && !session('assistant_draft_error_message'))
             <p role="alert" class="assistant-inline-error">{{ $errors->first() }}</p>
         @endif

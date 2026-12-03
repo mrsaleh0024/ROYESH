@@ -4,7 +4,7 @@ import formAccordion from './form-accordion';
 import jalaliCalendar from './jalali-calendar';
 import assistantChat from './assistant-chat';
 import assistantHealth from './assistant-health';
-import assistantRecorder, { greenhousePicker } from './assistant-recorder';
+import assistantRecorder, { assistantAudio, greenhousePicker } from './assistant-recorder';
 // Livewire 3 ships Alpine and starts it for us, so app.js must NOT start a
 // second copy. Instead, register Alpine components/plugins on the instance
 // Livewire exposes, inside the `alpine:init` hook.
@@ -24,6 +24,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('assistantChat', assistantChat);
     window.Alpine.data('assistantHealth', assistantHealth);
     window.Alpine.data('assistantRecorder', assistantRecorder);
+    window.Alpine.data('assistantAudio', assistantAudio);
     window.Alpine.data('assistantGreenhousePicker', greenhousePicker);
     window.Alpine.data('temperatureZone', () => ({
         open: true,

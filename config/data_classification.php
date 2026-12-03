@@ -42,7 +42,7 @@ return [
 
     'tables' => [
         'assistant_settings' => ['id' => 'internal', 'api_key' => 'credential', 'embedding_api_key' => 'credential', 'connections' => 'internal', 'active_embedding_profile' => 'internal', 'last_sync_at' => 'internal'],
-        'assistant_conversations' => ['id' => 'internal', 'user_id' => 'internal', 'greenhouse_id' => 'internal', 'created_at' => 'internal', 'updated_at' => 'internal'],
+        'assistant_conversations' => ['id' => 'internal', 'title' => 'pii', 'initial_request_id' => 'internal', 'user_id' => 'internal', 'greenhouse_id' => 'internal', 'created_at' => 'internal', 'updated_at' => 'internal'],
         'assistant_messages' => ['id' => 'internal', 'conversation_id' => 'internal', 'request_id' => 'internal', 'role' => 'internal', 'content' => 'pii', 'created_at' => 'internal', 'updated_at' => 'internal'],
         'assistant_sources' => [
             'id' => 'internal', 'kind' => 'internal', 'record_id' => 'internal', 'greenhouse_id' => 'internal',

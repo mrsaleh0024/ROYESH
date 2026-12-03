@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AssistantConversationController extends Controller
 {
@@ -32,6 +32,10 @@ class AssistantConversationController extends Controller
         $this->authorizeWorkspace($request);
         $thread = $conversation === null ? null : $this->conversation($request, $conversation);
         $greenhouse = $thread ? $this->linkedGreenhouse($request, $thread) : $request->attributes->get('assistantGreenhouse');
+        if (! $thread && $request->filled('greenhouse_id')) {
+            $data = $request->validate(['greenhouse_id' => ['integer']]);
+            $greenhouse = Greenhouse::visibleTo($request->user())->findOrFail($data['greenhouse_id']);
+        }
         $q = $request->query('q');
         $search = is_string($q) ? mb_substr(trim($q), 0, 150) : '';
 
@@ -45,10 +49,11 @@ class AssistantConversationController extends Controller
             'search' => $search,
             'greenhouse' => $greenhouse,
             'unavailableGreenhouse' => $thread?->greenhouse_id !== null && ! $greenhouse,
-            'records' => $thread ? $this->greenhouseMatches($request, $search) : [],
+            'records' => $this->greenhouseMatches($request, $search),
             'messagePage' => $page,
             'latestDraft' => $latestDraft,
             'conversations' => DB::table('assistant_conversations')->where('user_id', $request->user()->id)
+                ->whereExists(DB::table('assistant_messages')->select('id')->whereColumn('conversation_id', 'assistant_conversations.id'))
                 ->select('assistant_conversations.*')
                 ->selectSub(DB::table('assistant_messages')->select('content')
                     ->whereColumn('conversation_id', 'assistant_conversations.id')->where('role', 'user')->oldest('id')->limit(1), 'first_message')
@@ -67,16 +72,21 @@ class AssistantConversationController extends Controller
     {
         $this->authorizeWorkspace($request);
         $context = $greenhouse === null ? null : Greenhouse::visibleTo($request->user())->findOrFail($greenhouse);
-        $conversation = DB::table('assistant_conversations')->where('user_id', $request->user()->id)
+        $conversation = $request->boolean('new') ? null : DB::table('assistant_conversations')->where('user_id', $request->user()->id)
+            ->whereExists(DB::table('assistant_messages')->select('id')->whereColumn('conversation_id', 'assistant_conversations.id'))
             ->where('greenhouse_id', $context?->id)->latest('updated_at')->latest('id')->value('id');
         $request->attributes->set('assistantGreenhouse', $context);
 
         return $this->index($request, $conversation);
     }
 
-    public function searchGreenhouses(Request $request, int $conversation): JsonResponse
+    public function searchGreenhouses(Request $request, ?int $conversation = null): JsonResponse
     {
-        $this->conversation($request, $conversation);
+        if ($conversation === null) {
+            $this->authorizeWorkspace($request);
+        } else {
+            $this->conversation($request, $conversation);
+        }
         $data = $request->validate(['q' => ['nullable', 'string', 'max:150']]);
 
         return response()->json($this->greenhouseMatches($request, $data['q'] ?? ''))
@@ -117,16 +127,28 @@ class AssistantConversationController extends Controller
     {
         $thread = $this->conversation($request, $conversation);
         abort_if($thread->greenhouse_id !== null && ! $this->linkedGreenhouse($request, $thread), 403);
-        $data = $request->validate([
+        [$message, $inserted] = $this->persistMessage($request, $thread, $this->validateMessage($request));
+
+        return $this->finishSend($request, $conversation, $message, $inserted, $gateway);
+    }
+
+    private function validateMessage(Request $request): array
+    {
+        return $request->validate([
             'request_id' => ['required', 'uuid'],
             'text' => ['nullable', 'required_without_all:image,audio', 'string', 'max:8000'],
             'image' => ['nullable', File::types(['jpg', 'jpeg', 'png', 'webp'])->max('5mb')],
             'audio' => ['nullable', File::types(['mp3', 'mp4', 'm4a', 'wav', 'webm'])->max('20mb')],
         ]);
+    }
+
+    private function persistMessage(Request $request, object $thread, array $data): array
+    {
+        $conversation = $thread->id;
         $existing = DB::table('assistant_messages')->where('conversation_id', $conversation)
             ->where('request_id', $data['request_id'])->where('role', 'user')->first();
         if ($existing) {
-            return $this->backToConversation($conversation, $existing->id);
+            return [$existing, false];
         }
 
         $content = ['text' => $data['text'] ?? '', 'greenhouse_id' => $thread->greenhouse_id];
@@ -150,9 +172,16 @@ class AssistantConversationController extends Controller
         }
         $message = DB::table('assistant_messages')->where('conversation_id', $conversation)
             ->where('request_id', $data['request_id'])->where('role', 'user')->firstOrFail();
+
+        return [$message, $inserted];
+    }
+
+    private function finishSend(Request $request, int $conversation, object $message, bool $inserted, AssistantIntakeGateway $gateway): RedirectResponse
+    {
         if (! $inserted) {
             return $this->backToConversation($conversation, $message->id);
         }
+        $content = $this->content($message);
         if (isset($content['audio'])) {
             $this->transcribe($message, $content, $gateway);
 
@@ -173,6 +202,9 @@ class AssistantConversationController extends Controller
         $data = $request->validate(['transcript' => ['required', 'string', 'max:8000']]);
         DB::transaction(function () use ($conversation, $message, $data): void {
             $current = DB::table('assistant_messages')->where('conversation_id', $conversation)->lockForUpdate()->find($message);
+            if (! $current) {
+                return;
+            }
             $content = $this->content($current);
             if (empty($content['cancelled']) && ! isset($content['reviewed_transcript'])) {
                 $content['reviewed_transcript'] = $data['transcript'];
@@ -452,6 +484,9 @@ class AssistantConversationController extends Controller
     {
         return DB::transaction(function () use ($conversation, $requestId, $role, $content): bool {
             $thread = DB::table('assistant_conversations')->where('id', $conversation)->lockForUpdate()->first();
+            if (! $thread) {
+                return false;
+            }
             if ($role === 'assistant') {
                 $source = DB::table('assistant_messages')->where('conversation_id', $conversation)
                     ->where('request_id', $requestId)->where('role', 'user')->firstOrFail();
@@ -490,21 +525,48 @@ class AssistantConversationController extends Controller
         return $request->input('context') === 'reports' ? ['context' => 'reports'] : [];
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AssistantIntakeGateway $gateway): RedirectResponse
     {
         $this->authorizeWorkspace($request);
-        $data = $request->validate(['greenhouse_id' => ['nullable', 'integer']]);
-        $greenhouse = isset($data['greenhouse_id'])
-            ? Greenhouse::visibleTo($request->user())->findOrFail($data['greenhouse_id'])
+        $data = $this->validateMessage($request);
+        $context = $request->validate(['greenhouse_id' => ['nullable', 'integer']]);
+        $greenhouse = isset($context['greenhouse_id'])
+            ? Greenhouse::visibleTo($request->user())->findOrFail($context['greenhouse_id'])
             : null;
-        $conversation = DB::table('assistant_conversations')->insertGetId([
-            'user_id' => $request->user()->id, 'greenhouse_id' => $greenhouse?->id, 'created_at' => now(), 'updated_at' => now(),
-        ]);
 
-        return to_route('assistant.conversations.show', ['conversation' => $conversation] + $this->pageContext($request));
+        [$message, $inserted] = DB::transaction(function () use ($request, $data, $greenhouse): array {
+            $identity = ['user_id' => $request->user()->id, 'initial_request_id' => $data['request_id']];
+            DB::table('assistant_conversations')->insertOrIgnore($identity + [
+                'greenhouse_id' => $greenhouse?->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $thread = DB::table('assistant_conversations')->where($identity)->lockForUpdate()->firstOrFail();
+            abort_if($thread->greenhouse_id !== null && ! $this->linkedGreenhouse($request, $thread), 403);
+
+            return $this->persistMessage($request, $thread, $data);
+        });
+
+        return $this->finishSend($request, $message->conversation_id, $message, $inserted, $gateway);
     }
 
-    public function media(Request $request, int $conversation, int $message, string $kind): StreamedResponse
+    public function rename(Request $request, int $conversation): RedirectResponse
+    {
+        $this->conversation($request, $conversation);
+        $data = $request->validate(['title' => ['required', 'string', 'max:100']]);
+        DB::table('assistant_conversations')->where('id', $conversation)->update(['title' => $data['title']]);
+
+        return back()->with('assistant_history_notice', 'نام گفتگو تغییر کرد.');
+    }
+
+    public function destroy(Request $request, int $conversation): RedirectResponse
+    {
+        $this->conversation($request, $conversation);
+        DB::table('assistant_conversations')->where('id', $conversation)->delete();
+        Storage::disk('local')->deleteDirectory('assistant/'.$conversation);
+
+        return to_route('assistant.general')->with('assistant_history_notice', 'گفتگو حذف شد.');
+    }
+
+    public function media(Request $request, int $conversation, int $message, string $kind): BinaryFileResponse
     {
         $this->conversation($request, $conversation);
         abort_unless(in_array($kind, ['image', 'audio'], true), 404);
@@ -512,11 +574,11 @@ class AssistantConversationController extends Controller
         $file = $content[$kind] ?? null;
         abort_unless($file && Storage::disk('local')->exists($file['path']), 404);
 
-        return Storage::disk('local')->response($file['path'], null, [
+        return new BinaryFileResponse(Storage::disk('local')->path($file['path']), headers: [
             'Content-Type' => $file['mime'],
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ], public: false);
     }
 
     private function authorizeWorkspace(Request $request): void

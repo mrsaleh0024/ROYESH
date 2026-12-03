@@ -3,6 +3,9 @@
     @switch($name)
         @case('plus') <path d="M12 5v14M5 12h14"/> @break
         @case('send') <path d="M12 19V5m-6 6 6-6 6 6"/> @break
+        @case('trash') <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/> @break
+        @case('play') <path d="m8 5 12 7-12 7z" fill="currentColor"/> @break
+        @case('pause') <path d="M9 5v14m6-14v14" stroke-width="3"/> @break
         @case('stop') <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/> @break
         @case('copy') <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/> @break
         @case('edit') <path d="m14 6 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/> @break

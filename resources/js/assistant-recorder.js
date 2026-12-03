@@ -1,3 +1,37 @@
+function formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainder = Math.floor(seconds % 60);
+    return [minutes, remainder].map((value) => String(value).padStart(2, '0')).join(':');
+}
+
+export function assistantAudio() {
+    return {
+        playing: false,
+        failed: false,
+        position: 0,
+        duration: 0,
+        formatTime,
+        sync() {
+            const media = this.$refs.media;
+            this.position = media.currentTime || 0;
+            this.duration = Number.isFinite(media.duration) ? media.duration : 0;
+        },
+        async toggle() {
+            const media = this.$refs.media;
+            if (!media.paused) {
+                media.pause();
+                return;
+            }
+            this.failed = false;
+            try {
+                await media.play();
+            } catch {
+                this.failed = true;
+            }
+        },
+    };
+}
+
 export function greenhousePicker(query, endpoint) {
     let timer;
     let request;
@@ -39,6 +73,8 @@ export function greenhousePicker(query, endpoint) {
 export default (cancelEndpoint, unavailable) => ({
     supported: Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder && window.DataTransfer),
     recording: false,
+    recordingTime: '00:00',
+    canCancel: Boolean(cancelEndpoint),
     opening: false,
     sending: false,
     cancelling: false,
@@ -155,6 +191,7 @@ export default (cancelEndpoint, unavailable) => ({
             });
             recorder.addEventListener('stop', () => {
                 stream.getTracks().forEach((track) => track.stop());
+                clearInterval(clock);
                 this.recording = false;
                 if (discarded) {
                     this.notice = 'ضبط لغو شد.';
@@ -172,13 +209,18 @@ export default (cancelEndpoint, unavailable) => ({
                     this.notice = 'فایل ضبط‌شده خالی است یا از ۲۰ مگابایت بیشتر است.';
                 }
             }, { once: true });
+            recorder.start();
+            const started = performance.now();
+            this.recordingTime = '00:00';
+            const clock = setInterval(() => {
+                this.recordingTime = formatTime((performance.now() - started) / 1000);
+            }, 250);
             const timer = setTimeout(() => this.stopRecording?.(), 180000);
             this.stopRecording = (discard = false) => {
                 discarded ||= discard;
                 clearTimeout(timer);
                 if (recorder.state !== 'inactive') recorder.stop();
             };
-            recorder.start();
             this.recording = true;
             this.notice = 'در حال ضبط…';
         } catch {

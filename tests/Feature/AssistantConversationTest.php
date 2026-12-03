@@ -87,6 +87,7 @@ class AssistantConversationTest extends TestCase
         $media = route('assistant.conversations.media', [$conversation, $message->id, 'audio']);
         $review = route('assistant.conversations.review', [$conversation, $message->id]);
         $this->get($media)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get($media, ['Range' => 'bytes=0-3'])->assertStatus(206);
         $this->get(route('assistant.conversations.show', $conversation))->assertSee('متن استخراج‌شده');
         $this->actingAs($stranger)->get($media)->assertNotFound();
         $this->get(route('assistant.conversations.show', $conversation))->assertNotFound();
@@ -215,11 +216,62 @@ class AssistantConversationTest extends TestCase
         $this->get(route('assistant.conversations.show', $conversation))->assertSee('برای گزارش بازدید کمک می‌خواهم');
     }
 
+    public function test_empty_drafts_are_not_saved_and_first_send_is_idempotent(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $this->fakeDraft([]);
+        $this->actingAs(User::factory()->role(Role::SuperAdmin)->create());
+
+        $this->get(route('assistant.general'))->assertOk()->assertSee('assistant-text');
+        $this->get(route('assistant.panel', ['new' => 1]))->assertOk();
+        $data = ['request_id' => (string) Str::uuid()];
+        $this->post(route('assistant.conversations.store'), $data)->assertSessionHasErrors('text');
+        $this->assertDatabaseCount('assistant_conversations', 0);
+
+        $data['text'] = 'اولین پیام';
+        $first = $this->post(route('assistant.conversations.store'), $data)->assertRedirect();
+        $retry = $this->post(route('assistant.conversations.store'), $data)->assertRedirect();
+        $this->assertSame(
+            parse_url($first->headers->get('Location'), PHP_URL_PATH),
+            parse_url($retry->headers->get('Location'), PHP_URL_PATH),
+        );
+        $this->assertDatabaseCount('assistant_conversations', 1);
+        $this->assertDatabaseCount('assistant_messages', 2);
+        Http::assertSentCount(1);
+    }
+
+    public function test_only_owner_can_rename_and_delete_conversation_with_private_files(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $this->fakeDraft([]);
+        Storage::fake('local');
+        $owner = User::factory()->role(Role::SuperAdmin)->create();
+        $visitor = User::factory()->role(Role::SuperAdmin)->create();
+        $conversation = $this->start($owner);
+        $this->post(route('assistant.conversations.send', $conversation), [
+            'request_id' => (string) Str::uuid(), 'image' => UploadedFile::fake()->createWithContent('photo.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1sAAAAASUVORK5CYII=')),
+        ])->assertRedirect();
+        $path = Storage::disk('local')->allFiles('assistant/'.$conversation)[0];
+
+        $this->actingAs($visitor)->patch(route('assistant.conversations.rename', $conversation), ['title' => 'نام تازه'])->assertNotFound();
+        $this->delete(route('assistant.conversations.destroy', $conversation))->assertNotFound();
+        Storage::disk('local')->assertExists($path);
+
+        $this->actingAs($owner)->patch(route('assistant.conversations.rename', $conversation), ['title' => 'نام تازه'])->assertRedirect();
+        $this->get(route('assistant.general'))->assertSee('نام تازه');
+        $this->delete(route('assistant.conversations.destroy', $conversation))->assertRedirect(route('assistant.general'));
+        $this->assertDatabaseCount('assistant_conversations', 0);
+        $this->assertDatabaseCount('assistant_messages', 0);
+        Storage::disk('local')->assertMissing($path);
+    }
+
     private function start(User $actor): int
     {
-        $this->actingAs($actor)->post(route('assistant.conversations.store'))->assertRedirect();
+        $this->actingAs($actor);
 
-        return DB::table('assistant_conversations')->sole()->id;
+        return DB::table('assistant_conversations')->insertGetId([
+            'user_id' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
     }
 
     private function fakeDraft(array $draft): void

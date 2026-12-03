@@ -45,7 +45,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/assistant', [AssistantConversationController::class, 'index'])->name('assistant.general');
     Route::get('/assistant/panel/{greenhouse?}', [AssistantConversationController::class, 'panel'])->whereNumber('greenhouse')->name('assistant.panel');
     Route::prefix('assistant/conversations')->name('assistant.conversations.')->controller(AssistantConversationController::class)->group(function () {
-        Route::post('/', 'store')->name('store');
+        Route::get('/greenhouses', 'searchGreenhouses')->middleware('throttle:60,1')->name('draft-greenhouses');
+        Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+        Route::patch('/{conversation}', 'rename')->whereNumber('conversation')->name('rename');
+        Route::delete('/{conversation}', 'destroy')->whereNumber('conversation')->name('destroy');
         Route::get('/{conversation}', 'index')->whereNumber('conversation')->name('show');
         Route::get('/{conversation}/greenhouses', 'searchGreenhouses')->whereNumber('conversation')->middleware('throttle:60,1')->name('greenhouses');
         Route::post('/{conversation}/greenhouse', 'assignGreenhouse')->whereNumber('conversation')->name('greenhouse');
