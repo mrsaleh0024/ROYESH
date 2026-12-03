@@ -69,6 +69,11 @@ class Greenhouse extends Model
         return $this->hasMany(Visit::class);
     }
 
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(GreenhouseSchedule::class);
+    }
+
     public function visitIssues(): HasMany
     {
         return $this->hasMany(VisitIssue::class);

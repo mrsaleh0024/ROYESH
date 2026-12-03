@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Enums\WorkspacePermission;
+use App\Models\Customer;
 use App\Models\Greenhouse;
 use App\Models\User;
 use App\Models\VisitPhoto;
@@ -17,6 +18,44 @@ use Tests\TestCase;
 class VisitWorkspaceTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_record_events_and_simulated_owner_messages_respect_access_and_schedule(): void
+    {
+        $this->withoutVite();
+        $customer = Customer::create(['full_name' => 'مالک گلخانه', 'mobile' => '09123456789']);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه برنامه', 'customer_id' => $customer->id]);
+        $operator = $this->expert($greenhouse, [
+            WorkspacePermission::ViewVisits, WorkspacePermission::RecordVisits,
+            WorkspacePermission::ViewContact, WorkspacePermission::ShareReports,
+        ]);
+        $reader = $this->expert($greenhouse, [WorkspacePermission::ViewVisits]);
+        $url = route('greenhouses.schedule.store', $greenhouse);
+        $date = JalaliDate::fromGregorian(now('Asia/Tehran')->addDay());
+        $planned = ['schedule_date' => $date, 'schedule_time' => '09:30'];
+
+        $this->actingAs($reader)->post($url, ['kind' => 'sms', 'message' => 'پیام خصوصی'])->assertForbidden();
+        $this->post($url, ['kind' => 'event', 'title' => 'جلسه کشت'] + $planned)->assertForbidden();
+        $this->actingAs($operator)->post($url, ['kind' => 'event', 'title' => 'جلسه کشت'] + $planned)->assertSessionHasNoErrors();
+        $this->post($url, ['kind' => 'reminder', 'message' => 'متن یادآوری'] + $planned)->assertSessionHasNoErrors();
+        $this->post($url, ['kind' => 'sms', 'message' => 'پیام خصوصی'])->assertSessionHasNoErrors();
+        $this->post(route('visits.store', $greenhouse), [
+            'mode' => 'scheduled', 'scheduled_date' => $date, 'scheduled_time' => '09:30',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('09:30', $greenhouse->visits()->sole()->scheduled_at->tz('Asia/Tehran')->format('H:i'));
+        $this->get(route('greenhouses.show', $greenhouse))->assertOk()
+            ->assertSee('جلسه کشت')->assertSee('در انتظار ارسال')->assertSee('ارسال آزمایشی')->assertSee('ثبت بازدید');
+        $this->get(route('dashboard'))->assertOk()->assertSee('جلسه کشت');
+
+        $reminder = $greenhouse->schedules()->where('kind', 'reminder')->sole();
+        $this->artisan('greenhouses:send-reminders')->assertSuccessful();
+        $this->assertSame('pending', $reminder->refresh()->status);
+        $this->travelTo($reminder->scheduled_at->copy()->addMinute());
+        $this->artisan('greenhouses:send-reminders')->assertSuccessful();
+        $this->assertSame('simulated', $reminder->refresh()->status);
+        $this->assertDatabaseHas('greenhouse_schedules', ['kind' => 'sms', 'status' => 'simulated']);
+        $this->actingAs($reader)->get(route('greenhouses.show', $greenhouse))->assertOk()
+            ->assertDontSee('پیام خصوصی')->assertDontSee('ارسال آزمایشی');
+    }
 
     public function test_visit_with_observation_sample_issue_and_action_can_be_finalized_and_keeps_recognizable_history(): void
     {

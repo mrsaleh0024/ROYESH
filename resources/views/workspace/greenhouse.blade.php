@@ -79,12 +79,15 @@
                             <dd class="mt-1">
                                 <ul class="space-y-2">
                                     @foreach ($upcomingVisits as $visit)
-                                        <li><a class="text-green-800 underline" href="{{ route('visits.show', [$greenhouse, $visit]) }}">بازدید {{ \App\Support\JalaliDate::fromGregorian($visit->scheduled_at->copy()->tz('Asia/Tehran')) }}</a></li>
+                                        <li><a class="text-green-800 underline" href="{{ route('visits.show', [$greenhouse, $visit]) }}">بازدید {{ \App\Support\JalaliDate::fromGregorian($visit->scheduled_at->copy()->tz('Asia/Tehran')) }} · <bdi>{{ $visit->scheduled_at->copy()->tz('Asia/Tehran')->format('H:i') }}</bdi></a></li>
+                                    @endforeach
+                                    @foreach ($upcomingEvents as $event)
+                                        <li class="break-words">{{ $event->title }} · {{ \App\Support\JalaliDate::fromGregorian($event->scheduled_at->copy()->tz('Asia/Tehran')) }} · <bdi>{{ $event->scheduled_at->copy()->tz('Asia/Tehran')->format('H:i') }}</bdi></li>
                                     @endforeach
                                     @foreach ($upcomingActions as $action)
                                         <li><a class="break-words text-green-800 underline" href="{{ route('visits.show', [$greenhouse, $action->visit_id]) }}">{{ $action->title }} · {{ \App\Support\JalaliDate::fromGregorian($action->due_on) }}</a></li>
                                     @endforeach
-                                    @if ($upcomingVisits->isEmpty() && $upcomingActions->isEmpty())
+                                    @if ($upcomingVisits->isEmpty() && $upcomingActions->isEmpty() && $upcomingEvents->isEmpty())
                                         <li>برنامه‌ای ثبت نشده است.</li>
                                     @endif
                                 </ul>
@@ -105,6 +108,10 @@
                         <x-line-icon name="calendar-days" class="shrink-0" />
                         ثبت بازدید
                     </a>
+                    <a class="{{ $secondaryActionClasses }}" href="{{ route('visits.create', [$greenhouse, 'mode' => 'scheduled']) }}"><x-line-icon name="calendar-days" />برنامه‌ریزی بازدید</a>
+                @endif
+                @if ($canSeeReports && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::WriteReports))
+                    <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.create', $greenhouse) }}"><x-line-icon name="clipboard" />نوشتن گزارش</a>
                 @endif
                 @if ($canSeeReports)
                     <a class="{{ $secondaryActionClasses }}" href="{{ route('reports.index', $greenhouse) }}"><x-line-icon name="clipboard-check" />گزارش‌ها</a>
@@ -125,6 +132,10 @@
                 </a>
             </nav>
         </section>
+
+        @if ($canRecordVisits || $canSendSms || $canSeeVisits || $canSeeReports)
+            @include('workspace.greenhouse-schedule')
+        @endif
 
         @can('viewContact', $greenhouse)
             <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">

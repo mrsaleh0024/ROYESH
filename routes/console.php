@@ -2,6 +2,7 @@
 
 use App\Models\AssistantSource;
 use App\Services\AssistantKnowledge;
+use App\Services\GreenhouseScheduler;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,12 @@ Artisan::command('assistant:sync', function (AssistantKnowledge $knowledge): voi
 })->purpose('Prepare eligible assistant sources and embeddings');
 
 Schedule::command('assistant:sync')->everyMinute()->withoutOverlapping(15)->runInBackground();
+
+Artisan::command('greenhouses:send-reminders', function (GreenhouseScheduler $scheduler): void {
+    $scheduler->processDue();
+})->purpose('Process due greenhouse messages');
+
+Schedule::command('greenhouses:send-reminders')->everyMinute()->withoutOverlapping(10);
 
 Artisan::command('assistant:vector-index', function (): int {
     if (! AssistantSource::hasNativeVectors()) {

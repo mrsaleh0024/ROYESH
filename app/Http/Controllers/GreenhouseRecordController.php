@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\WorkspacePermission;
+use App\Models\Activity;
 use App\Models\Greenhouse;
 use App\Models\Report;
 use App\Models\VisitAction;
@@ -22,6 +24,7 @@ class GreenhouseRecordController extends Controller
         $user = auth()->user();
         $canSeeVisits = $visits->canSeeHistory($user);
         $canSeeReports = $reports->canView($user, $greenhouse);
+        $canSendSms = $canSeeContact && $user->hasWorkspacePermission(WorkspacePermission::ShareReports);
         $greenhouse->load(['province:id,label_fa', 'city:id,label_fa']);
         $audit->log($greenhouse, 'record_viewed', description: 'overview');
 
@@ -31,6 +34,18 @@ class GreenhouseRecordController extends Controller
             'notes' => $canSeeNotes ? [$greenhouse->notes, $customer?->notes] : null,
             'canSeeVisits' => $canSeeVisits,
             'canSeeReports' => $canSeeReports,
+            'canSendSms' => $canSendSms,
+            'upcomingEvents' => $canSeeVisits ? $greenhouse->schedules()->where('kind', 'event')
+                ->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->orderBy('id')->limit(5)->get() : null,
+            'scheduleHistory' => $greenhouse->schedules()->whereIn('kind', [
+                ...($canSeeVisits ? ['event'] : []), ...($canSendSms ? ['sms', 'reminder'] : []),
+            ])->latest('id')->paginate(10, pageName: 'schedule')->withQueryString()->fragment('greenhouse-history'),
+            'workHistory' => Activity::where('greenhouse_id', $greenhouse->id)
+                ->whereIn('event', [
+                    ...($canSeeVisits ? ['visit_created', 'visit_updated', 'visit_completed', 'visit_cancelled'] : []),
+                    ...($canSeeReports ? ['report_draft_saved', 'report_revision_started', 'report_finalized'] : []),
+                    ...($canSendSms ? ['report_sms_sent', 'report_sms_logged'] : []),
+                ])->latest('occurred_at')->latest('id')->paginate(10, pageName: 'work')->withQueryString()->fragment('greenhouse-history'),
             'latestReport' => $canSeeReports ? Report::where('greenhouse_id', $greenhouse->id)->has('versions')->latest('id')->first() : null,
             'latestVisit' => $canSeeVisits ? $greenhouse->visits()->where('status', 'completed')->latest('visited_at')->latest('id')->first() : null,
             'upcomingVisits' => $canSeeVisits ? $greenhouse->visits()->where('status', 'scheduled')

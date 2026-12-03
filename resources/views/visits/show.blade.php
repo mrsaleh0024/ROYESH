@@ -12,7 +12,7 @@
                 <span class="rounded-full bg-green-50 px-3 py-1 text-sm text-green-800">{{ \App\Models\Visit::STATUSES[$visit->status] }}</span>
             </div>
             <p class="mt-1 break-words text-sm font-medium text-gray-700">{{ $greenhouse->name }}</p>
-            <p class="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-gray-700"><x-line-icon name="calendar-days" class="!size-4 text-green-700" /> @if($date)<bdi>{{ \App\Support\JalaliDate::fromGregorian($date) }}</bdi> · @endif{{ $visit->expert?->name }}</p>
+            <p class="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-gray-700"><x-line-icon name="calendar-days" class="!size-4 text-green-700" /> @if($date)<bdi>{{ \App\Support\JalaliDate::fromGregorian($date) }} @if ($visit->status === 'scheduled') {{ $date->format('H:i') }} @endif</bdi> · @endif{{ $visit->expert?->name }}</p>
             @if ($visit->schedule_note)<p class="mt-3 whitespace-pre-wrap break-words text-sm">{{ $visit->schedule_note }}</p>@endif
             @if ($visit->urgency_reason)<p class="mt-3 whitespace-pre-wrap break-words text-sm"><strong>علت فوریت </strong>{{ $visit->urgency_reason }}</p>@endif
             @if ($visit->followUpIssue)

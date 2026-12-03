@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\WorkspacePermission;
 use App\Models\Activity;
 use App\Models\Greenhouse;
+use App\Models\GreenhouseSchedule;
 use App\Models\Report;
 use App\Models\Visit;
 use App\Models\VisitAction;
@@ -77,7 +78,7 @@ class DashboardController extends Controller
         }
 
         if ($canSeeVisits) {
-            $overview['events'] = VisitAction::query()
+            $followUps = VisitAction::query()
                 ->join('visit_issues', 'visit_issues.id', '=', 'visit_actions.visit_issue_id')
                 ->join('visits', 'visits.id', '=', 'visit_issues.visit_id')
                 ->join('greenhouses', 'greenhouses.id', '=', 'visits.greenhouse_id')
@@ -88,6 +89,15 @@ class DashboardController extends Controller
                 ->where('visit_actions.due_on', '>=', today('Asia/Tehran')->toDateString())
                 ->orderBy('visit_actions.due_on')->orderBy('visit_actions.id')->limit(5)
                 ->get(['visit_actions.id', 'visit_actions.title', 'visit_actions.due_on', 'visits.id as visit_id', 'visits.greenhouse_id', 'greenhouses.name as greenhouse_name']);
+
+            $events = GreenhouseSchedule::whereIn('greenhouse_id', clone $visibleIds)->where('kind', 'event')
+                ->where('scheduled_at', '>=', now())->with('greenhouse:id,name')
+                ->orderBy('scheduled_at')->orderBy('id')->limit(5)->get();
+            $overview['events'] = $followUps->concat($events)
+                ->sortBy(fn ($item) => $item instanceof GreenhouseSchedule
+                    ? $item->scheduled_at->copy()->tz('Asia/Tehran')->format('Y-m-d H:i')
+                    : $item->due_on->format('Y-m-d').' 00:00')
+                ->take(5);
 
             $overview['visits'] = Visit::whereIn('greenhouse_id', clone $visibleIds)
                 ->with('greenhouse:id,name')->where('status', 'scheduled')->where('scheduled_at', '>=', now())

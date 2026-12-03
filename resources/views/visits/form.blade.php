@@ -34,6 +34,9 @@
                     <div x-ref="scheduleDate">
                         <x-jalali-calendar name="scheduled_date" label="تاریخ برنامه" :minimum="$today" :value="old('scheduled_date', $planned ? \App\Support\JalaliDate::fromGregorian($planned) : '')" />
                     </div>
+                    <label class="block text-sm font-semibold">ساعت بازدید (اختیاری)
+                        <input type="time" name="scheduled_time" value="{{ old('scheduled_time', $planned?->format('H:i')) }}" class="mt-2 block rounded-xl border-gray-300" dir="ltr">
+                    </label>
                     <label class="block text-sm font-semibold">توضیح <span class="font-normal text-gray-600">(اختیاری)</span>
                         <textarea name="schedule_note" rows="3" maxlength="3000" class="mt-2 block w-full rounded-xl border-gray-300">{{ old('schedule_note', $visit?->schedule_note) }}</textarea>
                     </label>

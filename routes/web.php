@@ -3,6 +3,7 @@
 use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GreenhouseRecordController;
+use App\Http\Controllers\GreenhouseScheduleController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PublicReportController;
 use App\Http\Controllers\ReportController;
@@ -82,6 +83,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     })->name('greenhouses.restore');
     Route::get('/greenhouses/create', CreateGreenhouse::class)->name('greenhouses.create');
     Route::get('/greenhouses/{greenhouse}', GreenhouseRecordController::class)->name('greenhouses.show');
+    Route::post('/greenhouses/{greenhouse}/schedule', [GreenhouseScheduleController::class, 'store'])
+        ->middleware('throttle:20,1')->name('greenhouses.schedule.store');
     Route::get('/greenhouses/{greenhouse}/complete', RecordWizard::class)->name('greenhouses.complete');
     Route::get('/greenhouses/{greenhouse}/cultivation', Cultivation::class)->name('greenhouses.cultivation');
     Route::get('/greenhouses/{greenhouse}/zones', Zones::class)->name('greenhouses.zones');

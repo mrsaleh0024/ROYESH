@@ -37,7 +37,9 @@
                                 [$title, $detail, $date, $url] = match ($section) {
                                     'reports' => [$item->greenhouse->name.' · '.$item->number, null, $item->created_at, route('reports.show', [$item->greenhouse_id, $item])],
                                     'activities' => [$item->label(), $item->actor?->name, $item->occurred_at, null],
-                                    'events' => [$item->title, $item->greenhouse_name, $item->due_on, route('visits.show', [$item->greenhouse_id, $item->visit_id]).'#action-'.$item->id],
+                                    'events' => $item instanceof \App\Models\GreenhouseSchedule
+                                        ? [$item->title, $item->greenhouse->name, $item->scheduled_at->copy()->tz('Asia/Tehran'), route('greenhouses.show', $item->greenhouse_id).'#greenhouse-history']
+                                        : [$item->title, $item->greenhouse_name, $item->due_on, route('visits.show', [$item->greenhouse_id, $item->visit_id]).'#action-'.$item->id],
                                     'visits' => [$item->greenhouse->name, \App\Models\Visit::TYPES[$item->type], $item->scheduled_at, route('visits.show', [$item->greenhouse_id, $item])],
                                     'greenhouses' => [$item->name, null, $item->updated_at, route('greenhouses.show', $item)],
                                 };

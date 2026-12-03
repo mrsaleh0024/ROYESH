@@ -2,14 +2,14 @@
     <div class="space-y-5 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
         <x-workspace-page-heading :title="$archived ? 'آرشیو گلخانه‌ها' : 'گلخانه‌ها'" icon="warehouse" :count="$greenhouses->total().' گلخانه'">
             @if (!$archived && auth()->user()->can('create', \App\Models\Greenhouse::class))
-                <a href="{{ route('greenhouses.create') }}" class="workspace-button workspace-button--primary ms-auto">افزودن گلخانه</a>
+                <a href="{{ route('greenhouses.create') }}" class="workspace-button ms-auto">افزودن گلخانه</a>
             @endif
         </x-workspace-page-heading>
 
         @if ($canOpenArchive)
             <nav class="flex gap-3" aria-label="وضعیت پرونده‌ها">
-                <a href="{{ route('greenhouses.index') }}" @if (!$archived) aria-current="page" @endif class="workspace-button {{ !$archived ? 'workspace-button--primary' : '' }}">گلخانه‌ها</a>
-                <a href="{{ route('greenhouses.index', ['archived' => 1]) }}" @if ($archived) aria-current="page" @endif class="workspace-button {{ $archived ? 'workspace-button--primary' : '' }}">آرشیو</a>
+                <a href="{{ route('greenhouses.index') }}" @if (!$archived) aria-current="page" @endif class="workspace-button {{ $archived ? 'workspace-button--secondary' : '' }}">گلخانه‌ها</a>
+                <a href="{{ route('greenhouses.index', ['archived' => 1]) }}" @if ($archived) aria-current="page" @endif class="workspace-button {{ !$archived ? 'workspace-button--secondary' : '' }}">آرشیو</a>
             </nav>
         @endif
         @if (session('greenhouse_notice'))

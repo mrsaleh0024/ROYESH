@@ -163,9 +163,10 @@ class VisitWorkspace
         abort_unless($actor->hasWorkspacePermission(WorkspacePermission::RecordVisits), 403);
         $data = $request->validate([
             'scheduled_date' => ['required', 'string', 'max:10'],
+            'scheduled_time' => ['nullable', 'date_format:H:i'],
             'schedule_note' => ['nullable', 'string', 'max:3000'],
         ], $this->messages());
-        $date = Carbon::parse(JalaliDate::toGregorian($data['scheduled_date'], 'scheduled_date'), 'Asia/Tehran');
+        $date = Carbon::parse(JalaliDate::toGregorian($data['scheduled_date'], 'scheduled_date').' '.($data['scheduled_time'] ?? '00:00'), 'Asia/Tehran');
         if ($date->lt(today('Asia/Tehran'))) {
             throw ValidationException::withMessages(['scheduled_date' => 'تاریخ برنامه باید امروز یا بعد از آن باشد.']);
         }
