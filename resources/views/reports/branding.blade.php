@@ -37,7 +37,7 @@
                         <div class="flex min-w-0 items-center gap-3">
                             <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-green-50 text-green-800">
                                 @if ($key === 'logo' && ! $asset)
-                                    <img src="{{ asset(config('branding.logo')) }}" alt="" class="size-8 object-contain" width="32" height="32">
+                                    <x-brand class="text-xs font-semibold text-green-800 [&_img]:w-16" />
                                 @else
                                     <x-line-icon :name="$slot['icon']" />
                                 @endif
@@ -47,7 +47,7 @@
                                 @if ($asset)
                                     <p class="mt-0.5 break-all text-xs leading-5 text-gray-700"><bdi>{{ $asset['name'] }}</bdi></p>
                                 @else
-                                    <p class="mt-0.5 text-xs leading-5 text-gray-700">{{ $key === 'logo' ? 'نشان پیش‌فرض '.config('branding.name') : 'تصویری ثبت نشده' }}</p>
+                                    <p class="mt-0.5 text-xs leading-5 text-gray-700">{{ $key === 'logo' ? 'نشان پیش‌فرض' : 'تصویری ثبت نشده' }}</p>
                                 @endif
                             </div>
                         </div>
