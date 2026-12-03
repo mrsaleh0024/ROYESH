@@ -70,10 +70,17 @@ class WorkspaceSectionController extends Controller
         Gate::authorize('view', $customer);
         $user = $request->user();
 
+        $canSeePlans = $user->hasWorkspacePermission(WorkspacePermission::ViewVisits);
+
         return view('workspace.customer', [
             'customer' => $customer,
             'canSeeNotes' => $user->hasWorkspacePermission(WorkspacePermission::ViewInternalNotes),
-            'greenhouses' => $customer->greenhouses()->visibleTo($user)->orderBy('name')->orderBy('id')
+            'canSeePlans' => $canSeePlans,
+            'greenhouses' => $customer->greenhouses()->visibleTo($user)
+                ->when($canSeePlans, fn ($query) => $query->with([
+                    'visits' => fn ($visits) => $visits->where('status', 'scheduled')->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->orderBy('id')->limit(1),
+                    'schedules' => fn ($schedules) => $schedules->where('kind', 'event')->where('status', 'recorded')->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->orderBy('id')->limit(1),
+                ]))->orderBy('name')->orderBy('id')
                 ->paginate(12, ['greenhouses.id', 'name', 'greenhouse_code']),
         ]);
     }
