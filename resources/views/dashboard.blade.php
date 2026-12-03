@@ -1,17 +1,42 @@
 <x-app-layout>
-    <div class="mx-auto w-full min-w-0 px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:px-8">
+    <div class="mx-auto w-full min-w-0 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
         @if (session('greenhouse_notice'))
             <div role="status" class="mb-6 flex items-start gap-3 rounded-2xl border border-green-700/20 bg-green-50 p-5 text-sm leading-7 text-green-800">
                 <x-line-icon name="clipboard" /><p>{{ session('greenhouse_notice') }}</p>
             </div>
         @endif
-        <div class="flex flex-wrap items-end justify-between gap-2 sm:gap-5">
-            <div>
-                <p class="flex items-center gap-2 text-sm font-semibold text-green-700"><x-line-icon name="greenhouse" /> فضای کار شما</p>
-                <h1 class="mt-2 text-2xl font-bold leading-10 text-gray-900 sm:text-3xl">{{ auth()->user()->name }}، خوش آمدید</h1>
+        <header class="rounded-2xl border border-green-100 bg-green-50 p-4 sm:p-6">
+            <h1 class="break-words text-2xl font-bold text-gray-900 sm:text-3xl">{{ auth()->user()->name }}، خوش آمدید</h1>
+            <div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3">
+                <a href="#records-heading" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold text-green-800 ring-1 ring-inset ring-green-700/20 hover:bg-green-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700">
+                    <x-line-icon name="warehouse" /> فهرست گلخانه‌ها
+                </a>
+                @if ($work)
+                    <a href="#worklist" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold text-green-800 ring-1 ring-inset ring-green-700/20 hover:bg-green-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700">
+                        <x-line-icon name="clipboard-check" /> میز کار
+                    </a>
+                @endif
             </div>
-            <span class="hidden rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-green-700 sm:inline-block">{{ auth()->user()->primaryRole()?->label() }}</span>
-        </div>
+            <div class="mt-4 flex max-w-3xl flex-wrap items-end gap-2">
+                <form method="GET" action="{{ route('dashboard') }}#records-heading" role="search" class="min-w-0 flex-1 basis-full sm:basis-60">
+                    @foreach ($filters as $key => $value)
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endforeach
+                    <label for="greenhouse-search" class="sr-only">جست‌وجوی گلخانه</label>
+                    <div class="flex gap-2">
+                        <input id="greenhouse-search" type="search" name="q" value="{{ $search }}" maxlength="150" dir="auto"
+                               placeholder="{{ $canViewContact ? 'نام گلخانه یا مالک، کد، تلفن' : 'نام یا کد گلخانه' }}" class="min-h-11 min-w-0 flex-1 rounded-xl border-gray-300 px-3 text-sm focus:border-green-700 focus:ring-green-700">
+                        <button type="submit" class="min-h-11 rounded-xl bg-green-700 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700">جست‌وجو</button>
+                    </div>
+                </form>
+                <x-greenhouse-filters :filters="$filters" :options="$filterOptions" :search="$search" :can-view-contact="$canViewContact" :can-see-visits="$canSeeVisits" />
+                @if ($search !== '')
+                    <a href="{{ route('dashboard', $filters) }}" class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-green-800 hover:underline">پاک کردن جست‌وجو</a>
+                @endif
+            </div>
+            @error('visit_from') <p role="alert" class="mt-2 text-sm text-red-800">{{ $message }}</p> @enderror
+            @error('visit_to') <p role="alert" class="mt-2 text-sm text-red-800">{{ $message }}</p> @enderror
+        </header>
 
         @if ($overview)
             <x-dashboard-overview :overview="$overview" />
@@ -34,26 +59,6 @@
                     </a>
                 @endcan
             </div>
-
-            <div class="mt-4 flex max-w-3xl flex-wrap items-end gap-2">
-                <form method="GET" action="{{ route('dashboard') }}" role="search" class="min-w-0 flex-1 basis-52">
-                    @foreach ($filters as $key => $value)
-                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
-                    @endforeach
-                    <label for="greenhouse-search" class="sr-only">جست‌وجوی گلخانه</label>
-                    <div class="flex gap-2">
-                        <input id="greenhouse-search" type="search" name="q" value="{{ $search }}" maxlength="150" dir="auto"
-                           placeholder="{{ $canViewContact ? 'نام گلخانه یا مالک، کد، تلفن' : 'نام یا کد گلخانه' }}" class="min-h-11 min-w-0 flex-1 rounded-xl border-gray-300 px-3 text-sm focus:border-green-700 focus:ring-green-700">
-                        <button type="submit" class="min-h-11 rounded-xl bg-green-700 px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700">جست‌وجو</button>
-                    </div>
-                </form>
-                <x-greenhouse-filters :filters="$filters" :options="$filterOptions" :search="$search" :can-view-contact="$canViewContact" :can-see-visits="$canSeeVisits" />
-                @if ($search !== '')
-                    <a href="{{ route('dashboard', $filters) }}" class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-green-800 hover:underline">پاک کردن جست‌وجو</a>
-                @endif
-            </div>
-            @error('visit_from') <p role="alert" class="mt-2 text-sm text-red-800">{{ $message }}</p> @enderror
-            @error('visit_to') <p role="alert" class="mt-2 text-sm text-red-800">{{ $message }}</p> @enderror
 
             @php
                 $canRecordVisits = $canSeeVisits && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::RecordVisits);
