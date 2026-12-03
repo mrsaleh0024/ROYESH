@@ -129,7 +129,11 @@ class VisitWorkspaceTest extends TestCase
         Storage::disk('local')->assertExists($photo->path);
         $this->actingAs($expert->fresh())->get(route('visits.photos.show', [$greenhouse, $visit, $photo]))->assertForbidden();
         $this->actingAs($newExpert)->get(route('visits.show', [$greenhouse, $visit]))->assertOk()
-            ->assertSee('جمع‌بندی اصلاح‌شده')->assertSee('فشار پایدار شد');
+            ->assertSee('جمع‌بندی اصلاح‌شده')->assertSee('فشار پایدار شد')->assertSee('سابقه تغییرات بازدید');
+        $issueContext = ['greenhouse' => $greenhouse, 'context' => 'visits:'.$visit->id.':'.$issue->id];
+        $this->get(route('assistant.panel', $issueContext))->assertOk()->assertSee('مشکل آبیاری');
+        $this->actingAs($expert->fresh())->get(route('assistant.panel', $issueContext))->assertNotFound();
+        $this->actingAs($newExpert);
         $this->get(route('visits.photos.show', [$greenhouse, $visit, $photo]))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
