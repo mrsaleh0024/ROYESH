@@ -14,5 +14,5 @@
         </select>
     </label>
     <x-visit-item-location :zones="$zones" :cycles="$cycles" :record="$issue" :use-old="$useOld" />
-    <button type="submit" class="min-h-11 rounded-xl bg-green-700 px-4 text-sm font-semibold text-white">ذخیره مشکل</button>
+    <button type="submit" class="workspace-button ms-auto flex w-fit">ذخیره مشکل</button>
 </form>

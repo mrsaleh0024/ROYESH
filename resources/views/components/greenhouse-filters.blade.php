@@ -81,9 +81,9 @@
                 </fieldset>
                 @endif
 
-                <div class="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-white py-2">
+                <div class="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 bg-white py-2">
                     <a href="{{ route('dashboard', $search === '' ? [] : ['q' => $search]) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 hover:underline">پاک کردن فیلترها</a>
-                    <button type="submit" class="min-h-11 rounded-xl bg-green-700 px-4 text-sm font-semibold text-white">اعمال فیلترها</button>
+                    <button type="submit" class="workspace-button">اعمال فیلترها</button>
                 </div>
             </form>
         </div>

@@ -17,7 +17,7 @@
                 <textarea id="new-address" wire:model="address" rows="3" maxlength="2000" class="mt-2 w-full rounded-xl border-gray-300" placeholder="نشانی یا مسیر دسترسی به گلخانه"></textarea>
                 @error('address') <p class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>
-            <button wire:loading.attr="disabled" class="rounded-xl bg-green-700 px-5 py-3 font-semibold text-white disabled:opacity-60">ثبت گلخانه و ادامه</button>
+            <button wire:loading.attr="disabled" class="workspace-button ms-auto flex w-fit">ثبت گلخانه و ادامه</button>
         </form>
     </section>
 </div>

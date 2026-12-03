@@ -82,7 +82,7 @@
             </form>
 
             @if (! $selected->isActive() && $selected->status !== \App\Enums\UserStatus::Suspended)
-                <div class="mt-5 flex flex-wrap gap-3 border-t border-gray-200 pt-4">
+                <div class="mt-5 flex flex-wrap justify-end gap-3 border-t border-gray-200 pt-4">
                     <button type="button" wire:click="issueInvitation" wire:loading.attr="disabled" class="min-h-11 rounded-xl border px-4 text-sm font-semibold text-green-800">ساخت لینک جدید</button>
                     @if ($selected->invitation_hash)
                         <button type="button" wire:click="revokeInvitation" wire:loading.attr="disabled" class="min-h-11 rounded-xl border px-4 text-sm font-semibold text-red-700">لغو لینک دعوت</button>

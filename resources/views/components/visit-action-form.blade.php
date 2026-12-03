@@ -39,5 +39,5 @@
         </label>
     </div>
     <label class="block text-sm font-medium">نتیجه <span class="font-normal text-gray-600">(برای اقدام انجام‌شده ضروری است)</span><textarea name="result" rows="2" maxlength="6000" class="mt-1 w-full rounded-lg border-gray-300">{{ $useOld ? old('result') : $action?->result }}</textarea></label>
-    <button type="submit" class="min-h-11 rounded-xl bg-green-700 px-4 text-sm font-semibold text-white">ذخیره اقدام</button>
+    <button type="submit" class="workspace-button ms-auto flex w-fit">ذخیره اقدام</button>
 </form>

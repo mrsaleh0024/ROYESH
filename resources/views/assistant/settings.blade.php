@@ -149,7 +149,7 @@
                         <input type="checkbox" name="use_shared_embedding_key" value="1" class="rounded border-gray-400 text-green-800 focus:ring-green-700"> حذف کلید جداگانه و استفاده از کلید مشترک
                     </label>
                 @endif
-                <button class="min-h-11 rounded-xl bg-green-800 px-4 text-sm font-bold text-white sm:w-fit">ذخیره تنظیمات اتصال</button>
+                <button class="workspace-button justify-self-end">ذخیره تنظیمات اتصال</button>
             </form>
             @if ($configured || $embeddingConfigured)
                 <form method="POST" action="{{ route('admin.assistant.test') }}" class="flex flex-wrap gap-2">

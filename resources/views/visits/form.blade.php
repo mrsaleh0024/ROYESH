@@ -102,7 +102,7 @@
             @endif
             @endif
             <div class="sticky bottom-0 flex justify-end rounded-xl bg-white p-2 shadow-sm">
-                <button type="submit" x-bind:disabled="submitting" class="min-h-12 w-full rounded-xl bg-green-600 px-5 font-semibold text-white hover:bg-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 disabled:opacity-60 sm:w-auto">
+                <button type="submit" x-bind:disabled="submitting" class="workspace-button w-full sm:w-auto">
                     <span x-show="!submitting">{{ $scheduling ? 'ثبت برنامه' : ($visit?->status === 'completed' ? 'ذخیره تغییرات' : 'ثبت بازدید') }}</span>
                     <span x-show="submitting" x-cloak>در حال ذخیره…</span>
                 </button>

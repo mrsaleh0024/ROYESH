@@ -26,5 +26,5 @@
     @endif
     <label class="block text-sm font-medium">توضیح<textarea name="description" maxlength="6000" @required($kind === 'observation') rows="3" class="mt-1 w-full rounded-lg border-gray-300">{{ $useOld ? old('description') : $entry?->description }}</textarea></label>
     <x-visit-item-location :zones="$zones" :cycles="$cycles" :record="$entry" :use-old="$useOld" />
-    <button type="submit" class="min-h-11 rounded-xl bg-green-700 px-4 text-sm font-semibold text-white">ذخیره {{ \App\Models\VisitEntry::KINDS[$kind] }}</button>
+    <button type="submit" class="workspace-button ms-auto flex w-fit">ذخیره {{ \App\Models\VisitEntry::KINDS[$kind] }}</button>
 </form>

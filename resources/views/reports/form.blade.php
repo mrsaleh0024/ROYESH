@@ -136,7 +136,7 @@
                     </label>
                 </div>
             </details>
-            <button type="submit" class="min-h-12 w-full rounded-xl bg-green-700 px-4 text-sm font-semibold text-white hover:bg-green-800 sm:w-auto">ذخیره پیش‌نویس</button>
+            <button type="submit" class="workspace-button ms-auto flex w-full sm:w-fit">ذخیره پیش‌نویس</button>
         </form>
     </div>
 </x-app-layout>

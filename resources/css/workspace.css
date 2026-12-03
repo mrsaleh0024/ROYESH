@@ -299,6 +299,28 @@
 .workspace-main button:active{
     transform:translateY(1px)
 }
+.workspace-button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:.5rem;
+    min-height:2.75rem;
+    padding:.625rem 1rem;
+    border:1px solid transparent;
+    border-radius:.75rem;
+    background:var(--brand);
+    color:white;
+    font:inherit;
+    font-size:.875rem;
+    font-weight:600;
+    text-align:center;
+}
+.workspace-button:hover { background:color-mix(in srgb, var(--brand) 85%, black); }
+.workspace-button--secondary { border-color:var(--line); background:var(--surface); color:var(--brand); }
+.workspace-button--secondary:hover { background:var(--canvas); }
+.workspace-button--danger { background:var(--danger); }
+.workspace-button--danger:hover { background:color-mix(in srgb, var(--danger) 85%, black); }
+.workspace-button:disabled { opacity:.6; cursor:not-allowed; }
 .workspace-main details{
     border:1px solid var(--line);
     background:rgb(var(--theme-white)/.7);

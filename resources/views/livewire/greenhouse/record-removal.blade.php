@@ -4,11 +4,11 @@
         <section role="dialog" aria-modal="true" aria-label="تأیید حذف گلخانه" x-trap.inert.noscroll="stage > 0" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <h2 class="text-xl font-bold">حذف گلخانه و اطلاعات وابسته</h2>
             <p class="mt-4 text-sm leading-7">همه بخش‌ها، تجهیزات و سوابق کشت این گلخانه از پنل شما حذف می‌شوند. بازیابی پرونده و اطلاعات آن فقط توسط مدیر امکان‌پذیر است.</p>
-            <button type="button" x-show="stage === 1" x-on:click="await $wire.confirmFirst(); stage = 2" class="mt-5 rounded-xl bg-red-700 px-5 py-3 text-sm font-semibold text-white">متوجه شدم، ادامه حذف</button>
+            <button type="button" x-show="stage === 1" x-on:click="await $wire.confirmFirst(); stage = 2" class="workspace-button workspace-button--danger ms-auto mt-5 flex w-fit">متوجه شدم، ادامه حذف</button>
             <div x-show="stage === 2"><p class="mt-4 text-sm leading-7">برای تأیید نهایی، دکمه را ۳ ثانیه نگه دارید. رهاکردن زودتر، تأیید را لغو می‌کند.</p>
                 <button type="button" class="water-confirm mt-4" :class="{ 'is-holding': holding }" x-on:pointerdown.prevent="if ($event.button === 0) start()" x-on:pointerup.window="stop()" x-on:pointercancel.window="stop()" x-on:pointerleave="stop()" x-on:blur="stop()" x-on:keydown.space.prevent="if (!$event.repeat) start()" x-on:keydown.enter.prevent="if (!$event.repeat) start()" x-on:keyup.space.prevent="stop()" x-on:keyup.enter.prevent="stop()" x-on:contextmenu.prevent wire:loading.attr="disabled"><span class="water-fill" aria-hidden="true"></span><span class="relative">نگه دارید تا گلخانه حذف شود</span></button>
             </div>
-            <button type="button" x-on:click="stop(); stage = 0" class="mt-5 block text-sm font-semibold text-gray-700">انصراف و بازگشت</button>
+            <button type="button" x-on:click="stop(); stage = 0" class="ms-auto mt-5 block text-sm font-semibold text-gray-700">انصراف و بازگشت</button>
         </section>
     </div>
 </div>

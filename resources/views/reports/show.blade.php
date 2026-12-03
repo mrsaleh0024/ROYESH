@@ -23,7 +23,7 @@
                     @endforeach
                 </nav>
             @endif
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap justify-end gap-2">
                 @if (!$version->finalized_at && !$greenhouse->trashed())
                     @if ($actor->hasWorkspacePermission($permissions::WriteReports))
                         <a href="{{ route('reports.edit', $arguments) }}" class="{{ $button }}">ویرایش پیش‌نویس</a>
@@ -32,7 +32,7 @@
                         <form method="POST" action="{{ route('reports.finalize', $arguments) }}">
                             @csrf
                             <input type="hidden" name="version" value="{{ $version->number }}">
-                            <button class="min-h-11 rounded-xl bg-green-700 px-3 text-sm font-semibold text-white hover:bg-green-800">نهایی‌سازی گزارش</button>
+                            <button class="workspace-button">نهایی‌سازی گزارش</button>
                         </form>
                     @endif
                 @elseif (!$greenhouse->trashed() && $version->id === $versions->first()->id && $actor->hasWorkspacePermission($permissions::WriteReports))
@@ -53,12 +53,12 @@
                         <label for="report-public-url" class="text-sm font-semibold text-gray-700">نشانی لینک مشتری</label>
                         <input id="report-public-url" type="text" value="{{ $link->publicUrl() }}" readonly dir="ltr" class="block w-full min-w-0 rounded-xl border-gray-300 bg-gray-50 px-3 py-2 text-left text-sm text-gray-800">
                     </div>
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex flex-wrap justify-end gap-2">
                         <a href="{{ route('public-reports.show', $link->token, false) }}" class="{{ $button }}">مشاهده گزارش بدون کلید</a>
                         @unless ($greenhouse->trashed())
                         <form method="POST" action="{{ route('reports.sms', [...$arguments, $link->id]) }}" x-data x-on:submit="if (!confirm('پیامک این گزارش برای شماره ثبت‌شده گلخانه‌دار آماده شود؟')) $event.preventDefault()">
                             @csrf
-                            <button class="min-h-11 rounded-xl bg-green-700 px-3 text-sm font-semibold text-white hover:bg-green-800">ارسال پیامک گزارش</button>
+                            <button class="workspace-button">ارسال پیامک گزارش</button>
                         </form>
                         @endunless
                         <form method="POST" action="{{ route('reports.revoke', [...$arguments, $link->id]) }}" x-data x-on:submit="if (!confirm('دسترسی مشتری از طریق این لینک قطع شود؟')) $event.preventDefault()">
