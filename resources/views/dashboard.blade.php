@@ -74,8 +74,6 @@
 
         @if ($work)
             <x-dashboard-worklist :work="$work" />
-        @elseif ($canSeeVisits)
-            <a href="{{ route('dashboard', ['work' => 'visits']) }}#worklist" class="workspace-button workspace-button--secondary mt-6">باز کردن میز کار بازدیدها</a>
         @endif
     </div>
 </x-app-layout>

@@ -14,8 +14,8 @@
 <section id="worklist" aria-labelledby="worklist-title" class="mt-6 scroll-mt-4 overflow-hidden rounded-[1.5rem] border border-green-700/15 bg-white sm:mt-8">
     <div class="border-b border-gray-200 px-3.5 pb-3.5 pt-4 sm:px-5 sm:pt-5">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h2 id="worklist-title" class="text-lg font-bold text-gray-900 sm:text-xl">میز کار</h2>
-            <a href="#records-heading" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-green-800 hover:bg-green-50 {{ $focus }}">
+            <h2 id="worklist-title" class="text-lg font-bold text-gray-900 sm:text-xl">میز کار بازدیدها</h2>
+            <a href="{{ route('greenhouses.index') }}" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-green-800 hover:bg-green-50 {{ $focus }}">
                 گلخانه‌ها <x-line-icon name="chevron-left" class="!size-4" />
             </a>
         </div>
@@ -26,7 +26,7 @@
                     @class([
                         'grid min-w-0 content-start gap-1.5 rounded-xl border px-2 py-2.5 sm:px-3 sm:py-3',
                         'border-green-700 bg-green-50 text-green-800' => $key === $section,
-                        'border-gray-200 bg-white text-gray-700 hover:border-green-700/40 hover:bg-green-50/50' => $key !== $section,
+                        'border-gray-200 bg-white text-gray-700 hover:border-green-800 hover:bg-green-50/50' => $key !== $section,
                         $focus,
                     ])>
                     <span class="flex items-center justify-between gap-1">

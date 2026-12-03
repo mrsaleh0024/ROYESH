@@ -46,15 +46,12 @@ class DashboardController extends Controller
             return response()->json($results, headers: ['Cache-Control' => 'private, no-store']);
         }
 
-        $showWork = $canSeeVisits && $request->hasAny(['work', 'work_expert', 'work_without_action', 'work_page']);
-
         return view('dashboard', [
             'overview' => $this->overview($request, $canSeeVisits),
             'search' => $search,
             'searchResults' => $results,
             'canViewContact' => $canViewContact,
-            'canSeeVisits' => $canSeeVisits,
-            'work' => $showWork ? $worklist->forDashboard($request, $user, Greenhouse::visibleTo($user), []) : null,
+            'work' => $canSeeVisits ? $worklist->forDashboard($request, $user, Greenhouse::visibleTo($user), []) : null,
         ]);
     }
 
