@@ -49,14 +49,14 @@ class DashboardFilters
                     try {
                         JalaliDate::toGregorian($date, $key);
                     } catch (ValidationException $error) {
-                        throw $error->redirectTo(route('dashboard'));
+                        throw $error->redirectTo(route('greenhouses.index'));
                     }
                     $filters[$key] = $date;
                 }
             }
             if (isset($filters['visit_from'], $filters['visit_to']) &&
                 JalaliDate::toGregorian($filters['visit_from']) > JalaliDate::toGregorian($filters['visit_to'])) {
-                throw ValidationException::withMessages(['visit_to' => 'تاریخ پایان باید برابر یا پس از تاریخ شروع باشد.'])->redirectTo(route('dashboard'));
+                throw ValidationException::withMessages(['visit_to' => 'تاریخ پایان باید برابر یا پس از تاریخ شروع باشد.'])->redirectTo(route('greenhouses.index'));
             }
         }
 

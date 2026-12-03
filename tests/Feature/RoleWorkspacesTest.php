@@ -37,7 +37,7 @@ class RoleWorkspacesTest extends TestCase
         }
     }
 
-    public function test_both_roles_use_the_same_dashboard_with_different_actions(): void
+    public function test_both_roles_use_the_same_dashboard_and_directory_with_permission_aware_actions(): void
     {
         $this->withoutVite();
         $this->seed(RoleSeeder::class);
@@ -49,6 +49,8 @@ class RoleWorkspacesTest extends TestCase
         $this->actingAs($expert)->get(route('dashboard'))->assertOk()->assertViewIs('dashboard')
             ->assertSee($greenhouse->name)->assertDontSee('افزودن گلخانه')->assertDontSee('ویرایش پرونده');
         $this->actingAs($senior)->get(route('dashboard'))->assertOk()->assertViewIs('dashboard')
-            ->assertSee($greenhouse->name)->assertSee('افزودن گلخانه');
+            ->assertSee($greenhouse->name)->assertDontSee('افزودن گلخانه');
+        $this->get(route('greenhouses.index'))->assertOk()->assertSee('افزودن گلخانه');
+        $this->actingAs($expert)->get(route('greenhouses.index'))->assertOk()->assertDontSee('افزودن گلخانه');
     }
 }

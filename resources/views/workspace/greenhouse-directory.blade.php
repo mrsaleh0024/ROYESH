@@ -16,6 +16,34 @@
             <p role="status" class="rounded-xl bg-green-50 p-3 text-green-900">{{ session('greenhouse_notice') }}</p>
         @endif
 
+        @unless ($archived)
+            @php($directoryParams = array_filter(['q' => $search]) + $filters)
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="GET" action="{{ route('greenhouses.index') }}" role="search" class="flex min-w-0 flex-1 basis-full gap-2 sm:basis-60">
+                    @foreach ($filters as $key => $value)
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endforeach
+                    @if ($showCards)<input type="hidden" name="view" value="cards">@endif
+                    <label for="directory-search" class="sr-only">جست‌وجوی گلخانه‌ها</label>
+                    <input id="directory-search" type="search" name="q" value="{{ $search }}" maxlength="150" placeholder="{{ $showOwners ? 'نام گلخانه، مالک یا کد' : 'نام یا کد گلخانه' }}" class="min-w-0 flex-1 rounded-xl border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
+                    <button class="workspace-button">جست‌وجو</button>
+                </form>
+                <x-greenhouse-filters :filters="$filters" :options="$filterOptions" :search="$search" :can-view-contact="$showOwners" :can-see-visits="$canSeeVisits" :show-cards="$showCards" />
+                @if ($search !== '')
+                    <a href="{{ route('greenhouses.index', $filters + ($showCards ? ['view' => 'cards'] : [])) }}" class="workspace-button workspace-button--secondary">پاک کردن جست‌وجو</a>
+                @endif
+                <nav class="flex gap-1" aria-label="نمای فهرست گلخانه‌ها">
+                    <a href="{{ route('greenhouses.index', $directoryParams) }}" @unless ($showCards) aria-current="page" @endunless class="workspace-button {{ $showCards ? 'workspace-button--secondary' : '' }}">جدول</a>
+                    <a href="{{ route('greenhouses.index', $directoryParams + ['view' => 'cards']) }}" @if ($showCards) aria-current="page" @endif class="workspace-button {{ !$showCards ? 'workspace-button--secondary' : '' }}">کارت‌ها</a>
+                </nav>
+            </div>
+            @error('visit_from') <p role="alert" class="text-sm text-red-800">{{ $message }}</p> @enderror
+            @error('visit_to') <p role="alert" class="text-sm text-red-800">{{ $message }}</p> @enderror
+        @endunless
+
+        @if ($showCards)
+            @include('workspace.greenhouse-cards', ['records' => $greenhouses])
+        @else
         <div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white" tabindex="0" role="region" aria-label="جدول گلخانه‌ها">
             <table class="w-full min-w-[36rem] text-start text-sm">
                 <thead class="bg-gray-50 text-gray-700">
@@ -64,11 +92,12 @@
                             @endif
                         </tr>
                     @empty
-                        <tr><td colspan="{{ 4 + (int) $showOwners + (int) $archived }}" class="px-4 py-12 text-center text-gray-600">{{ $archived ? 'گلخانه‌ای در آرشیو نیست.' : 'گلخانه‌ای در دسترس نیست.' }}</td></tr>
+                        <tr><td colspan="{{ 4 + (int) $showOwners + (int) $archived }}" class="px-4 py-12 text-center text-gray-600">{{ $archived ? 'گلخانه‌ای در آرشیو نیست.' : ($filters !== [] || $search !== '' ? 'گلخانه‌ای مطابق جست‌وجو و فیلترها پیدا نشد.' : 'گلخانه‌ای در دسترس نیست.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        @endif
         {{ $greenhouses->links() }}
     </div>
 </x-app-layout>

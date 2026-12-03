@@ -185,10 +185,13 @@ class DashboardTest extends TestCase
         $expert->assignedGreenhouses()->attach([$matched->id, $second->id, $third->id]);
 
         foreach (['كيان', strtolower($matched->greenhouse_code)] as $search) {
-            $this->actingAs($expert)->get(route('dashboard', ['q' => $search]))->assertOk()
-                ->assertSee('گلخانه کیان')->assertDontSee('گلخانه کیان خصوصی')
-                ->assertDontSee('گلخانه سبز')->assertSee('greenhouse-search');
+            $this->actingAs($expert)->getJson(route('dashboard', ['q' => $search]))->assertOk()
+                ->assertExactJson([['id' => $matched->id, 'name' => $matched->name, 'code' => $matched->greenhouse_code, 'url' => route('greenhouses.show', $matched)]]);
         }
+        $this->getJson(route('dashboard', ['q' => ' ']))->assertOk()->assertExactJson([]);
+        $this->get(route('dashboard', ['q' => 'کیان']))->assertOk()
+            ->assertSeeInOrder(['id="greenhouse-search"', 'id="dashboard-search-results"', $matched->name, 'آخرین گلخانه‌های ویرایش‌شده'], false)
+            ->assertDontSee('id="records-heading"', false);
 
         $this->get(route('dashboard', ['q' => 'نام ناموجود']))->assertOk()
             ->assertSee('گلخانه‌ای مطابق جست‌وجو پیدا نشد.')->assertSee('پاک کردن');
@@ -210,7 +213,7 @@ class DashboardTest extends TestCase
         $otherCustomer = Customer::create(['full_name' => 'دیگری', 'mobile' => '09123456788']);
         Greenhouse::create(['customer_id' => $otherCustomer->id, 'name' => 'گلخانه خصوصی دیگر']);
 
-        $this->actingAs($owner)->get(route('dashboard'))->assertOk()
+        $this->actingAs($owner)->get(route('greenhouses.index', ['view' => 'cards']))->assertOk()
             ->assertSee('گلخانه متعلق به من')->assertDontSee('گلخانه خصوصی دیگر')
             ->assertSee(route('visits.create', $greenhouse))
             ->assertDontSee(route('greenhouses.complete', $greenhouse));
@@ -240,15 +243,16 @@ class DashboardTest extends TestCase
         $third = Greenhouse::create(['name' => 'گلخانه نسترن']);
         $expert->assignedGreenhouses()->attach([$record->id, $second->id, $third->id]);
 
-        $this->actingAs($expert)->get(route('dashboard', ['q' => '۰۹۱۲۵۵۵۱۲۳۴', 'customer' => $customer->full_name]))
-            ->assertOk()->assertDontSee($record->name)->assertDontSee('name="customer"', false);
+        $this->actingAs($expert)->getJson(route('dashboard', ['q' => '۰۹۱۲۵۵۵۱۲۳۴']))->assertOk()->assertExactJson([]);
+        $this->get(route('greenhouses.index', ['customer' => $customer->full_name]))
+            ->assertOk()->assertSee($record->name)->assertSee($second->name)->assertDontSee('name="customer"', false);
 
         $expert->forceFill(['workspace_permissions' => [WorkspacePermission::ViewContact->value]])->save();
         foreach (['مشتری ویژه', '۰۹۱۲۵۵۵۱۲۳۴', '۰۲۱-۲۲۲۲۳۳۳۳'] as $search) {
-            $this->actingAs($expert->fresh())->get(route('dashboard', ['q' => $search]))
-                ->assertOk()->assertSee($record->name)->assertDontSee($second->name);
+            $this->actingAs($expert->fresh())->getJson(route('dashboard', ['q' => $search]))
+                ->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $record->id)->assertJsonMissingPath('0.mobile');
         }
-        $this->get(route('dashboard', ['customer' => $customer->full_name]))
+        $this->get(route('greenhouses.index', ['customer' => $customer->full_name]))
             ->assertOk()->assertSee($record->name)->assertDontSee($second->name);
     }
 
@@ -273,12 +277,12 @@ class DashboardTest extends TestCase
             ]);
         }
 
-        $this->actingAs($senior)->get(route('dashboard', [
+        $this->actingAs($senior)->get(route('greenhouses.index', [
             'province' => $province->id, 'city' => $city->id, 'crop' => $crop->id, 'status' => 'active',
         ]))->assertOk()->assertSee($active->name)->assertDontSee($completed->name)->assertDontSee($inactive->name)
             ->assertDontSee($elsewhere->name)->assertSee('بازدید و مشکل');
 
-        $this->get(route('dashboard', ['county' => 101]))->assertOk()
+        $this->get(route('greenhouses.index', ['county' => 101]))->assertOk()
             ->assertSee($active->name)->assertSee($neighborRecord->name)->assertDontSee($elsewhere->name);
     }
 }

@@ -132,9 +132,10 @@ class VisitWorkspaceTest extends TestCase
         }
         $other->visits()->create(['expert_id' => $expert->id, 'type' => 'periodic', 'status' => 'completed', 'visited_at' => $day->copy()->addDay()]);
         $date = JalaliDate::fromGregorian($day);
-        $this->actingAs($expert)->get(route('dashboard', ['open_issue' => '1', 'visit_from' => $date, 'visit_to' => $date]))
+        $this->actingAs($expert)->get(route('greenhouses.index', ['open_issue' => '1', 'visit_from' => $date, 'visit_to' => $date]))
             ->assertOk()
-            ->assertViewHas('records', fn ($records) => $records->pluck('id')->all() === [$greenhouse->id])
+            ->assertViewHas('greenhouses', fn ($records) => $records->pluck('id')->all() === [$greenhouse->id]);
+        $this->get(route('dashboard', ['work' => 'issues']))->assertOk()
             ->assertViewHas('work', fn ($work) => $work['counts']['issues'] === 2);
     }
 

@@ -1,4 +1,4 @@
-@props(['filters', 'options', 'search', 'canViewContact', 'canSeeVisits'])
+@props(['filters', 'options', 'search', 'canViewContact', 'canSeeVisits', 'showCards' => false])
 
 <div x-data="{ province: @js((string) ($filters['province'] ?? '')), county: @js((string) ($filters['county'] ?? '')), city: @js((string) ($filters['city'] ?? '')) }">
     <button type="button" x-on:click="$refs.dialog.showModal()" aria-haspopup="dialog"
@@ -17,7 +17,8 @@
                 <button type="button" autofocus x-on:click="$refs.dialog.close()" class="min-h-11 rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100">بستن</button>
             </div>
 
-            <form method="GET" action="{{ route('dashboard') }}" class="space-y-4">
+            <form method="GET" action="{{ route('greenhouses.index') }}" class="space-y-4">
+                @if ($showCards)<input type="hidden" name="view" value="cards">@endif
                 @if ($search !== '')
                     <input type="hidden" name="q" value="{{ $search }}">
                 @endif
@@ -82,7 +83,7 @@
                 @endif
 
                 <div class="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 bg-white py-2">
-                    <a href="{{ route('dashboard', $search === '' ? [] : ['q' => $search]) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 hover:underline">پاک کردن فیلترها</a>
+                    <a href="{{ route('greenhouses.index', array_filter(['q' => $search, 'view' => $showCards ? 'cards' : null])) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 hover:underline">پاک کردن فیلترها</a>
                     <button type="submit" class="workspace-button">اعمال فیلترها</button>
                 </div>
             </form>

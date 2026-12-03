@@ -14,49 +14,47 @@ use App\Services\DashboardWorklist;
 use App\Services\VisitWorkspace;
 use App\Support\PersianText;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, DashboardFilters $dashboardFilters, VisitWorkspace $visits, DashboardWorklist $worklist): View
+    public function __invoke(Request $request, DashboardFilters $dashboardFilters, VisitWorkspace $visits, DashboardWorklist $worklist): View|JsonResponse
     {
         $user = $request->user();
-        $canEdit = $user->hasWorkspacePermission(WorkspacePermission::EditGreenhouse);
         $canViewContact = $user->hasWorkspacePermission(WorkspacePermission::ViewContact);
-        $visibleGreenhouses = Greenhouse::visibleTo($user);
-        $filterOptions = $dashboardFilters->options($visibleGreenhouses);
         $canSeeVisits = $visits->canSeeHistory($user);
-        $filters = $dashboardFilters->read($request, $canViewContact, $canSeeVisits);
         $search = $dashboardFilters->text($request, 'q');
-        $normalizedSearch = PersianText::normalize($search);
-        if ($normalizedSearch !== '') {
-            $dashboardFilters->search($visibleGreenhouses, $normalizedSearch, $canViewContact);
+        $normalized = PersianText::normalize($search);
+        $results = collect();
+        if ($normalized !== '') {
+            $matches = Greenhouse::visibleTo($user);
+            $dashboardFilters->search($matches, $normalized, $canViewContact);
+            $results = $matches->orderBy('name')->orderBy('id')->limit(8)
+                ->get(['id', 'name', 'greenhouse_code'])
+                ->map(fn (Greenhouse $record) => [
+                    'id' => $record->id,
+                    'name' => $record->name,
+                    'code' => $record->greenhouse_code,
+                    'url' => route('greenhouses.show', $record),
+                ]);
         } else {
             $search = '';
         }
-        $params = $search === '' ? $filters : ['q' => $search] + $filters;
-        $work = $canSeeVisits ? $worklist->forDashboard($request, $user, Greenhouse::visibleTo($user), $params) : null;
 
-        $dashboardFilters->apply($visibleGreenhouses, $filters);
-        $records = $visibleGreenhouses
-            ->select('id', 'greenhouse_code', 'name', 'area_m2', 'status', 'completeness_percent', 'updated_at')
-            ->withCount('zones')
-            ->with(['zones' => fn ($query) => $query->select('id', 'greenhouse_id', 'name', 'code', 'area_m2', 'capacity_plants', 'status')->orderBy('id')->limit(6)])
-            ->orderByDesc('updated_at')->orderByDesc('id')->paginate(9)->appends($params);
+        if ($request->expectsJson()) {
+            return response()->json($results, headers: ['Cache-Control' => 'private, no-store']);
+        }
+
+        $showWork = $canSeeVisits && $request->hasAny(['work', 'work_expert', 'work_without_action', 'work_page']);
 
         return view('dashboard', [
-            'overview' => $params === [] ? $this->overview($request, $canSeeVisits) : [],
-            'records' => $records,
+            'overview' => $this->overview($request, $canSeeVisits),
             'search' => $search,
+            'searchResults' => $results,
             'canViewContact' => $canViewContact,
             'canSeeVisits' => $canSeeVisits,
-            'filters' => $filters,
-            'filterOptions' => $filterOptions,
-            'canEdit' => $canEdit,
-            'work' => $work,
-            'archivedRecords' => $user->isSeniorExpert()
-                ? Greenhouse::onlyTrashed()->select('id', 'name', 'greenhouse_code')->latest('deleted_at')->paginate(10, ['*'], 'archived')->appends($params)
-                : collect(),
+            'work' => $showWork ? $worklist->forDashboard($request, $user, Greenhouse::visibleTo($user), []) : null,
         ]);
     }
 

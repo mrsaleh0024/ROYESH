@@ -1,4 +1,5 @@
 import catalogFilter from './catalog-filter';
+import dashboardSearch from './dashboard-search';
 import formAccordion from './form-accordion';
 import jalaliCalendar from './jalali-calendar';
 import assistantChat from './assistant-chat';
@@ -16,6 +17,7 @@ import recordPrompts from './record-prompts';
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('recordPrompts', recordPrompts);
     window.Alpine.data('catalogFilter', catalogFilter);
+    window.Alpine.data('dashboardSearch', dashboardSearch);
     window.Alpine.data('formAccordion', formAccordion);
     window.Alpine.data('jalaliCalendar', jalaliCalendar);
     window.Alpine.data('assistantChat', assistantChat);
