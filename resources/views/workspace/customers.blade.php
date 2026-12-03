@@ -1,6 +1,16 @@
 <x-app-layout title="مشتریان">
     <div class="space-y-5 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
         <x-workspace-page-heading title="مشتریان" icon="users" :count="$customers->total().' مشتری'" />
+        <form action="{{ route('customers.index') }}" class="flex max-w-xl items-end gap-2">
+            <div class="min-w-0 flex-1">
+                <x-input-label for="customer-search" value="جست‌وجوی مشتریان" />
+                <x-text-input id="customer-search" name="q" type="search" maxlength="150" :value="$search" placeholder="نام، کد یا موبایل" class="mt-1 w-full" />
+            </div>
+            <button class="workspace-button workspace-button--primary" type="submit">جست‌وجو</button>
+        </form>
+        @if ($search !== '')
+            <a href="{{ route('customers.index') }}" class="inline-block text-sm font-semibold text-green-800 underline">نمایش همه مشتریان</a>
+        @endif
         <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             @forelse ($customers as $customer)
                 <li class="min-w-0">
@@ -14,7 +24,7 @@
                     </a>
                 </li>
             @empty
-                <li class="col-span-full rounded-xl border border-gray-200 bg-white px-5 py-12 text-center text-sm text-gray-600">مشتری در دسترس نیست.</li>
+                <li class="col-span-full rounded-xl border border-gray-200 bg-white px-5 py-12 text-center text-sm text-gray-600">{{ $search === '' ? 'مشتری در دسترس نیست.' : 'مشتری مطابق جست‌وجو یافت نشد.' }}</li>
             @endforelse
         </ul>
         {{ $customers->links() }}

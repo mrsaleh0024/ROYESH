@@ -6,6 +6,7 @@ use App\Enums\WorkspacePermission;
 use App\Models\Customer;
 use App\Models\Greenhouse;
 use App\Services\DashboardFilters;
+use App\Support\Mobile;
 use App\Support\PersianText;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -56,12 +57,26 @@ class WorkspaceSectionController extends Controller
         ]);
     }
 
-    public function customers(Request $request): View
+    public function customers(Request $request, DashboardFilters $filters): View
     {
         Gate::authorize('viewAny', Customer::class);
+        $search = $filters->text($request, 'q');
+        $normalized = PersianText::normalize($search);
+        $customers = Customer::visibleTo($request->user());
+
+        if ($normalized !== '') {
+            $customers->where(function ($matches) use ($normalized): void {
+                $matches->whereLike('search_text', '%'.$normalized.'%');
+                $mobile = Mobile::normalize($normalized);
+                if (ctype_digit($mobile)) {
+                    $matches->orWhereLike('mobile', '%'.$mobile.'%');
+                }
+            });
+        }
 
         return view('workspace.customers', [
-            'customers' => Customer::visibleTo($request->user())->orderBy('full_name')->orderBy('id')->paginate(15),
+            'search' => $search,
+            'customers' => $customers->orderBy('full_name')->orderBy('id')->paginate(15)->appends(['q' => $search]),
         ]);
     }
 
