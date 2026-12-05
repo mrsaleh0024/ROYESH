@@ -33,7 +33,7 @@ class AssistantGateway
         return hash('sha256', json_encode([$connection['url'], $connection['model'], $connection['dimensions']], JSON_THROW_ON_ERROR));
     }
 
-    public function embedding(array $facts, string $key, ?int $userId = null, ?array $connection = null): ?array
+    public function embedding(array $facts, #[\SensitiveParameter] string $key, ?int $userId = null, ?array $connection = null): ?array
     {
         $connection ??= $this->connection('embedding');
         $payload = ['input' => json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)];
@@ -54,7 +54,7 @@ class AssistantGateway
         });
     }
 
-    public function answer(string $mode, array $context, array $evidence, string $key, int $userId, ?array $connection = null): ?array
+    public function answer(string $mode, array $context, array $evidence, #[\SensitiveParameter] string $key, int $userId, ?array $connection = null): ?array
     {
         $connection ??= $this->connection('answer');
         $instructions = config('assistant.answer_instructions');
@@ -236,7 +236,7 @@ class AssistantGateway
         return $reason.(str_starts_with($status, 'http_') ? ' HTTP '.substr($status, 5) : '');
     }
 
-    private function request(string $endpoint, string $operation, array $connection, array $data, string $key, ?int $userId, callable $parse): ?array
+    private function request(string $endpoint, string $operation, array $connection, array $data, #[\SensitiveParameter] string $key, ?int $userId, callable $parse): ?array
     {
         $this->lastError = null;
         $started = hrtime(true);

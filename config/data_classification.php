@@ -66,6 +66,7 @@ return [
         'report_links' => [
             'id' => 'internal', 'report_version_id' => 'internal', 'token' => 'credential',
             'code_fingerprint' => 'credential', 'code' => 'credential', 'mobile' => 'pii',
+            'recipient_id' => 'internal', 'expires_at' => 'internal',
             'revoked_at' => 'internal', 'last_sms_at' => 'internal', 'created_at' => 'internal', 'updated_at' => 'internal',
         ],
         'report_branding' => ['id' => 'internal', 'assets' => 'pii'],
@@ -190,6 +191,10 @@ return [
             'id' => 'internal', 'greenhouse_id' => 'internal', 'customer_id' => 'internal', 'actor_id' => 'internal',
             'kind' => 'internal', 'status' => 'internal', 'title' => 'internal', 'message' => 'internal',
             'scheduled_at' => 'internal', 'processed_at' => 'internal', 'created_at' => 'internal', 'updated_at' => 'internal',
+        ],
+        'sms_templates' => [
+            'id' => 'internal', 'name' => 'internal', 'body' => 'internal',
+            'created_at' => 'internal', 'updated_at' => 'internal',
         ],
         'customer_user' => [
             'id' => 'safe',

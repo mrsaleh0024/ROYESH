@@ -87,6 +87,9 @@ class AssistantWorkspaceTest extends TestCase
         $this->actingAs($senior)->put(route('admin.assistant.update'), ['api_key' => $key])->assertRedirect();
         $this->assertSame($key, AssistantSetting::sole()->api_key);
         $this->assertNotSame($key, AssistantSetting::sole()->getRawOriginal('api_key'));
+        $this->get(route('admin.assistant'))->assertOk()->assertDontSee($key);
+        $this->put(route('admin.assistant.update'), ['api_key' => 'secret includes spaces'])
+            ->assertSessionHasErrors('api_key')->assertSessionMissing('_old_input.api_key');
         $this->artisan('assistant:sync')->assertSuccessful();
         $this->assertDatabaseCount('assistant_sources', 3);
 
