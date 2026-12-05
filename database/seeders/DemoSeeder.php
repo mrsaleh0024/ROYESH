@@ -56,6 +56,10 @@ class DemoSeeder extends Seeder
                     $expert->assignedGreenhouses()->attach($record->id);
                 }
 
+                $record->schedules()->create([
+                    'kind' => 'event', 'status' => 'recorded', 'title' => 'بررسی برنامه کشت',
+                    'actor_id' => $assigned ? $expert->id : $senior->id, 'scheduled_at' => now()->addDay(),
+                ]);
                 $this->visitsAndReport($record, $assigned ? $expert : $senior, $crop === 'tomato', $mobile);
             }
 
