@@ -24,7 +24,47 @@
         }
         this.page = Math.min(this.page, Math.max(1, Math.ceil(this.rows.length / 4)));
     },
-    navigate(key) { this.section = key; this.refresh(); this.sync() },
+    navigate(key) {
+        if (this.section === key) return;
+        this.section = key;
+        this.refresh();
+        this.sync();
+        this.animateResults();
+    },
+    changeExpert(value) {
+        if (this.expert === value) return;
+        this.expert = value;
+        this.refresh();
+        this.sync();
+        this.animateResults();
+        this.animateIn(this.$refs.queues, 'translateY(2px)');
+    },
+    toggleWithoutAction() {
+        this.withoutAction = !this.withoutAction;
+        this.refresh();
+        this.sync();
+        this.animateResults();
+    },
+    paginate(direction) {
+        const next = this.page + direction;
+        if (next < 1 || next > Math.ceil(this.rows.length / 4)) return;
+        this.page = next;
+        this.sync();
+        this.animateResults(direction);
+    },
+    animateResults(direction = 0) {
+        this.animateIn(this.$refs.results, direction ? 'translateX(' + (-direction * 8) + 'px)' : 'translateY(5px)');
+    },
+    animateIn(element, offset) {
+        if (!element?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        this.$nextTick(() => {
+            element.getAnimations().forEach(animation => animation.cancel());
+            element.animate(
+                [{ opacity: 0.72, transform: offset }, { opacity: 1, transform: 'none' }],
+                { duration: 180, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' },
+            );
+        });
+    },
     sync() {
         const url = new URL(location.href);
         for (const [key, value] of Object.entries({work: this.section, work_expert: this.expert, work_page: this.page > 1 ? this.page : '', work_without_action: this.withoutAction ? '1' : ''})) {
@@ -42,11 +82,11 @@
                 گلخانه‌ها <x-line-icon name="chevron-left" class="!size-4" />
             </a>
         </div>
-        <nav aria-label="فهرست‌های میز کار" class="grid grid-cols-3 gap-1.5 sm:gap-2 xl:grid-cols-1">
+        <nav x-ref="queues" aria-label="فهرست‌های میز کار" class="grid grid-cols-3 gap-1.5 sm:gap-2 xl:grid-cols-1">
             @foreach ($sections as $key => $item)
                 <button type="button" @click="navigate('{{ $key }}')" :aria-pressed="section === '{{ $key }}'"
                     :class="section === '{{ $key }}' ? 'border-green-800 bg-green-800 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-green-800'"
-                    class="grid min-w-0 content-start gap-1.5 rounded-xl border px-2 py-2.5 sm:px-3 xl:flex xl:flex-row-reverse xl:items-center xl:justify-between {{ $focus }}">
+                    class="grid min-w-0 content-start gap-1.5 rounded-xl border px-2 py-2.5 motion-safe:transition-colors motion-safe:duration-150 sm:px-3 xl:flex xl:flex-row-reverse xl:items-center xl:justify-between {{ $focus }}">
                     <span class="flex items-center justify-between gap-1 xl:gap-2">
                         <x-line-icon :name="$item['icon']" class="!size-4 sm:!size-5" />
                         <bdi x-text="number(counts.{{ $key }})" class="text-lg font-bold leading-none tabular-nums sm:text-2xl">{{ $persian(number_format($work['counts'][$key], thousands_separator: '٬')) }}</bdi>
@@ -61,7 +101,7 @@
         @if ($work['experts']->count() > 1)
             <div class="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-gray-50 p-3">
                 <label for="work-expert" class="col-span-2 sm:col-span-1 flex items-center gap-1.5 text-xs font-semibold text-gray-800"><x-line-icon name="users" class="!size-4 text-green-900" />کارشناس مسئول</label>
-                <select id="work-expert" x-model="expert" @change="expert = $event.target.value; refresh(); sync()" name="work_expert" class="min-h-11 min-w-0 flex-1 max-w-sm rounded-lg border-gray-300 bg-white ps-2 text-base focus:border-green-800 focus:ring-green-800 sm:text-sm">
+                <select id="work-expert" :value="expert" @change="changeExpert($event.target.value)" name="work_expert" class="min-h-11 min-w-0 flex-1 max-w-sm rounded-lg border-gray-300 bg-white ps-2 text-base focus:border-green-800 focus:ring-green-800 sm:text-sm">
                     <option value="">همه کارشناسان</option>
                     @foreach ($work['experts'] as $expert)
                         <option value="{{ $expert->id }}" @selected($work['expert']?->id === $expert->id)>{{ $expert->name }}</option>
@@ -72,30 +112,32 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="py-2 text-sm font-bold" x-text="({issues: 'مشکلات در جریان', visits: 'بازدیدهای برنامه‌ریزی‌شده', actions: 'اقدام‌های انجام‌شده در انتظار نتیجه'})[section]"></h3>
-            <button x-cloak x-show="section === 'issues' && counts.issues" @click="withoutAction = !withoutAction; refresh(); sync()" :aria-pressed="withoutAction" class="min-h-11 px-2 text-xs font-semibold text-green-800" x-text="withoutAction ? 'نمایش همه مشکلات' : 'فقط بدون اقدام'"></button>
+            <button x-cloak x-show="section === 'issues' && counts.issues" @click="toggleWithoutAction()" :aria-pressed="withoutAction" class="min-h-11 rounded-lg px-2 text-xs font-semibold text-green-800 hover:bg-green-50 motion-safe:transition-colors motion-safe:duration-150" x-text="withoutAction ? 'نمایش همه مشکلات' : 'فقط بدون اقدام'"></button>
         </div>
-        <p x-cloak x-show="!rows.length" class="rounded-xl border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-700" x-text="({issues: 'مشکلی با این فیلتر پیدا نشد.', visits: 'هنوز موعد بازدیدی در انتظار انجام نیست.', actions: 'اقدامی در انتظار ثبت نتیجه نیست.'})[section]"></p>
-        <ul class="divide-y divide-gray-200" aria-live="polite">
-            <template x-for="item in rows.slice((page - 1) * 4, page * 4)" :key="item.url">
-                <li>
-                    <a :href="item.url" class="flex min-h-14 items-center justify-between gap-3 rounded-lg px-2 py-3 hover:bg-green-50 {{ $focus }}">
-                        <div class="min-w-0 break-words">
-                            <p class="text-sm font-bold" x-text="item.title"></p>
-                            <p class="text-xs leading-6 text-gray-700" x-text="[section !== 'visits' ? item.greenhouse : '', section === 'issues' && item.days_open != null ? (item.days_open ? number(item.days_open) + ' روز باز' : 'ثبت امروز') : item.date?.replace(/[0-9]/g, digit => number(digit))].filter(Boolean).join(' · ')"></p>
-                            <p class="text-xs leading-5 text-gray-600" x-text="item.detail"></p>
-                        </div>
-                        @if ($work['canRecord'])
-                            <span class="sr-only" x-show="section === 'visits'">ثبت انجام بازدید</span>
-                        @endif
-                        <span class="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold" :class="item.status === 'عقب‌افتاده' ? 'bg-amber-100 text-amber-950' : 'bg-green-50 text-green-800'" x-text="item.status"></span>
-                    </a>
-                </li>
-            </template>
-        </ul>
+        <div x-ref="results" aria-live="polite">
+            <p x-cloak x-show="!rows.length" class="rounded-xl border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-700" x-text="({issues: 'مشکلی با این فیلتر پیدا نشد.', visits: 'هنوز موعد بازدیدی در انتظار انجام نیست.', actions: 'اقدامی در انتظار ثبت نتیجه نیست.'})[section]"></p>
+            <ul class="divide-y divide-gray-200">
+                <template x-for="item in rows.slice((page - 1) * 4, page * 4)" :key="item.url">
+                    <li>
+                        <a :href="item.url" class="flex min-h-14 items-center justify-between gap-3 rounded-lg px-2 py-3 hover:bg-green-50 motion-safe:transition-colors motion-safe:duration-150 {{ $focus }}">
+                            <div class="min-w-0 break-words">
+                                <p class="text-sm font-bold" x-text="item.title"></p>
+                                <p class="text-xs leading-6 text-gray-700" x-text="[section !== 'visits' ? item.greenhouse : '', section === 'issues' && item.days_open != null ? (item.days_open ? number(item.days_open) + ' روز باز' : 'ثبت امروز') : item.date?.replace(/[0-9]/g, digit => number(digit))].filter(Boolean).join(' · ')"></p>
+                                <p class="text-xs leading-5 text-gray-600" x-text="item.detail"></p>
+                            </div>
+                            @if ($work['canRecord'])
+                                <span class="sr-only" x-show="section === 'visits'">ثبت انجام بازدید</span>
+                            @endif
+                            <span class="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold" :class="item.status === 'عقب‌افتاده' ? 'bg-amber-100 text-amber-950' : 'bg-green-50 text-green-800'" x-text="item.status"></span>
+                        </a>
+                    </li>
+                </template>
+            </ul>
+        </div>
         <nav x-cloak x-show="rows.length > 4" aria-label="صفحه‌بندی میز کار" class="mt-2 flex items-center gap-3 border-t pt-2 text-sm text-green-800">
-            <button @click="page--; sync()" :disabled="page <= 1" class="min-h-11 rounded-lg px-2 disabled:opacity-40">موارد قبلی</button>
+            <button @click="paginate(-1)" :disabled="page <= 1" class="min-h-11 rounded-lg px-2 enabled:hover:bg-green-50 disabled:opacity-40 motion-safe:transition-colors motion-safe:duration-150">موارد قبلی</button>
             <span x-text="number(page) + ' / ' + number(Math.ceil(rows.length / 4))"></span>
-            <button @click="page++; sync()" :disabled="page * 4 >= rows.length" class="min-h-11 rounded-lg px-2 disabled:opacity-40">موارد بعدی</button>
+            <button @click="paginate(1)" :disabled="page * 4 >= rows.length" class="min-h-11 rounded-lg px-2 enabled:hover:bg-green-50 disabled:opacity-40 motion-safe:transition-colors motion-safe:duration-150">موارد بعدی</button>
         </nav>
     </div>
 </section>
