@@ -23,8 +23,8 @@ class ReportWorkspaceTest extends TestCase
     public function test_overview_filters_visible_reports_by_greenhouse_owner_and_latest_report_date(): void
     {
         $this->withoutVite();
-        $primary = Customer::create(['full_name' => 'مشتری گزارش']);
-        $owner = Customer::create(['full_name' => 'مالک دوم']);
+        $primary = Customer::create(['full_name' => 'مشتری گزارش', 'mobile' => '09120000001']);
+        $owner = Customer::create(['full_name' => 'مالک دوم', 'mobile' => '09120000002']);
         $greenhouse = Greenhouse::create(['name' => 'گلخانه نارون', 'customer_id' => $primary->id]);
         $greenhouse->additionalOwners()->attach($owner);
         $other = Greenhouse::create(['name' => 'گلخانه سپیدار', 'customer_id' => $primary->id]);

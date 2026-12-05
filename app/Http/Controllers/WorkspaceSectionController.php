@@ -200,7 +200,7 @@ class WorkspaceSectionController extends Controller
             try {
                 $gregorian = JalaliDate::toGregorian($date, 'report_date');
                 $filters['report_date'] = JalaliDate::fromGregorian($gregorian);
-                $reports->whereHas('latestVersion', fn ($version) => $version->where('report_date', $gregorian));
+                $reports->whereHas('latestVersion', fn ($version) => $version->whereDate('report_date', $gregorian));
             } catch (ValidationException $exception) {
                 $dateError = $exception->errors()['report_date'][0];
             }
