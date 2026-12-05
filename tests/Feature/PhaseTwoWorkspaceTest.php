@@ -174,6 +174,7 @@ class PhaseTwoWorkspaceTest extends TestCase
         $this->assertDatabaseHas('greenhouse_user', ['user_id' => $expert->id, 'greenhouse_id' => $greenhouse->id]);
         $this->assertSame('09123456789', $greenhouse->contact_mobile);
         $this->assertSame('نشانی نمونه', $greenhouse->address);
+        $this->assertNull($greenhouse->customer_id);
         $this->get(route('greenhouses.show', $greenhouse))->assertOk()
             ->assertDontSee('09123456789')->assertDontSee('نشانی نمونه');
         foreach (['گلخانه شمال', 'گلخانه جنوب'] as $name) {
@@ -188,6 +189,27 @@ class PhaseTwoWorkspaceTest extends TestCase
         $this->getJson(route('dashboard', ['q' => '09123456789']))->assertOk()->assertJsonFragment(['id' => $greenhouse->id]);
         $this->actingAs($expert);
         $this->get(route('greenhouses.complete', $greenhouse))->assertForbidden();
+    }
+
+    public function test_senior_can_create_the_owner_and_greenhouse_together(): void
+    {
+        $this->withoutVite();
+        $senior = $this->account(Role::SuperAdmin);
+        $province = CatalogItem::create(['type' => 'province', 'slug' => 'owner-province', 'label_fa' => 'استان نمونه', 'status' => 'approved']);
+        $city = CatalogItem::create(['type' => 'city', 'slug' => 'owner-city', 'label_fa' => 'شهر نمونه', 'parent_id' => $province->id, 'status' => 'approved']);
+        Customer::create(['full_name' => 'مالک موجود', 'mobile' => '09123456789']);
+
+        $form = Livewire::actingAs($senior)->test(CreateGreenhouse::class)
+            ->set('province_id', (string) $province->id)->set('city', (string) $city->id)->set('name', 'گلخانه با مالک')
+            ->set('includeCustomer', true)->set('customer.full_name', 'مالک جدید')->set('customer.mobile', '09123456789');
+        $form->call('save')->assertHasErrors('customer.mobile');
+        $this->assertDatabaseMissing('greenhouses', ['name' => 'گلخانه با مالک']);
+        $this->assertDatabaseMissing('customers', ['full_name' => 'مالک جدید']);
+
+        $form->set('customer.mobile', '۰۹۱۲۳۴۵۶۷۸۰')->call('save')->assertHasNoErrors();
+        $customer = Customer::where('full_name', 'مالک جدید')->sole();
+        $this->assertDatabaseHas('greenhouses', ['name' => 'گلخانه با مالک', 'customer_id' => $customer->id]);
+        $this->assertSame('09123456780', $customer->mobile);
     }
 
     public function test_lab_permission_exposes_measurements_only_inside_authorized_greenhouses(): void
