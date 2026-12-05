@@ -9,6 +9,21 @@
         <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name', 'Hookaro') }}</title>
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @unless (request()->routeIs('assistant.panel'))
+            <script type="speculationrules">
+                {
+                    "prefetch": [{
+                        "where": {
+                            "and": [
+                                { "href_matches": "/*" },
+                                { "selector_matches": "a[data-prefetch-page]:not([aria-current]):not([target]):not([download])" }
+                            ]
+                        },
+                        "eagerness": "moderate"
+                    }]
+                }
+            </script>
+        @endunless
     </head>
     <body class="font-sans antialiased">
         @if(request()->routeIs('assistant.general', 'assistant.panel', 'assistant.conversations.*'))

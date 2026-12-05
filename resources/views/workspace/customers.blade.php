@@ -49,7 +49,7 @@
         <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             @forelse ($customers as $customer)
                 <li class="min-w-0">
-                    <a href="{{ route('customers.show', $customer) }}" class="group flex h-full flex-col gap-3 rounded-2xl border border-green-950/10 bg-white p-3.5 text-sm hover:border-green-950/25 hover:bg-green-50/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-800 sm:p-4">
+                    <a href="{{ route('customers.show', $customer) }}" data-prefetch-page class="group flex h-full flex-col gap-3 rounded-2xl border border-green-950/10 bg-white p-3.5 text-sm hover:border-green-950/25 hover:bg-green-50/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-800 sm:p-4">
                         <div class="flex min-w-0 items-center gap-3">
                             <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-green-950/[.07] text-green-900"><x-line-icon :name="$customer->customer_type === 'company' ? 'users' : 'user'" /></span>
                             <div class="min-w-0 flex-1">

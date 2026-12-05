@@ -42,7 +42,7 @@ new class extends Component
         <nav class="sidebar-links">
             @foreach ($items as $item)
                 @php($active = request()->routeIs($item['active'] ?? $item['route']))
-                <a href="{{ route($item['route']) }}" @click="menuOpen = false" @if($active) aria-current="page" @endif class="sidebar-link {{ $active ? 'is-active' : '' }}" title="{{ $item['label'] }}"><x-line-icon :name="$item['icon']" /><span>{{ $item['label'] }}</span><x-line-icon name="chevron-left" class="sidebar-link-chevron" /></a>
+                <a href="{{ route($item['route']) }}" @unless($item['route'] === 'assistant.general') data-prefetch-page @endunless @click="menuOpen = false" @if($active) aria-current="page" @endif class="sidebar-link {{ $active ? 'is-active' : '' }}" title="{{ $item['label'] }}"><x-line-icon :name="$item['icon']" /><span>{{ $item['label'] }}</span><x-line-icon name="chevron-left" class="sidebar-link-chevron" /></a>
             @endforeach
         </nav>
         <div class="sidebar-bottom"><div class="sidebar-note"><x-line-icon name="sprout" /><p>هر دوره کشت،<br><strong>یک تجربه ارزشمند.</strong></p></div><button wire:click="logout" wire:loading.attr="disabled" class="sidebar-link sidebar-logout" title="خروج از حساب"><x-line-icon name="log-out" /><span>خروج از حساب</span></button></div>
