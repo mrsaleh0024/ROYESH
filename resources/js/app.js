@@ -1,3 +1,4 @@
+import './pwa-install';
 import { confirmAction } from './action-confirmation';
 import { setFieldError, showFormErrors } from './form-feedback';
 import catalogFilter from './catalog-filter';

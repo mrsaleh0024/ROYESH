@@ -21,6 +21,9 @@
             <div data-page-entry class="auth-card w-full {{ $maxWidth ?? 'max-w-md' }} rounded-xl bg-white p-6 sm:p-8">
                 {{ $slot }}
             </div>
+            @if (request()->routeIs('login'))
+                <div class="mt-4"><x-pwa-install /></div>
+            @endif
         </div>
     </body>
 </html>

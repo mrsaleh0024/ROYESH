@@ -6,9 +6,12 @@
                     <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">داشبورد</h1>
                     <p class="mt-1 break-words text-sm text-gray-700">{{ auth()->user()->name }}، خوش آمدید</p>
                 </div>
-                <a href="{{ route('greenhouses.index') }}" class="workspace-button workspace-button--secondary">
-                    <x-line-icon name="warehouse" /> فهرست گلخانه‌ها
-                </a>
+                <div class="flex flex-wrap items-start gap-2">
+                    <a href="{{ route('greenhouses.index') }}" class="workspace-button workspace-button--secondary">
+                        <x-line-icon name="warehouse" /> فهرست گلخانه‌ها
+                    </a>
+                    <x-pwa-install />
+                </div>
             </div>
             <div class="mt-5 max-w-2xl" x-data="dashboardSearch(@js($search))" @keydown.escape="clear()">
                 <form method="GET" action="{{ route('dashboard') }}" role="search" @submit.prevent="run()">
