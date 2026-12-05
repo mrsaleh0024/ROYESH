@@ -1,6 +1,6 @@
 <x-app-layout title="مشتریان">
     <div class="space-y-5 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
-        <a href="{{ route('dashboard') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-green-900 hover:bg-green-50"><x-line-icon name="arrow-right" class="!size-4" />بازگشت به داشبورد</a>
+        <a href="{{ route('dashboard') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-green-900 hover:bg-green-50"><x-line-icon name="layout-dashboard" class="!size-4" />بازگشت به داشبورد</a>
         <x-workspace-page-heading title="مشتریان" icon="users" :count="$customers->total().' مشتری'">
             @can('create', \App\Models\Customer::class)
                 <a href="{{ route('customers.create') }}" class="workspace-button workspace-button--secondary ms-auto"><x-assistant-icon name="plus" /> افزودن مشتری</a>

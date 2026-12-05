@@ -18,6 +18,8 @@
             <livewire:layout.navigation />
 
             <main id="main-content" class="workspace-main">
+                <x-workspace-breadcrumbs />
+
                 @isset($header)
                     <header class="bg-white px-4 py-6 shadow sm:px-6 lg:px-8">
                         {{ $header }}

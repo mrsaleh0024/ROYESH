@@ -31,6 +31,7 @@
 .assistant-embedded-actions { display: none; }
 .assistant-embedded .workspace-shell { display: block; height: auto; min-height: 100dvh; }
 .assistant-embedded .workspace-shell > :not(main),
+.assistant-embedded .workspace-breadcrumbs,
 .assistant-embedded .assistant-full-heading,
 .assistant-embedded .assistant-conversation-history { display: none; }
 .assistant-embedded .workspace-shell > main { display: block; margin: 0; padding: 0; }

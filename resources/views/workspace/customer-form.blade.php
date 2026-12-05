@@ -3,7 +3,7 @@
 
 <x-app-layout :title="$title">
     <div class="space-y-5 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
-        <a href="{{ $back }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-green-900 hover:bg-green-50"><x-line-icon name="arrow-right" class="!size-4" />بازگشت</a>
+        <a href="{{ $back }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-green-900 hover:bg-green-50"><x-line-icon name="arrow-left" class="!size-4 rotate-180" />بازگشت</a>
         <x-workspace-page-heading :title="$title" icon="user" />
         <form method="POST" action="{{ $customer->exists ? route('customers.update', $customer) : route('customers.store') }}" class="max-w-3xl space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
             @csrf

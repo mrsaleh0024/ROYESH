@@ -61,9 +61,12 @@ export default function assistantHistory(activeConversation) {
             const deletingActive = row.getAttribute('aria-current') === 'page';
             const draftUrl = this.$refs.newThread.href;
 
-            return this.mutate(form, (_result, draft) => {
+            return this.mutate(form, (_result, replacement) => {
                 if (deletingActive) {
-                    this.$root.querySelector('.assistant-conversation-body').replaceWith(draft);
+                    this.$root.querySelector('.assistant-conversation-body').replaceWith(replacement.draft);
+                    if (replacement.breadcrumbs) {
+                        document.querySelector('.workspace-breadcrumbs')?.replaceWith(replacement.breadcrumbs);
+                    }
                     history.replaceState(null, '', draftUrl);
                     this.activeConversation = false;
 
@@ -85,7 +88,7 @@ export default function assistantHistory(activeConversation) {
                 const draft = page.querySelector('.assistant-conversation-body');
                 if (!draft) throw new Error('Draft missing');
 
-                return draft;
+                return { draft, breadcrumbs: page.querySelector('.workspace-breadcrumbs') };
             } : null);
         },
     };
