@@ -28,6 +28,9 @@ class PublicReportController extends Controller
         $canSeeLabs = ! $greenhouse || Gate::allows('viewLabResults', $greenhouse);
         if ($greenhouse) {
             $audit->log($greenhouse, 'report_viewed', description: $version->report->number.'/'.$version->number);
+        } elseif ($link->recipient_id !== null && ! $request->session()->get('report-access.'.$link->id)) {
+            $this->log($link, $audit, 'report_link_opened');
+            $request->session()->put('report-access.'.$link->id, true);
         }
 
         return response()->view('reports.public', compact('version', 'token', 'canSeeLabs'), 200, self::headers());
@@ -90,12 +93,12 @@ class PublicReportController extends Controller
 
     private function available(string $token): ReportLink
     {
-        return ReportLink::query()->where('token', $token)->whereNull('revoked_at')->firstOrFail();
+        return ReportLink::available()->where('token', $token)->firstOrFail();
     }
 
     private function unlocked(Request $request, ReportLink $link): bool
     {
-        return $request->session()->get('report-access.'.$link->id) === true;
+        return $link->recipient_id !== null || $request->session()->get('report-access.'.$link->id) === true;
     }
 
     private function staffGreenhouse(Request $request, ReportLink $link): ?Greenhouse

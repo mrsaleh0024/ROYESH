@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -107,7 +108,7 @@ class ReportController extends Controller
         return $this->backToReport($greenhouse, $report, 'پیش‌نویس گزارش ذخیره شد.');
     }
 
-    public function show(Request $request, Greenhouse $greenhouse, Report $report): View
+    public function show(Request $request, Greenhouse $greenhouse, Report $report): Response
     {
         $this->authorizeReport($request, $greenhouse, report: $report);
         $versions = $report->versions()->select('id', 'report_id', 'number', 'finalized_at')->latest('number')->get();
@@ -115,12 +116,16 @@ class ReportController extends Controller
         $version = $report->versions()->where('number', $number)->firstOrFail();
         $version->setRelation('report', $report);
         $canShare = $request->user()->hasWorkspacePermission(Permission::ShareReports);
-        $link = $canShare ? $version->links()->whereNull('revoked_at')->first() : null;
-        $activeVersion = $canShare ? $this->activeLinks($report)->whereNull('revoked_at')->value('report_version_id') : null;
+        $links = $canShare ? $version->links()->available()->orderBy('id')->get() : collect();
+        $owners = $canShare ? $this->workspace->recipients($greenhouse) : collect();
+        $activeVersion = $canShare ? $this->activeLinks($report)->available()->value('report_version_id') : null;
         $canSeeLabs = Gate::allows('viewLabResults', $greenhouse);
         $this->audit->log($greenhouse, 'report_viewed', description: $report->number.'/'.$version->number);
 
-        return view('reports.show', compact('greenhouse', 'report', 'versions', 'version', 'link', 'activeVersion', 'canSeeLabs'));
+        return response()->view('reports.show', compact('greenhouse', 'report', 'versions', 'version', 'links', 'owners', 'activeVersion', 'canSeeLabs'), 200, [
+            'Cache-Control' => 'private, no-store',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 
     public function edit(Request $request, Greenhouse $greenhouse, Report $report): View
@@ -193,24 +198,45 @@ class ReportController extends Controller
     public function issue(Request $request, Greenhouse $greenhouse, Report $report): RedirectResponse
     {
         $this->authorizeReport($request, $greenhouse, Permission::ShareReports, $report);
-        $data = $request->validate(['version' => ['required', 'integer']]);
+        $data = $request->validate([
+            'version' => ['required', 'integer'],
+            'recipients' => ['required_with:days', 'array', 'min:1', 'max:50'],
+            'recipients.*' => ['required', 'integer', 'distinct'],
+            'days' => ['sometimes', 'required', 'integer', 'in:1,7,30'],
+        ]);
         DB::transaction(function () use ($greenhouse, $report, $data): void {
             $this->lock($report);
             $version = $report->versions()->whereNotNull('finalized_at')->latest('number')->firstOrFail();
             abort_unless($version->number === (int) $data['version'], 409);
-            $mobile = $this->workspace->recipient($report, $greenhouse->fresh());
-            if (! Mobile::isValid($mobile)) {
-                throw ValidationException::withMessages(['link' => 'ابتدا شماره موبایل معتبر گلخانه‌دار را در پرونده ثبت کنید.']);
+            $greenhouse = Greenhouse::whereKey($greenhouse->id)->lockForUpdate()->firstOrFail();
+            $owners = $this->workspace->recipients($greenhouse);
+            $recipients = [];
+            if (isset($data['recipients'])) {
+                foreach ($data['recipients'] as $id) {
+                    if (! $owners->has($id)) {
+                        throw ValidationException::withMessages(['link' => 'فقط مالکان همین گلخانه می‌توانند گیرنده گزارش باشند.']);
+                    }
+                    $recipients[$id] = $owners->get($id)['mobile'];
+                }
+            } else {
+                $recipients[0] = $this->workspace->recipient($report, $greenhouse);
+                if (! Mobile::isValid($recipients[0])) {
+                    throw ValidationException::withMessages(['link' => 'ابتدا شماره موبایل معتبر گلخانه‌دار را در پرونده ثبت کنید.']);
+                }
             }
-            if ($version->links()->whereNull('revoked_at')->exists()) {
-                return;
-            }
-            $revoked = $this->activeLinks($report)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+
+            $revoked = $this->activeLinks($report)->available()->where('report_version_id', '!=', $version->id)->update(['revoked_at' => now()]);
             if ($revoked) {
                 $this->audit->log($greenhouse, 'report_link_revoked', description: $report->number);
             }
-            $this->workspace->issue($version, $mobile);
-            $this->audit->log($greenhouse, 'report_link_issued', description: $report->number.'/'.$version->number);
+            foreach ($recipients as $id => $mobile) {
+                $recipientId = $id ?: null;
+                if ($version->links()->available()->where('recipient_id', $recipientId)->exists()) {
+                    continue;
+                }
+                $this->workspace->issue($version, $mobile, $recipientId, (int) ($data['days'] ?? 7));
+                $this->audit->log($greenhouse, 'report_link_issued', description: $report->number.'/'.$version->number);
+            }
         });
 
         return $this->backToReport($greenhouse, $report, 'لینک اختصاصی صادر شد.', (int) $data['version']);
@@ -239,8 +265,12 @@ class ReportController extends Controller
         try {
             [$delivered, $number] = DB::transaction(function () use ($gateway, $greenhouse, $report, $link): array {
                 $this->lock($report);
-                $link = $this->activeLinks($report)->with('version')->whereNull('revoked_at')->findOrFail($link);
-                if ($link->mobile !== $this->workspace->recipient($report, $greenhouse->fresh())) {
+                $link = $this->activeLinks($report)->with('version')->available()->findOrFail($link);
+                $greenhouse = Greenhouse::whereKey($greenhouse->id)->lockForUpdate()->firstOrFail();
+                $mobile = $link->recipient_id === null
+                    ? $this->workspace->recipient($report, $greenhouse)
+                    : ($this->workspace->recipients($greenhouse)->get($link->recipient_id)['mobile'] ?? '');
+                if (! Mobile::isValid($mobile) || $link->mobile !== $mobile) {
                     throw ValidationException::withMessages(['link' => 'شماره گیرنده تغییر کرده است. لینک را لغو و دوباره صادر کنید.']);
                 }
                 if ($link->last_sms_at?->isAfter(now()->subMinute())) {
@@ -248,7 +278,11 @@ class ReportController extends Controller
                 }
                 $url = $link->publicUrl();
                 $title = $link->version->number > 1 ? 'نسخه اصلاحی گزارش گلخانه' : 'گزارش گلخانه';
-                $delivered = $gateway->sendReport($link->mobile, "{$title}\n{$url}\nکلید مشاهده: {$link->code}");
+                $message = "{$title}\n{$url}";
+                if ($link->recipient_id === null) {
+                    $message .= "\nکلید مشاهده: {$link->code}";
+                }
+                $delivered = $gateway->sendReport($link->mobile, $message);
                 $link->update(['last_sms_at' => now()]);
                 $this->audit->log($greenhouse, $delivered ? 'report_sms_sent' : 'report_sms_logged', description: $report->number.'/'.$link->version->number);
 

@@ -9,6 +9,8 @@ use App\Models\Greenhouse;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\User;
+use App\Services\AssistantGateway;
+use App\Services\Sms\ReportSmsGateway;
 use App\Support\JalaliDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -91,7 +93,7 @@ class ReportWorkspaceTest extends TestCase
         $this->actingAs($actor);
         Log::spy();
         $this->post(route('reports.sms', [...$pair, $link->id]))->assertSessionHas('status', 'پیامک آزمایشی در لاگ ثبت شد.');
-        Log::shouldHaveReceived('info')->once()->with('[SMS:log] Report', \Mockery::on(fn ($data) => $data['mobile'] === '09123456789' && str_contains($data['message'], $link->token) && str_contains($data['message'], $link->code)));
+        Log::shouldHaveReceived('info')->once()->with('[SMS:log] Report', ['mobile' => '0912***6789']);
 
         auth()->logout();
         $this->get($url)->assertOk()->assertDontSee('یافته نسخه اول');
@@ -135,6 +137,13 @@ class ReportWorkspaceTest extends TestCase
         $this->actingAs($actor)->get(route('reports.create', ['greenhouse' => $greenhouse, 'visit' => $visit->id]))->assertOk()->assertSee('خلاصه بازدید');
         $this->getJson(route('reports.visit-source', [$greenhouse, $visit]))->assertOk()->assertJsonPath('findings', 'خلاصه بازدید');
         $this->getJson(route('reports.visit-source', [$greenhouse, $foreignVisit]))->assertNotFound();
+        $assistant = $this->mock(AssistantGateway::class);
+        $assistant->shouldReceive('reportDraft')->twice()->with(['findings' => 'خلاصه بازدید', 'recommendation' => null], $actor->id)
+            ->andReturn(['findings' => 'یافته پیشنهادی', 'conclusion' => 'جمع‌بندی پیشنهادی'], null);
+        $this->postJson(route('reports.visit-draft', [$greenhouse, $foreignVisit]))->assertNotFound();
+        $this->postJson(route('reports.visit-draft', [$greenhouse, $visit]))->assertOk()->assertJsonPath('findings', 'یافته پیشنهادی');
+        $this->postJson(route('reports.visit-draft', [$greenhouse, $visit]))->assertServiceUnavailable();
+        $this->assertDatabaseCount('reports', 0);
         $fields = ['report_date' => '1405/09/10', 'customer_name' => 'مشتری', 'findings' => 'یافته‌ها', 'conclusion' => 'جمع‌بندی'];
         $this->post(route('reports.store', $greenhouse), $fields + ['references' => [$foreignVisit->id]])->assertSessionHasErrors('references');
         $this->assertDatabaseCount('reports', 0);
@@ -180,6 +189,49 @@ class ReportWorkspaceTest extends TestCase
         }
         $this->post($url, ['code' => $link->code])->assertTooManyRequests();
         $this->get(route('public-reports.asset', [$link->token, 'logo']))->assertNotFound();
+    }
+
+    public function test_owners_receive_independent_short_links_with_expiration_and_revocation(): void
+    {
+        $this->withoutVite();
+        $primary = Customer::create(['full_name' => 'مالک اول', 'mobile' => '09123456789']);
+        $secondary = Customer::create(['full_name' => 'مالک دوم']);
+        $outsider = Customer::create(['full_name' => 'گیرنده نامرتبط', 'mobile' => '09123456788']);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه گزارش', 'customer_id' => $primary->id]);
+        $greenhouse->additionalOwners()->attach($secondary);
+        $actor = $this->expert($greenhouse, [WorkspacePermission::WriteReports, WorkspacePermission::FinalizeReports, WorkspacePermission::ShareReports]);
+        $this->actingAs($actor)->post(route('reports.store', $greenhouse), [
+            'report_date' => '1405/09/10', 'findings' => 'متن مخصوص مالک', 'conclusion' => 'جمع‌بندی',
+        ])->assertSessionHasNoErrors();
+        $report = Report::sole();
+        $pair = [$greenhouse, $report];
+        $this->get(route('reports.overview'))->assertOk()->assertSee(route('reports.create', $greenhouse))->assertSee(route('reports.edit', $pair));
+        $this->post(route('reports.finalize', $pair), ['version' => 1])->assertSessionHasNoErrors();
+        $this->post(route('reports.issue', $pair), ['version' => 1, 'recipients' => [$primary->id, $outsider->id]])->assertSessionHasErrors('link');
+        $this->assertDatabaseCount('report_links', 0);
+
+        $issue = ['version' => 1, 'recipients' => [$primary->id, $secondary->id], 'days' => 1];
+        $this->post(route('reports.issue', $pair), $issue)->assertSessionHasNoErrors();
+        $this->post(route('reports.issue', $pair), $issue)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('report_links', 2);
+        $first = ReportLink::where('recipient_id', $primary->id)->sole();
+        $second = ReportLink::where('recipient_id', $secondary->id)->sole();
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{22}$/', $first->token);
+        $this->assertNotSame($first->token, $second->token);
+        $this->get(route('reports.show', $pair))->assertOk()->assertSee($first->publicUrl())->assertSee($second->publicUrl());
+
+        $gateway = $this->mock(ReportSmsGateway::class);
+        $gateway->shouldReceive('sendReport')->once()->with($primary->mobile, "گزارش گلخانه\n{$first->publicUrl()}")->andReturn(true);
+        $this->post(route('reports.sms', [...$pair, $first->id]))->assertSessionHas('status', 'پیامک ارسال شد.');
+        $this->post(route('reports.sms', [...$pair, $second->id]))->assertSessionHasErrors('link');
+
+        $this->delete(route('reports.revoke', [...$pair, $first->id]))->assertRedirect();
+        auth()->logout();
+        $this->get($first->publicUrl())->assertNotFound();
+        $this->get($second->publicUrl())->assertOk()->assertSee('متن مخصوص مالک')->assertSee('گزارش تخصصی گلخانه');
+        $this->travel(25)->hours();
+        $this->get($second->publicUrl())->assertNotFound();
+        $this->get(route('public-reports.asset', [$second->token, 'logo']))->assertNotFound();
     }
 
     private function expert(Greenhouse $greenhouse, array $permissions): User

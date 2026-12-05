@@ -14,7 +14,7 @@ class LogReportSmsGateway implements ReportSmsGateway
             throw new RuntimeException('Report SMS provider is not configured.');
         }
 
-        Log::info('[SMS:log] Report', ['mobile' => $mobile, 'message' => $message]);
+        Log::info('[SMS:log] Report', ['mobile' => Mobile::mask($mobile)]);
 
         return false;
     }

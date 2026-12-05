@@ -35,7 +35,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/invite/{token}', [InvitationController::class, 'store'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('invitations.store');
 });
 
-Route::prefix('r/{token}')->where(['token' => '[a-f0-9]{64}'])->name('public-reports.')->controller(PublicReportController::class)->group(function () {
+Route::prefix('r/{token}')->where(['token' => '(?:[a-f0-9]{64}|[A-Za-z0-9_-]{22})'])->name('public-reports.')->controller(PublicReportController::class)->group(function () {
     Route::get('/', 'show')->name('show');
     Route::post('/', 'unlock')->middleware('throttle:8,1')->name('unlock');
     Route::get('/files/{asset}', 'asset')->name('asset');

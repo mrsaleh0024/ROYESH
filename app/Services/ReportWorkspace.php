@@ -12,11 +12,13 @@ use App\Models\Visit;
 use App\Models\VisitEntry;
 use App\Models\VisitPhoto;
 use App\Support\JalaliDate;
+use App\Support\Mobile;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -172,16 +174,33 @@ class ReportWorkspace
         return (string) $greenhouse->contact_mobile;
     }
 
-    public function issue(ReportVersion $version, string $mobile): ReportLink
+    public function recipients(Greenhouse $greenhouse): SupportCollection
+    {
+        $greenhouse->loadMissing(['customer', 'additionalOwners']);
+
+        return $greenhouse->additionalOwners->toBase()->concat(collect([$greenhouse->customer])->filter())
+            ->unique('id')->sortBy('full_name')->mapWithKeys(function ($owner) use ($greenhouse): array {
+                $mobile = Mobile::normalize($owner->mobile);
+                if (! Mobile::isValid($mobile) && $owner->id === $greenhouse->customer_id) {
+                    $mobile = Mobile::normalize($greenhouse->contact_mobile);
+                }
+
+                return [$owner->id => ['name' => $owner->full_name, 'mobile' => $mobile]];
+            });
+    }
+
+    public function issue(ReportVersion $version, string $mobile, ?int $recipientId = null, int $days = 7): ReportLink
     {
         for ($attempt = 0; $attempt < 10; $attempt++) {
             $code = str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
             try {
                 return DB::transaction(fn () => $version->links()->create([
-                    'token' => bin2hex(random_bytes(32)),
+                    'token' => $recipientId === null ? bin2hex(random_bytes(32)) : rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '='),
                     'code' => $code,
                     'code_fingerprint' => hash_hmac('sha256', $code, (string) config('app.key')),
                     'mobile' => $mobile,
+                    'recipient_id' => $recipientId,
+                    'expires_at' => $recipientId === null ? null : now()->addDays($days),
                 ]));
             } catch (UniqueConstraintViolationException) {
                 continue;

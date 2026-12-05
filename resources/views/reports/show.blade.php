@@ -46,21 +46,34 @@
 
         @if ($version->finalized_at && $actor->hasWorkspacePermission($permissions::ShareReports))
             <section class="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5" aria-labelledby="report-delivery">
-                <h2 id="report-delivery" class="font-bold">لینک مشتری و پیامک</h2>
-                @if ($link)
-                    <p class="text-sm text-gray-700">لینک فعال است. کلید مشاهده همراه پیامک ثبت می‌شود.</p>
+                <h2 id="report-delivery" class="font-bold">اشتراک‌گذاری با مالکان</h2>
+                @foreach ($links as $link)
+                    <div class="grid gap-3 rounded-xl border border-gray-200 p-3" x-data="{ copied: '' }">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <strong>{{ $owners->get($link->recipient_id)['name'] ?? ($link->recipient_id ? 'مالک قبلی' : 'گیرنده پرونده') }}</strong>
+                        @if ($link->expires_at)
+                            <span class="text-xs text-gray-600">انقضا {{ \App\Support\JalaliDate::fromGregorian($link->expires_at->copy()->setTimezone('Asia/Tehran')) }} <bdi>{{ $link->expires_at->copy()->setTimezone('Asia/Tehran')->format('H:i') }}</bdi></span>
+                        @endif
+                    </div>
+                    @if ($link->recipient_id === null)
+                        <p class="text-sm text-gray-700">کلید مشاهده همراه پیامک ثبت می‌شود.</p>
+                    @endif
                     <div class="space-y-1">
-                        <label for="report-public-url" class="text-sm font-semibold text-gray-700">نشانی لینک مشتری</label>
-                        <input id="report-public-url" type="text" value="{{ $link->publicUrl() }}" readonly dir="ltr" class="block w-full min-w-0 rounded-xl border-gray-300 bg-gray-50 px-3 py-2 text-left text-sm text-gray-800">
+                        <label for="report-public-url-{{ $link->id }}" class="sr-only">نشانی لینک گزارش</label>
+                        <div class="flex gap-2">
+                            <input x-ref="url" id="report-public-url-{{ $link->id }}" type="text" value="{{ $link->publicUrl() }}" readonly dir="ltr" class="block w-full min-w-0 rounded-xl border-gray-300 bg-gray-50 px-3 py-2 text-left text-sm text-gray-800">
+                            <button type="button" class="{{ $button }} shrink-0" @click="try { await navigator.clipboard.writeText($refs.url.value); copied = 'لینک کپی شد.' } catch { $refs.url.select(); copied = 'لینک انتخاب شد. آن را کپی کنید.' }">کپی لینک</button>
+                        </div>
+                        <p x-cloak x-show="copied" x-text="copied" role="status" class="text-xs text-green-900"></p>
                     </div>
                     <div class="flex flex-wrap justify-end gap-2">
-                        <a href="{{ route('public-reports.show', $link->token, false) }}" class="{{ $button }}">مشاهده گزارش بدون کلید</a>
-                        @unless ($greenhouse->trashed())
-                        <form method="POST" action="{{ route('reports.sms', [...$arguments, $link->id]) }}" x-data x-on:submit="if (!confirm('پیامک این گزارش برای شماره ثبت‌شده گلخانه‌دار آماده شود؟')) $event.preventDefault()">
+                        <a href="{{ route('public-reports.show', $link->token, false) }}" target="_blank" rel="noopener noreferrer" class="{{ $button }}">{{ $link->recipient_id ? 'باز کردن لینک' : 'مشاهده گزارش بدون کلید' }}</a>
+                        @if (!$greenhouse->trashed() && ($link->recipient_id === null || (\App\Support\Mobile::isValid($owners->get($link->recipient_id)['mobile'] ?? '') && $owners->get($link->recipient_id)['mobile'] === $link->mobile)))
+                        <form method="POST" action="{{ route('reports.sms', [...$arguments, $link->id]) }}" x-on:submit="if (!confirm('پیامک گزارش برای این گیرنده ارسال شود؟')) $event.preventDefault()">
                             @csrf
                             <button class="workspace-button">ارسال پیامک گزارش</button>
                         </form>
-                        @endunless
+                        @endif
                         <form method="POST" action="{{ route('reports.revoke', [...$arguments, $link->id]) }}" x-data x-on:submit="if (!confirm('دسترسی مشتری از طریق این لینک قطع شود؟')) $event.preventDefault()">
                             @csrf
                             @method('DELETE')
@@ -70,14 +83,49 @@
                     @if ($link->last_sms_at)
                         <p class="text-sm text-gray-600">آخرین اقدام ارسال · {{ \App\Support\JalaliDate::fromGregorian($link->last_sms_at->copy()->setTimezone('Asia/Tehran')) }} <bdi>{{ $link->last_sms_at->copy()->setTimezone('Asia/Tehran')->format('H:i') }}</bdi></p>
                     @endif
-                @elseif (!$greenhouse->trashed() && $latestFinal?->id === $version->id)
-                    <p class="text-sm text-gray-700">{{ $activeVersion ? 'صدور لینک این نسخه، لینک نسخه قبلی را لغو می‌کند.' : 'با صدور لینک، کلید مشاهده خودکار ساخته می‌شود.' }}</p>
-                    <form method="POST" action="{{ route('reports.issue', $arguments) }}">
+                    </div>
+                @endforeach
+                @if (!$greenhouse->trashed() && $latestFinal?->id === $version->id)
+                    <form method="POST" action="{{ route('reports.issue', $arguments) }}" class="grid gap-3" x-data="{ selected: @js(array_map('strval', (array) old('recipients', []))) }">
                         @csrf
                         <input type="hidden" name="version" value="{{ $version->number }}">
-                        <button class="{{ $button }}">{{ $activeVersion ? 'انتشار اصلاحیه و صدور لینک' : 'صدور لینک مشتری' }}</button>
+                        @if ($owners->isNotEmpty())
+                            <fieldset>
+                                <legend class="text-sm font-semibold">گیرندگان لینک جدید</legend>
+                                <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                                    @foreach ($owners as $id => $owner)
+                                        @php($alreadyShared = $links->contains('recipient_id', $id))
+                                        <label class="flex min-h-12 items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                                            @if ($alreadyShared)
+                                                <input type="checkbox" disabled checked class="rounded border-gray-300 text-green-800">
+                                            @else
+                                                <input type="checkbox" name="recipients[]" value="{{ $id }}" x-model="selected" @checked(in_array((string) $id, array_map('strval', (array) old('recipients', [])), true)) class="rounded border-gray-300 text-green-800 focus:ring-green-800">
+                                            @endif
+                                            <span class="min-w-0 break-words font-medium">{{ $owner['name'] }}
+                                                <small class="block font-normal text-gray-600">{{ $alreadyShared ? 'لینک فعال دارد' : (\App\Support\Mobile::isValid($owner['mobile']) ? \App\Support\Mobile::mask($owner['mobile']) : 'فقط اشتراک‌گذاری با لینک') }}</small>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+                            <p class="text-xs text-gray-700">هر فردی که لینک را داشته باشد می‌تواند همین نسخه گزارش را باز کند.</p>
+                        @else
+                            <p class="text-sm text-gray-700">برای صدور لینک، مالک را در پرونده گلخانه مشخص کنید.</p>
+                        @endif
+                        @if ($owners->isNotEmpty())
+                            <div class="flex flex-wrap items-end justify-end gap-2">
+                                <label class="grid gap-1 text-sm font-medium">اعتبار لینک
+                                    <select name="days" class="min-h-11 rounded-xl border-gray-300 text-sm">
+                                        @foreach ([1 => 'یک روز', 7 => 'هفت روز', 30 => 'سی روز'] as $days => $label)
+                                            <option value="{{ $days }}" @selected((int) old('days', 7) === $days)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                                <button class="workspace-button" :disabled="!selected.length">{{ $activeVersion && $activeVersion !== $version->id ? 'صدور لینک و لغو لینک‌های نسخه قبلی' : 'ساخت لینک برای گیرندگان' }}</button>
+                            </div>
+                        @endif
                     </form>
-                @else
+                @elseif ($links->isEmpty())
                     <p class="text-sm text-gray-600">برای این نسخه لینک فعالی وجود ندارد.</p>
                 @endif
             </section>
