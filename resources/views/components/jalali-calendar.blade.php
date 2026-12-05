@@ -8,10 +8,10 @@
         $normalized = '';
     }
 @endphp
-<div x-data="jalaliCalendar(@js($normalized), @js($today), @js($minimum), @js($maximum))" class="min-w-0">
+<div x-data="jalaliCalendar(@js($normalized), @js($today), @js($minimum), @js($maximum))" data-field-wrapper class="min-w-0">
     <span class="block text-sm font-semibold">{{ $label }}</span>
     <input type="hidden" name="{{ $name }}" value="{{ $normalized }}" x-bind:value="value">
-    <button type="button" x-on:click="open()" aria-haspopup="dialog"
+    <button type="button" data-error-control="{{ $name }}" x-on:click="open()" aria-haspopup="dialog"
         x-bind:aria-label="@js($label) + '، ' + display"
         class="mt-2 flex min-h-11 w-full items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold text-green-800 hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-700">
         <x-line-icon name="calendar-days" />

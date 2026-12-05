@@ -1,0 +1,45 @@
+/* Shared form feedback and confirmation. */
+[data-field-error] {
+    display: block;
+    margin-block-start: .25rem;
+    color: #9f3036;
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.65;
+}
+
+:is(input, select, textarea, button)[aria-invalid="true"] {
+    border-color: #bc6569;
+}
+
+.action-confirmation {
+    width: min(calc(100% - 2rem), 25rem);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    overflow: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    background: white;
+    color: #1f2937;
+    padding: 1.25rem;
+    box-shadow: 0 16px 40px rgb(17 24 39 / 14%);
+}
+
+.action-confirmation::backdrop { background: rgb(17 24 39 / 40%); }
+.action-confirmation h2 { font-weight: 700; }
+.action-confirmation p { margin-block: .5rem 1rem; font-size: .875rem; line-height: 1.8; }
+.action-confirmation-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.action-confirmation-buttons button {
+    min-height: 44px;
+    border: 1px solid #d1d5db;
+    border-radius: .625rem;
+    padding-inline: .875rem;
+    font-size: .875rem;
+    font-weight: 600;
+}
+.action-confirmation-buttons button:hover { background: #f3f4f6; }
+.action-confirmation-buttons button:focus-visible { outline: 2px solid #374151; outline-offset: 2px; }
+.action-confirmation-buttons [value="confirm"] { background: #14532d; border-color: #14532d; color: white; }
+.action-confirmation-buttons [value="confirm"]:hover { background: #103f24; }
+.action-confirmation-buttons [data-destructive] { background: #992e35; border-color: #992e35; }
+.action-confirmation-buttons [data-destructive]:hover { background: #7d252b; }

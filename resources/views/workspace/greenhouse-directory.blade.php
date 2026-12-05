@@ -27,8 +27,6 @@
             @if ($search !== '')
                 <a href="{{ route('greenhouses.index', $filters) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-900 underline">پاک کردن جست‌وجو</a>
             @endif
-            @error('visit_from') <p role="alert" class="text-sm text-red-800">{{ $message }}</p> @enderror
-            @error('visit_to') <p role="alert" class="text-sm text-red-800">{{ $message }}</p> @enderror
         @endunless
 
         @include('workspace.greenhouse-cards', ['records' => $greenhouses])

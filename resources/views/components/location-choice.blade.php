@@ -10,5 +10,5 @@
     @if ($selected?->location_ambiguous)
         <p role="status" class="mt-2 text-xs leading-6 text-red-700">این موقعیت پیش از تفکیک شهرهای هم‌نام ثبت شده است؛ لطفاً شهر را دوباره انتخاب کنید.</p>
     @endif
-    @error($model)<p role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror
+    @error($model)<p data-field-error="{{ $model }}" role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror
 </div>

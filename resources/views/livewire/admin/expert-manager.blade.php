@@ -59,9 +59,9 @@
                 @if ($selected->status === \App\Enums\UserStatus::Suspended)
                     <button type="button" wire:click="reactivateExpert" wire:loading.attr="disabled" class="min-h-11 rounded-xl border border-green-300 bg-green-50 px-4 text-sm font-semibold text-green-900">رفع مسدودی</button>
                 @else
-                    <button type="button" wire:click="suspendExpert" wire:confirm="دسترسی این کارشناس مسدود شود؟ نشست‌ها و لینک دعوت او بسته می‌شوند." wire:loading.attr="disabled" class="min-h-11 rounded-xl border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900">مسدود کردن دسترسی</button>
+                    <button type="button" x-data @click="if (await $confirmAction('با مسدود شدن دسترسی، نشست‌های کارشناس بسته می‌شوند و لینک دعوت او از کار می‌افتد.', 'مسدود کردن دسترسی', true)) $wire.suspendExpert()" wire:loading.attr="disabled" class="min-h-11 rounded-xl border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900">مسدود کردن دسترسی</button>
                 @endif
-                <button type="button" wire:click="deleteExpert" wire:confirm="حساب این کارشناس حذف شود؟ سوابق کاری او حفظ می‌شود." wire:loading.attr="disabled" class="min-h-11 rounded-xl border border-red-300 px-4 text-sm font-semibold text-red-800 hover:bg-red-50">حذف حساب</button>
+                <button type="button" x-data @click="if (await $confirmAction('حساب کارشناس حذف می‌شود. سوابق کاری او باقی می‌ماند.', 'حذف حساب', true)) $wire.deleteExpert()" wire:loading.attr="disabled" class="min-h-11 rounded-xl border border-red-300 px-4 text-sm font-semibold text-red-800 hover:bg-red-50">حذف حساب</button>
             </div>
             <h3 class="font-bold">مجوزهای دسترسی</h3>
             <p class="mt-2 text-sm text-gray-600">بدون مجوز مشاهده همه گلخانه‌ها، دسترسی به پرونده‌های ارجاع‌شده محدود است.</p>
@@ -77,7 +77,7 @@
                         @endforeach
                     </fieldset>
                 @endforeach
-                @error('permissions.*') <p role="alert" class="text-sm text-red-700">{{ $message }}</p> @enderror
+                @error('permissions.*') <p data-field-error="permissions.*" role="alert" class="text-sm text-red-700">{{ $message }}</p> @enderror
                 <button wire:loading.attr="disabled" class="min-h-11 rounded-xl bg-green-700 px-4 py-3 text-sm font-semibold text-white">ذخیره دسترسی‌ها</button>
             </form>
 

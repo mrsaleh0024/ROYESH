@@ -56,7 +56,7 @@
         </div>
         <div class="flex min-w-0 flex-row-reverse items-end gap-1">
             <div class="relative shrink-0" @click.outside="attachmentsOpen = false" @keydown.escape.stop="attachmentsOpen = false; $refs.attachments.focus()">
-                <button type="button" x-ref="attachments" aria-label="افزودن پیوست" title="افزودن پیوست" aria-controls="assistant-attachment-options"
+                <button type="button" x-ref="attachments" data-error-control="image audio" aria-label="افزودن پیوست" title="افزودن پیوست" aria-controls="assistant-attachment-options"
                     :aria-expanded="attachmentsOpen" :disabled="sending || unavailable" @click="attachmentsOpen = !attachmentsOpen" class="assistant-icon-button rounded-full">
                     <x-assistant-icon name="plus" />
                 </button>
@@ -94,7 +94,11 @@
         </div>
         <p role="status" x-cloak x-show="notice && !recording" x-text="notice" :class="{ 'assistant-inline-error': noticeIsError }" class="mx-1 px-2 text-xs leading-6 text-gray-700"></p>
         @if($errors->any() && !session('assistant_draft_error_message'))
-            <p role="alert" class="assistant-inline-error">{{ $errors->first() }}</p>
+            <ul data-error-summary role="alert" class="assistant-inline-error">
+                @foreach ($errors->getMessages() as $field => $messages)
+                    @foreach ($messages as $message)<li data-field-error="{{ $field }}">{{ $message }}</li>@endforeach
+                @endforeach
+            </ul>
         @endif
     </form>
     <p class="text-center text-xs leading-5 text-gray-600">پیوست‌ها خصوصی‌اند و برای پردازش به OpenAI فرستاده می‌شوند.</p>

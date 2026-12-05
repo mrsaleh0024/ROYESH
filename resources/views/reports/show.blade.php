@@ -8,7 +8,7 @@
         $button = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold text-green-900 hover:bg-green-50';
         $assetUrl = fn ($key) => route('reports.asset', [$greenhouse, $report, $version->number, $key]);
     @endphp
-    <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-6 sm:px-6">
+    <div data-error-scope class="mx-auto w-full min-w-0 space-y-4 px-4 py-6 sm:px-6">
         <a href="{{ route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">گزارش‌های {{ $greenhouse->name }}</a>
         @include('reports.feedback')
         <section class="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
@@ -69,12 +69,12 @@
                     <div class="flex flex-wrap justify-start gap-2">
                         <a href="{{ route('public-reports.show', $link->token, false) }}" target="_blank" rel="noopener noreferrer" class="{{ $button }}">{{ $link->recipient_id ? 'باز کردن لینک' : 'مشاهده گزارش بدون کلید' }}</a>
                         @if (!$greenhouse->trashed() && ($link->recipient_id === null || (\App\Support\Mobile::isValid($owners->get($link->recipient_id)['mobile'] ?? '') && $owners->get($link->recipient_id)['mobile'] === $link->mobile)))
-                        <form method="POST" action="{{ route('reports.sms', [...$arguments, $link->id]) }}" x-on:submit="if (!confirm('پیامک گزارش برای این گیرنده ارسال شود؟')) $event.preventDefault()">
+                        <form method="POST" action="{{ route('reports.sms', [...$arguments, $link->id]) }}" data-confirm="پیامک گزارش برای این گیرنده ارسال شود؟" data-confirm-action="ارسال پیامک">
                             @csrf
                             <button class="workspace-button">ارسال پیامک گزارش</button>
                         </form>
                         @endif
-                        <form method="POST" action="{{ route('reports.revoke', [...$arguments, $link->id]) }}" x-data x-on:submit="if (!confirm('دسترسی مشتری از طریق این لینک قطع شود؟')) $event.preventDefault()">
+                        <form method="POST" action="{{ route('reports.revoke', [...$arguments, $link->id]) }}" data-confirm="با لغو این لینک، گیرنده دیگر نمی‌تواند گزارش را از طریق آن باز کند." data-confirm-action="لغو لینک" data-confirm-danger>
                             @csrf
                             @method('DELETE')
                             <button class="{{ $button }} text-red-800">لغو لینک</button>

@@ -1,3 +1,6 @@
+import { confirmAction } from './action-confirmation';
+import { setFieldError } from './form-feedback';
+
 export default function assistantHistory(activeConversation) {
     return {
         activeConversation,
@@ -23,6 +26,11 @@ export default function assistantHistory(activeConversation) {
                     body: new FormData(form),
                     headers: { Accept: 'application/json' },
                 });
+
+                if (response.status === 422 && form.elements.title) {
+                    setFieldError(form.elements.title, 'نام گفت‌وگو باید بین ۱ تا ۱۰۰ نویسه باشد.', true);
+                    return false;
+                }
 
                 if (!response.ok) {
                     this.error = {
@@ -54,8 +62,9 @@ export default function assistantHistory(activeConversation) {
             });
         },
 
-        deleteThread(form) {
-            if (this.busy || !window.confirm('این گفتگو و پیوست‌های آن حذف شوند؟')) return;
+        async deleteThread(form) {
+            if (this.busy || !await confirmAction('این گفت‌وگو و پیوست‌هایش حذف می‌شوند.', 'حذف گفت‌وگو', true)) return;
+            if (this.busy || !form.isConnected) return;
 
             const row = form.closest('[data-assistant-thread]');
             const deletingActive = row.getAttribute('aria-current') === 'page';

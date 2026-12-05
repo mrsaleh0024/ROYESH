@@ -5,7 +5,7 @@
         <p class="mt-3 text-sm leading-7 text-gray-600">گلخانه جدید به همین حساب متصل می‌شود. اطلاعات فنی را می‌توانید بعداً تکمیل کنید.</p>
         <form wire:submit="save" class="mt-7 grid gap-5">
             @foreach (['name' => 'نام گلخانه'] as $field => $label)
-                <div><label for="new-{{ $field }}">{{ $label }} *</label><input id="new-{{ $field }}" wire:model="{{ $field }}" required maxlength="{{ $field === 'name' ? 120 : 80 }}" class="mt-2 w-full rounded-xl border-gray-300">@error($field)<p class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror</div>
+                <div><label for="new-{{ $field }}">{{ $label }} *</label><input id="new-{{ $field }}" wire:model="{{ $field }}" required maxlength="{{ $field === 'name' ? 120 : 80 }}" class="mt-2 w-full rounded-xl border-gray-300">@error($field)<p data-field-error="{{ $field }}" class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror</div>
             @endforeach
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-location-choice :items="$provinces" model="province_id" label="استان" :value="$province_id" />
@@ -15,7 +15,7 @@
             <div>
                 <label for="new-address" class="block text-sm font-semibold text-gray-800">نشانی گلخانه <span class="font-normal text-gray-600">(اختیاری)</span></label>
                 <textarea id="new-address" wire:model="address" rows="3" maxlength="2000" class="mt-2 w-full rounded-xl border-gray-300" placeholder="نشانی یا مسیر دسترسی به گلخانه"></textarea>
-                @error('address') <p class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror
+                @error('address') <p data-field-error="address" class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>
             @can('create', \App\Models\Customer::class)
                 <section aria-labelledby="new-greenhouse-owner" class="rounded-2xl border border-green-950/10 bg-green-50/40 p-4 sm:p-5">
@@ -44,7 +44,7 @@
                                 <div class="sm:col-span-2">
                                     <label for="new-owner-address" class="mb-1 block text-sm font-medium text-gray-700">نشانی مشتری (اختیاری)</label>
                                     <textarea id="new-owner-address" wire:model="customer.address" rows="2" maxlength="5000" autocomplete="section-owner street-address" class="w-full rounded-xl border-gray-300"></textarea>
-                                    @error('customer.address') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                    @error('customer.address') <p data-field-error="customer.address" class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                             </div>
                         @endif

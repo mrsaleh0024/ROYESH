@@ -6,7 +6,7 @@
         $defaultDate = \App\Support\JalaliDate::fromGregorian($draft?->report_date ?? now('Asia/Tehran'));
         $editorFields = ['findings' => 'یافته‌ها', 'conclusion' => 'جمع‌بندی', 'recommendation' => 'شرح اقدامات توصیه‌شده', 'follow_up' => 'موعد یا شرط پیگیری'];
     @endphp
-    <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-6 sm:px-6">
+    <div data-error-scope class="mx-auto w-full min-w-0 space-y-4 px-4 py-6 sm:px-6">
         <a href="{{ $report ? route('reports.show', [$greenhouse, $report]) : route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">بازگشت به گزارش‌ها</a>
         <header>
             <h1 class="text-2xl font-bold">{{ $draft ? 'ویرایش پیش‌نویس' : 'گزارش جدید' }}</h1>
@@ -63,7 +63,7 @@
                                 data-draft-url="{{ route('reports.visit-draft', [$greenhouse, 0]) }}"
                                 @click="
                                     const visit = $refs.reportVisit.value;
-                                    if (!visit) { notice = 'ابتدا بازدید اصلی را انتخاب کنید.'; return; }
+                                    if (!visit) { $fieldError($refs.reportVisit, 'برای ساخت پیش‌نویس، بازدید اصلی را انتخاب کنید.'); return; }
                                     ++latestRequest;
                                     preparing = true; notice = ''; suggestion = null;
                                     fetch($el.dataset.draftUrl.replace('/0/draft', '/' + visit + '/draft'), {
@@ -92,7 +92,7 @@
                             <div class="flex flex-wrap justify-start gap-2">
                                 <button type="button" class="workspace-button workspace-button--secondary" @click="suggestion = null">کنار گذاشتن</button>
                                 <button type="button" class="workspace-button" @click="
-                                    if (!confirm('متن پیشنهادی جایگزین قسمت‌های متناظر فرم شود؟')) return;
+                                    if (!await $confirmAction('بخش‌های متناظر گزارش با متن پیشنهادی جایگزین می‌شوند.', 'جایگزینی متن')) return;
                                     Object.entries(suggestion).forEach(([field, value]) => {
                                         if (value) $el.form.elements.namedItem(field).value = value;
                                     });
@@ -117,7 +117,7 @@
                 <p class="text-sm text-gray-600">برای نهایی‌سازی، یافته‌ها و جمع‌بندی را کامل کنید. اگر اقدامی توصیه می‌کنید، موعد یا شرط پیگیری آن را بنویسید.</p>
             </section>
             @if ($visits->isNotEmpty() || $canSeeLabs)
-                <details @if (!empty($content['references']) || !empty($content['samples']) || filled($content['lab_results'] ?? null) || $errors->has('references') || $errors->has('samples') || $errors->has('lab_results')) open @endif class="rounded-2xl border border-gray-200 bg-white p-4 sm:px-6">
+                <details @if (!empty($content['references']) || !empty($content['samples']) || filled($content['lab_results'] ?? null) || $errors->hasAny(['references', 'references.*']) || $errors->hasAny(['samples', 'samples.*']) || $errors->has('lab_results')) open @endif class="rounded-2xl border border-gray-200 bg-white p-4 sm:px-6">
                     <summary class="cursor-pointer py-2 text-sm font-bold">بازدیدهای مرتبط و آزمایش‌ها</summary>
                     <div class="mt-3 grid gap-3">
                         @if ($visits->isNotEmpty())
@@ -154,7 +154,7 @@
                     </div>
                 </details>
             @endif
-            <details @if (!empty($content['assets']) || $errors->has('attachments') || $errors->has('photos')) open @endif class="rounded-2xl border border-gray-200 bg-white p-4 sm:px-6">
+            <details @if (!empty($content['assets']) || $errors->hasAny(['attachments', 'attachments.*']) || $errors->hasAny(['photos', 'photos.*'])) open @endif class="rounded-2xl border border-gray-200 bg-white p-4 sm:px-6">
                 <summary class="cursor-pointer py-2 text-sm font-bold">عکس‌ها و پیوست‌های قابل انتشار</summary>
                 <div class="mt-3 grid gap-3">
                     <p class="text-sm text-gray-600">فایل‌های انتخاب‌شده پس از صدور لینک در گزارش مشتری دیده می‌شوند.</p>

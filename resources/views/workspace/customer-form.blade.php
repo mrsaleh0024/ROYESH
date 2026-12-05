@@ -21,19 +21,19 @@
                             :required="$field === 'full_name' || ($field === 'mobile' && (!$customer->exists || filled($customer->mobile)))"
                             :dir="$field === 'full_name' ? 'auto' : 'ltr'" :aria-invalid="$errors->has($field) ? 'true' : 'false'"
                             :aria-describedby="$errors->has($field) ? $field.'-error' : null" class="mt-1 w-full" />
-                        <x-input-error :id="$field.'-error'" :messages="$errors->get($field)" class="mt-1" />
+                        <x-input-error :id="$field.'-error'" :field="$field" :messages="$errors->get($field)" class="mt-1" />
                     </div>
                 @endforeach
                 <div class="sm:col-span-2">
                     <x-input-label for="address" value="نشانی" />
                     <textarea id="address" name="address" rows="2" maxlength="5000" autocomplete="street-address" @error('address') aria-invalid="true" aria-describedby="address-error" @enderror class="mt-1 w-full rounded-lg border-gray-300">{{ old('address', $customer->address) }}</textarea>
-                    <x-input-error id="address-error" :messages="$errors->get('address')" class="mt-1" />
+                    <x-input-error id="address-error" :field="'address'" :messages="$errors->get('address')" class="mt-1" />
                 </div>
                 @if (auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::ViewInternalNotes))
                     <div class="sm:col-span-2">
                         <x-input-label for="notes" value="توضیحات داخلی" />
                         <textarea id="notes" name="notes" rows="3" maxlength="10000" @error('notes') aria-invalid="true" aria-describedby="notes-error" @enderror class="mt-1 w-full rounded-lg border-gray-300">{{ old('notes', $customer->notes) }}</textarea>
-                        <x-input-error id="notes-error" :messages="$errors->get('notes')" class="mt-1" />
+                        <x-input-error id="notes-error" :field="'notes'" :messages="$errors->get('notes')" class="mt-1" />
                     </div>
                 @endif
             </div>

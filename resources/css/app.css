@@ -1,3 +1,4 @@
+@import './form-feedback.css';
 @import './workspace.css';
 @tailwind base;
 @tailwind components;

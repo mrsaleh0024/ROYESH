@@ -19,6 +19,6 @@
     @endif
 
     @error($name)
-        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+        <p data-field-error="{{ $name }}" class="mt-1 text-sm text-red-600">{{ $message }}</p>
     @enderror
 </div>

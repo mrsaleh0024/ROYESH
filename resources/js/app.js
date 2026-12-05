@@ -1,3 +1,5 @@
+import { confirmAction } from './action-confirmation';
+import { setFieldError, showFormErrors } from './form-feedback';
 import catalogFilter from './catalog-filter';
 import dashboardSearch from './dashboard-search';
 import formAccordion from './form-accordion';
@@ -17,6 +19,9 @@ import assistantRecorder, { assistantAudio, greenhousePicker } from './assistant
 import recordPrompts from './record-prompts';
 
 document.addEventListener('alpine:init', () => {
+    window.Alpine.magic('focusErrors', () => showFormErrors);
+    window.Alpine.magic('fieldError', () => (field, message) => setFieldError(field, message, true));
+    window.Alpine.magic('confirmAction', () => confirmAction);
     window.Alpine.data('recordPrompts', recordPrompts);
     window.Alpine.data('catalogFilter', catalogFilter);
     window.Alpine.data('dashboardSearch', dashboardSearch);

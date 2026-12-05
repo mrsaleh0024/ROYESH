@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="referrer" content="no-referrer">
     <title>گزارش تخصصی گلخانه | {{ config('branding.name') }}</title>
-    @vite('resources/css/fonts.css')
+    @vite(['resources/css/fonts.css', 'resources/css/form-feedback.css', 'resources/js/form-feedback.js'])
     @include('reports.document-styles')
     <style>
         *, *::before, *::after { box-sizing: border-box; }
@@ -41,7 +41,7 @@
                     @csrf
                     <label for="report-code">کلید مشاهده</label>
                     <input id="report-code" name="code" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="8" required @error('code') aria-invalid="true" aria-describedby="code-error" @enderror>
-                    @error('code') <p role="alert" id="code-error" class="error">{{ $message }}</p> @enderror
+                    @error('code') <p data-field-error="code" role="alert" id="code-error" class="error">{{ $message }}</p> @enderror
                     <button type="submit">مشاهده گزارش</button>
                 </form>
             </section>

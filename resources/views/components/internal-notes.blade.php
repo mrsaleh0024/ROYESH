@@ -14,7 +14,7 @@
                 @method('PATCH')
                 <label for="internal-notes-input" class="sr-only">متن یادداشت داخلی</label>
                 <textarea id="internal-notes-input" name="notes" rows="4" maxlength="10000" class="w-full rounded-xl border-gray-300">{{ old('notes', $notes) }}</textarea>
-                @error('notes', 'notes') <p role="alert" class="text-sm text-red-800">{{ $message }}</p> @enderror
+                @error('notes', 'notes') <p data-field-error="notes" role="alert" class="text-sm text-red-800">{{ $message }}</p> @enderror
                 <button type="submit" class="workspace-button justify-self-end">ذخیره یادداشت</button>
             </form>
         </details>

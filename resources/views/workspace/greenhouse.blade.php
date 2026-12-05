@@ -200,7 +200,7 @@
                                         <button type="submit" class="workspace-button">افزودن مالک</button>
                                     </div>
                                     <p id="owner-code-help" class="mt-2 text-xs text-gray-600">کد را از <a href="{{ route('customers.index') }}" class="font-semibold text-green-800 underline">فهرست مشتریان</a> بردارید.</p>
-                                    <x-input-error id="owner-code-error" :messages="$errors->owner->get('customer_code')" class="mt-1" />
+                                    <x-input-error id="owner-code-error" :field="'customer_code'" :messages="$errors->owner->get('customer_code')" class="mt-1" />
                                 </form>
                             @endcan
                         </section>

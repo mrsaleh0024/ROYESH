@@ -59,6 +59,7 @@ export default (value, today, minimum, maximum) => ({
     },
     choose(value) {
         this.value = value;
+        this.$root.querySelector('[data-error-control]').dispatchEvent(new Event('change', { bubbles: true }));
         this.$refs.dialog.close();
     },
 });

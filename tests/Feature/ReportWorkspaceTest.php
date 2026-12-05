@@ -58,7 +58,7 @@ class ReportWorkspaceTest extends TestCase
         $this->get($show)->assertOk()->assertSee($owner->full_name)->assertDontSee($form);
 
         $other = Greenhouse::create(['name' => 'گلخانه دیگر']);
-        $this->get(route('reports.owners.create', [$other, $report]))->assertNotFound();
+        $this->get(route('reports.owners.create', [$other, $report]))->assertNotFound()->assertSee('این صفحه در دسترس نیست');
     }
 
     public function test_overview_filters_visible_reports_by_greenhouse_owner_and_latest_report_date(): void
@@ -101,7 +101,13 @@ class ReportWorkspaceTest extends TestCase
             'conclusion' => 'جمع‌بندی',
             'recommendation' => 'اصلاح آبیاری',
         ];
-        $this->get(route('reports.create', $greenhouse))->assertOk()->assertSee('نام مشتری');
+        $create = route('reports.create', $greenhouse);
+        $this->get($create)->assertOk()->assertSee('نام مشتری');
+        $this->from($create)->post(route('reports.store', $greenhouse), ['customer_name' => 'مشتری گزارش'])
+            ->assertRedirect($create)
+            ->assertSessionHasErrors(['report_date' => 'تاریخ گزارش را انتخاب کنید.']);
+        $feedback = view('reports.feedback', ['errors' => session('errors')])->render();
+        $this->assertStringContainsString('data-field-error="report_date"', $feedback);
         $this->post(route('reports.store', $greenhouse), $fields + [
             'attachments' => [UploadedFile::fake()->create('report.pdf', 5, 'application/pdf')],
         ])->assertSessionHasNoErrors()->assertRedirect();

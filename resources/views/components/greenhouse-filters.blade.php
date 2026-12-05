@@ -1,6 +1,6 @@
 @props(['filters', 'options', 'search', 'canViewContact', 'canSeeVisits'])
 
-<div class="shrink-0" x-data="{ province: @js((string) ($filters['province'] ?? '')), county: @js((string) ($filters['county'] ?? '')), city: @js((string) ($filters['city'] ?? '')) }">
+<div class="shrink-0" x-init="if (@js($errors->hasAny(['visit_from', 'visit_to']))) $nextTick(() => { $refs.filters.showModal(); $focusErrors($refs.filters) })" x-data="{ province: @js((string) ($filters['province'] ?? '')), county: @js((string) ($filters['county'] ?? '')), city: @js((string) ($filters['city'] ?? '')) }">
     <x-directory-filter-button dialog="greenhouse-filters" :filters="$filters" />
 
     <dialog id="greenhouse-filters" x-ref="filters" aria-labelledby="greenhouse-filter-title" x-on:click.self="$refs.filters.close()"
@@ -70,8 +70,14 @@
                     <legend class="px-1 text-sm font-semibold text-gray-700">بازدید و مشکل</legend>
                     <label class="flex min-h-9 items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="open_issue" value="1" @checked(isset($filters['open_issue'])) class="rounded border-gray-300"> دارای مشکل باز</label>
                     <div class="grid grid-cols-2 gap-2">
-                        <x-jalali-calendar name="visit_from" label="آخرین بازدید، از" :value="$filters['visit_from'] ?? ''" clearable />
-                        <x-jalali-calendar name="visit_to" label="آخرین بازدید، تا" :value="$filters['visit_to'] ?? ''" clearable />
+                        <div>
+                            <x-jalali-calendar name="visit_from" label="آخرین بازدید، از" :value="old('visit_from', $filters['visit_from'] ?? '')" clearable />
+                            @error('visit_from')<p data-field-error="visit_from" role="alert">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <x-jalali-calendar name="visit_to" label="آخرین بازدید، تا" :value="old('visit_to', $filters['visit_to'] ?? '')" clearable />
+                            @error('visit_to')<p data-field-error="visit_to" role="alert">{{ $message }}</p>@enderror
+                        </div>
                     </div>
                 </fieldset>
                 @endif

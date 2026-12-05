@@ -107,11 +107,11 @@
                             <legend class="px-1 font-bold">{{ $label }}</legend>
                             <label class="grid gap-1 text-sm font-semibold">نشانی پایه API
                                 <input type="url" dir="ltr" name="{{ $operation }}_url" value="{{ old($operation.'_url', $connections[$operation]['url']) }}" required maxlength="200" class="min-h-11 min-w-0 rounded-lg border-gray-300 text-sm font-normal focus:border-green-700 focus:ring-green-700">
-                                @error($operation.'_url')<span role="alert" class="text-red-800">{{ $message }}</span>@enderror
+                                @error($operation.'_url')<span data-field-error="{{ $operation.'_url' }}" role="alert" class="text-red-800">{{ $message }}</span>@enderror
                             </label>
                             <label class="grid gap-1 text-sm font-semibold">شناسه دقیق مدل
                                 <input type="text" dir="ltr" name="{{ $operation }}_model" value="{{ old($operation.'_model', $connections[$operation]['model']) }}" required maxlength="64" class="min-h-11 min-w-0 rounded-lg border-gray-300 text-sm font-normal focus:border-green-700 focus:ring-green-700">
-                                @error($operation.'_model')<span role="alert" class="text-red-800">{{ $message }}</span>@enderror
+                                @error($operation.'_model')<span data-field-error="{{ $operation.'_model' }}" role="alert" class="text-red-800">{{ $message }}</span>@enderror
                             </label>
                             @if ($operation === 'answer')
                                 <label class="grid gap-1 text-sm font-semibold">نوع API
@@ -123,12 +123,12 @@
                             @else
                                 <label class="grid gap-1 text-sm font-semibold">ابعاد بردار
                                     <input type="number" name="embedding_dimensions" value="{{ old('embedding_dimensions', $connections['embedding']['dimensions']) }}" required min="1" max="4096" class="min-h-11 rounded-lg border-gray-300 text-sm font-normal focus:border-green-700 focus:ring-green-700">
-                                    @error('embedding_dimensions')<span role="alert" class="text-red-800">{{ $message }}</span>@enderror
+                                    @error('embedding_dimensions')<span data-field-error="embedding_dimensions" role="alert" class="text-red-800">{{ $message }}</span>@enderror
                                 </label>
                             @endif
                             <label class="grid gap-1 text-sm font-semibold">کلید {{ $label }}
                                 <input type="password" name="{{ $keyField }}" dir="ltr" autocomplete="new-password" spellcheck="false" maxlength="512" class="min-h-11 min-w-0 rounded-lg border-gray-300 focus:border-green-700 focus:ring-green-700">
-                                @error($keyField)<span role="alert" class="text-red-800">{{ $message }}</span>@enderror
+                                @error($keyField)<span data-field-error="{{ $keyField }}" role="alert" class="text-red-800">{{ $message }}</span>@enderror
                             </label>
                             @if ($operation === 'answer')
                                 <p class="text-xs text-gray-700">کلید {{ $configured ? 'ثبت شده' : 'ثبت نشده' }} · نسخهٔ پرامپت {{ config('assistant.prompt_version') }}</p>

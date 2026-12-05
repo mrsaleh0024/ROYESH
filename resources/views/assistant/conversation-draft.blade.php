@@ -13,7 +13,11 @@
     @csrf
     <input type="hidden" name="context" value="{{ $pageContext }}" />
     @if((int) session('assistant_draft_error_message') === $message->id && $errors->any())
-        <p role="alert" class="assistant-inline-error">{{ $errors->first() }}</p>
+        <ul data-error-summary role="alert" class="assistant-inline-error">
+            @foreach ($errors->getMessages() as $field => $messages)
+                @foreach ($messages as $message)<li data-field-error="{{ $field }}">{{ $message }}</li>@endforeach
+            @endforeach
+        </ul>
     @endif
     <div>
         <h3 class="font-bold text-gray-900">پیش‌نویس ثبت</h3>

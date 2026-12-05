@@ -1,12 +1,12 @@
-<section id="greenhouse-history" aria-labelledby="greenhouse-history-heading" class="min-w-0 scroll-mt-24 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
+<section data-error-scope id="greenhouse-history" aria-labelledby="greenhouse-history-heading" class="min-w-0 scroll-mt-24 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
     <h2 id="greenhouse-history-heading" class="text-lg font-bold">برنامه‌ریزی پرونده</h2>
     @if (session('greenhouse_notice'))
         <p role="status" class="rounded-xl bg-green-50 p-3 text-green-900">{{ session('greenhouse_notice') }}</p>
     @endif
     @if (old('kind') && $errors->any())
-        <ul role="alert" class="space-y-1 rounded-xl bg-red-50 p-3 text-sm text-red-800">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
+        <ul data-error-summary role="alert" class="space-y-1 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+            @foreach ($errors->getMessages() as $field => $messages)
+                @foreach ($messages as $message)<li data-field-error="{{ $field }}">{{ $message }}</li>@endforeach
             @endforeach
         </ul>
     @endif
@@ -51,7 +51,7 @@
                         @if ($canRecordVisits)
                             <div class="flex flex-wrap items-center gap-x-3">
                                 <a href="{{ route('visits.edit', [$greenhouse, $visit]) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-900 hover:underline">ویرایش</a>
-                                <form method="POST" action="{{ route('visits.status', [$greenhouse, $visit]) }}" x-data x-on:submit="if (!window.confirm('برنامه بازدید لغو شود؟')) $event.preventDefault()">
+                                <form method="POST" action="{{ route('visits.status', [$greenhouse, $visit]) }}" data-confirm="برنامه این بازدید لغو شود؟" data-confirm-action="لغو بازدید" data-confirm-danger>
                                     @csrf
                                     <button name="status" value="cancelled" class="min-h-11 rounded-lg px-2 font-semibold text-red-800 hover:bg-red-50">لغو بازدید</button>
                                 </form>
@@ -88,19 +88,19 @@
                                 $editErrors = $errors->getBag('schedule'.$item->id);
                                 $hasOldInput = $editErrors->any();
                             @endphp
-                            <details class="mt-2 rounded-lg bg-gray-50 px-3" @if ($hasOldInput) open @endif>
+                            <details data-error-scope class="mt-2 rounded-lg bg-gray-50 px-3" @if ($hasOldInput) open @endif>
                                 <summary class="min-h-11 cursor-pointer py-2.5 font-semibold text-green-900">مدیریت {{ $label }}</summary>
                                 @if ($hasOldInput)
-                                    <ul role="alert" class="mb-3 space-y-1 rounded-xl bg-red-50 p-3 text-red-800">
-                                        @foreach ($editErrors->all() as $error)
-                                            <li>{{ $error }}</li>
+                                    <ul data-error-summary role="alert" class="mb-3 space-y-1 rounded-xl bg-red-50 p-3 text-red-800">
+                                        @foreach ($editErrors->getMessages() as $field => $messages)
+                                            @foreach ($messages as $message)<li data-field-error="{{ $field }}">{{ $message }}</li>@endforeach
                                         @endforeach
                                     </ul>
                                 @endif
                                 <form method="POST" action="{{ route('greenhouses.schedule.update', [$greenhouse, $item]) }}" class="grid gap-3 sm:grid-cols-2">
                                     @include('workspace.greenhouse-schedule-fields')
                                 </form>
-                                <form method="POST" action="{{ route('greenhouses.schedule.destroy', [$greenhouse, $item]) }}" x-data x-on:submit="if (!window.confirm('این برنامه لغو شود؟')) $event.preventDefault()" class="pb-2">
+                                <form method="POST" action="{{ route('greenhouses.schedule.destroy', [$greenhouse, $item]) }}" data-confirm="این برنامه لغو شود؟" data-confirm-action="لغو برنامه" data-confirm-danger class="pb-2">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="min-h-11 rounded-lg px-2 font-semibold text-red-800 hover:bg-red-50">لغو {{ $label }}</button>
