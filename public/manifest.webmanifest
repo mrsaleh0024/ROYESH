@@ -1,0 +1,17 @@
+{
+    "id": "./",
+    "name": "هوکارو",
+    "short_name": "هوکارو",
+    "lang": "fa",
+    "dir": "rtl",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#faf7ef",
+    "theme_color": "#17482f",
+    "icons": [
+        { "src": "images/hookaro-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "images/hookaro-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "images/hookaro-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}
