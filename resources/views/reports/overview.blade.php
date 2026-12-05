@@ -2,6 +2,32 @@
     <div class="space-y-5 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
         @php($selectedGreenhouse = $greenhouseOptions->find($filters['greenhouse'] ?? null))
         <x-workspace-page-heading title="گزارش‌ها" icon="clipboard-check" :count="$reports->total().' گزارش'">
+            @if (auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::WriteReports))
+                <div x-data="{ query: '' }">
+                    <button type="button" class="workspace-button" @click="query = ''; $refs.picker.showModal()"><span aria-hidden="true" class="text-lg leading-none">+</span> گزارش جدید</button>
+                    <dialog x-ref="picker" @click.self="$el.close()" aria-labelledby="report-picker-title" class="m-auto w-[min(92vw,30rem)] rounded-2xl border border-gray-200 bg-white p-4 text-gray-900 shadow-xl backdrop:bg-gray-900/40 sm:p-5">
+                        <div class="flex items-center justify-between gap-3">
+                            <h2 id="report-picker-title" class="font-bold">انتخاب گلخانه برای گزارش</h2>
+                            <form method="dialog"><button class="workspace-button workspace-button--secondary">بستن</button></form>
+                        </div>
+                        <label class="mt-3 block text-sm font-medium">نام یا کد گلخانه
+                            <input x-model="query" type="search" autofocus class="mt-1 block w-full rounded-xl border-gray-300 focus:border-green-800 focus:ring-green-800">
+                        </label>
+                        <ul class="mt-3 max-h-64 divide-y divide-gray-100 overflow-y-auto">
+                            @forelse ($greenhouseOptions->whereNull('deleted_at') as $option)
+                                <li x-show="$el.textContent.trim().toLowerCase().includes(query.trim().toLowerCase())">
+                                    <a class="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-green-50 focus-visible:outline-green-800" href="{{ route('reports.create', $option) }}">
+                                        <span class="font-semibold">{{ $option->name }}</span>
+                                        <bdi class="text-gray-500">{{ $option->greenhouse_code }}</bdi>
+                                    </a>
+                                </li>
+                            @empty
+                                <li class="px-3 py-2 text-sm text-gray-600">گلخانه فعالی در دسترس نیست.</li>
+                            @endforelse
+                        </ul>
+                    </dialog>
+                </div>
+            @endif
             @if ($selectedGreenhouse)
                 <a href="{{ route('reports.index', $selectedGreenhouse) }}" class="workspace-button workspace-button--secondary ms-auto">گزارش‌های این گلخانه <x-line-icon name="chevron-left" class="!size-4" /></a>
             @endif
@@ -68,8 +94,8 @@
 
         <ul class="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">
             @forelse ($reports as $report)
-                <li>
-                    <a href="{{ route('reports.show', [$report->greenhouse_id, $report]) }}" class="group flex min-h-16 items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-800 sm:px-5">
+                <li class="flex items-center gap-1 pe-2 sm:gap-3 sm:pe-4">
+                    <a href="{{ route('reports.show', [$report->greenhouse_id, $report]) }}" class="group flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-green-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-800 sm:px-5">
                         <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-green-950/[.06] text-green-900"><x-line-icon name="clipboard-check" /></span>
                         <span class="min-w-0 flex-1">
                             <span class="block break-words text-sm font-bold text-gray-900">{{ $report->greenhouse->name }}</span>
@@ -83,6 +109,9 @@
                         </span>
                         <x-line-icon name="chevron-left" class="!size-4 shrink-0 text-gray-400 transition-colors group-hover:text-green-900" />
                     </a>
+                    @if ($report->latestVersion && !$report->latestVersion->finalized_at && !$report->greenhouse->trashed() && auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::WriteReports))
+                        <a href="{{ route('reports.edit', [$report->greenhouse_id, $report]) }}" aria-label="ویرایش پیش‌نویس {{ $report->number }}" class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-semibold text-green-900 transition-colors hover:bg-green-50 sm:px-3">ویرایش</a>
+                    @endif
                 </li>
             @empty
                 <li class="px-5 py-12 text-center text-sm text-gray-600">{{ $filters || $search !== '' ? 'گزارشی مطابق جست‌وجو و فیلترها یافت نشد.' : 'هنوز گزارشی در دسترس نیست.' }}</li>

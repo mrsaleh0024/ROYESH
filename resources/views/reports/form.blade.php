@@ -4,6 +4,7 @@
         $canSeeVisits = auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::ViewVisits);
         $visitLabels = $visits->mapWithKeys(fn ($visit) => [$visit->id => \App\Models\Visit::TYPES[$visit->type].' · '.($visit->visited_at ? \App\Support\JalaliDate::fromGregorian($visit->visited_at->copy()->setTimezone('Asia/Tehran')) : $visit->id)]);
         $defaultDate = \App\Support\JalaliDate::fromGregorian($draft?->report_date ?? now('Asia/Tehran'));
+        $editorFields = ['findings' => 'یافته‌ها', 'conclusion' => 'جمع‌بندی', 'recommendation' => 'شرح اقدامات توصیه‌شده', 'follow_up' => 'موعد یا شرط پیگیری'];
     @endphp
     <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-6 sm:px-6">
         <a href="{{ $report ? route('reports.show', [$greenhouse, $report]) : route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">بازگشت به گزارش‌ها</a>
@@ -12,7 +13,8 @@
             <p class="mt-1 text-sm text-gray-600">{{ $greenhouse->name }} · {{ $content['customer_name'] ?? $greenhouse->customer?->full_name ?? 'مشتری جدید' }} · {{ $content['expert_name'] ?? auth()->user()->name }}</p>
         </header>
         @include('reports.feedback')
-        <form method="POST" enctype="multipart/form-data" action="{{ $report ? route('reports.update', [$greenhouse, $report]) : route('reports.store', $greenhouse) }}" class="space-y-4">
+        <form method="POST" enctype="multipart/form-data" action="{{ $report ? route('reports.update', [$greenhouse, $report]) : route('reports.store', $greenhouse) }}" class="space-y-4"
+              x-data="{ preparing: false, suggestion: null, notice: '', generatedFindings: @js(old('findings') === null ? ($content['findings'] ?? null) : null), generatedRecommendation: @js(old('recommendation') === null ? ($content['recommendation'] ?? null) : null), latestRequest: 0 }">
             @csrf
             @if ($report)
                 @method('PUT')
@@ -28,8 +30,7 @@
                 @if ($canSeeVisits)
                     <label class="grid gap-2 text-sm font-semibold">
                         بازدید اصلی <span class="sr-only">اختیاری</span>
-                        <select name="visit_id" class="{{ $fieldClass }}" @unless($draft)
-                            x-data="{ generatedFindings: @js($content['findings'] ?? null), generatedRecommendation: @js($content['recommendation'] ?? null), latestRequest: 0 }"
+                        <select x-ref="reportVisit" name="visit_id" class="{{ $fieldClass }}" @change="suggestion = null; notice = ''" @unless($draft)
                             data-source-url="{{ route('reports.visit-source', [$greenhouse, 0]) }}"
                             x-on:change="
                                 const select = $el;
@@ -57,10 +58,53 @@
                             @endforeach
                         </select>
                     </label>
+                    <div class="sm:col-span-2 rounded-xl border border-green-100 bg-green-50/60 p-3">
+                        <button type="button" class="workspace-button workspace-button--secondary" :disabled="preparing"
+                                data-draft-url="{{ route('reports.visit-draft', [$greenhouse, 0]) }}"
+                                @click="
+                                    const visit = $refs.reportVisit.value;
+                                    if (!visit) { notice = 'ابتدا بازدید اصلی را انتخاب کنید.'; return; }
+                                    ++latestRequest;
+                                    preparing = true; notice = ''; suggestion = null;
+                                    fetch($el.dataset.draftUrl.replace('/0/draft', '/' + visit + '/draft'), {
+                                        method: 'POST',
+                                        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': $el.form.elements._token.value }
+                                    }).then(async response => {
+                                        const data = await response.json();
+                                        if ($refs.reportVisit.value !== visit) { notice = 'بازدید تغییر کرده است. دوباره پیش‌نویس بگیرید.'; return; }
+                                        if (!response.ok) { notice = response.status === 422 || response.status === 503 ? data.message : 'درخواست کامل نشد. دوباره تلاش کنید.'; return; }
+                                        suggestion = data;
+                                    }).catch(() => { notice = 'ارتباط برقرار نشد. دوباره تلاش کنید.'; }).finally(() => { preparing = false; });
+                                ">
+                            <x-line-icon name="bot" class="!size-4" />
+                            <span x-text="preparing ? 'در حال آماده‌سازی…' : 'پیش‌نویس با دستیار'">پیش‌نویس با دستیار</span>
+                        </button>
+                        <p class="mt-2 text-xs text-gray-600">یادداشت بازدید برای تهیه پیشنهاد به سرویس دستیار فرستاده می‌شود.</p>
+                        <p x-cloak x-show="notice" x-text="notice" role="status" class="mt-2 text-sm text-gray-700"></p>
+                        <div x-cloak x-show="suggestion" class="mt-3 grid gap-3 rounded-xl bg-white p-3">
+                            <h2 class="text-sm font-bold">پیشنهاد دستیار</h2>
+                            @foreach ($editorFields as $field => $label)
+                                <div x-show="suggestion?.['{{ $field }}']" class="grid gap-1 text-sm">
+                                    <span class="font-semibold">{{ $label }}</span>
+                                    <p x-text="suggestion?.['{{ $field }}']" class="whitespace-pre-wrap break-words text-gray-700"></p>
+                                </div>
+                            @endforeach
+                            <div class="flex flex-wrap justify-end gap-2">
+                                <button type="button" class="workspace-button workspace-button--secondary" @click="suggestion = null">کنار گذاشتن</button>
+                                <button type="button" class="workspace-button" @click="
+                                    if (!confirm('متن پیشنهادی جایگزین قسمت‌های متناظر فرم شود؟')) return;
+                                    Object.entries(suggestion).forEach(([field, value]) => {
+                                        if (value) $el.form.elements.namedItem(field).value = value;
+                                    });
+                                    suggestion = null; notice = 'پیشنهاد به فرم منتقل شد. می‌توانید متن را ویرایش کنید.';
+                                ">انتقال به فرم</button>
+                            </div>
+                        </div>
+                    </div>
                 @endif
             </section>
             <section class="grid gap-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
-                @foreach (['findings' => 'یافته‌ها', 'conclusion' => 'جمع‌بندی', 'recommendation' => 'شرح اقدامات توصیه‌شده', 'follow_up' => 'موعد یا شرط پیگیری'] as $field => $label)
+                @foreach ($editorFields as $field => $label)
                     <label class="grid gap-2 text-sm font-semibold">
                         {{ $label }}
                         @if ($field === 'follow_up')

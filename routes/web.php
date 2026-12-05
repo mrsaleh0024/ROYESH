@@ -70,6 +70,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/', 'index')->withTrashed()->name('index');
         Route::get('/create', 'create')->name('create');
         Route::get('/visit-source/{visit}', 'visitSource')->whereNumber('visit')->name('visit-source');
+        Route::post('/visit-source/{visit}/draft', 'visitDraft')->whereNumber('visit')->middleware('throttle:10,1')->name('visit-draft');
         Route::post('/', 'store')->name('store');
 
         Route::prefix('{report}')->where(['report' => '[0-9]+'])->group(function () {

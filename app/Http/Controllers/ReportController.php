@@ -9,6 +9,7 @@ use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\ReportVersion;
 use App\Services\ActivityLogger;
+use App\Services\AssistantGateway;
 use App\Services\ReportWorkspace;
 use App\Services\Sms\ReportSmsGateway;
 use App\Support\Mobile;
@@ -58,6 +59,22 @@ class ReportController extends Controller
         $source = $this->workspace->visits($request, $greenhouse)->findOrFail($visit);
 
         return response()->json($this->workspace->visitContent($source), headers: ['Cache-Control' => 'private, no-store']);
+    }
+
+    public function visitDraft(Request $request, Greenhouse $greenhouse, int $visit, AssistantGateway $assistant): JsonResponse
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::WriteReports);
+        $notes = $this->workspace->visitContent($this->workspace->visits($request, $greenhouse)->findOrFail($visit));
+        $headers = ['Cache-Control' => 'private, no-store'];
+        if (! array_filter($notes)) {
+            return response()->json(['message' => 'این بازدید هنوز یادداشت قابل استفاده ندارد.'], 422, $headers);
+        }
+
+        $draft = $assistant->reportDraft($notes, $request->user()->id);
+
+        return $draft === null
+            ? response()->json(['message' => 'دستیار فعلاً در دسترس نیست. می‌توانید یادداشت بازدید را از فرم ویرایش کنید.'], 503, $headers)
+            : response()->json($draft, 200, $headers);
     }
 
     public function store(Request $request, Greenhouse $greenhouse): RedirectResponse
