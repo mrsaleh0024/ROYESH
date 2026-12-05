@@ -13,7 +13,7 @@
 
 <section id="worklist" x-data="{
     section: @js($section), expert: @js((string) ($work['expert']?->id ?? '')), withoutAction: @js($work['withoutAction']),
-    page: @js($work['page']), counts: {}, rows: [], queues: {},
+    page: @js($work['page']), counts: {}, rows: [], queues: {}, transitionRevision: 0,
     init() { this.queues = Object.freeze(JSON.parse(this.$refs.data.textContent)); this.refresh(false) },
     refresh(reset = true) {
         if (reset) this.page = 1;
@@ -25,45 +25,57 @@
         this.page = Math.min(this.page, Math.max(1, Math.ceil(this.rows.length / 4)));
     },
     navigate(key) {
-        if (this.section === key) return;
-        this.section = key;
-        this.refresh();
-        this.sync();
-        this.animateResults();
+        this.transitionResults(() => {
+            this.section = key;
+            this.refresh();
+        });
     },
     changeExpert(value) {
-        if (this.expert === value) return;
-        this.expert = value;
-        this.refresh();
-        this.sync();
-        this.animateResults();
-        this.animateIn(this.$refs.queues, 'translateY(2px)');
+        this.transitionResults(() => {
+            this.expert = value;
+            this.refresh();
+        });
     },
     toggleWithoutAction() {
-        this.withoutAction = !this.withoutAction;
-        this.refresh();
-        this.sync();
-        this.animateResults();
+        this.transitionResults(() => {
+            this.withoutAction = !this.withoutAction;
+            this.refresh();
+        });
     },
     paginate(direction) {
         const next = this.page + direction;
         if (next < 1 || next > Math.ceil(this.rows.length / 4)) return;
-        this.page = next;
-        this.sync();
-        this.animateResults(direction);
+        this.transitionResults(() => { this.page = next });
     },
-    animateResults(direction = 0) {
-        this.animateIn(this.$refs.results, direction ? 'translateX(' + (-direction * 8) + 'px)' : 'translateY(5px)');
-    },
-    animateIn(element, offset) {
-        if (!element?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        this.$nextTick(() => {
-            element.getAnimations().forEach(animation => animation.cancel());
-            element.animate(
-                [{ opacity: 0.72, transform: offset }, { opacity: 1, transform: 'none' }],
-                { duration: 180, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' },
+    async transitionResults(update) {
+        const revision = ++this.transitionRevision;
+        const results = this.$refs.results;
+        const apply = () => { update(); this.sync() };
+        const opacity = getComputedStyle(results).opacity;
+        results.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+        if (!results.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            apply();
+            return;
+        }
+
+        const exit = results.animate([{ opacity }, { opacity: 0 }], {
+            duration: 65, easing: 'ease-in', fill: 'forwards',
+        });
+        await exit.finished.catch(() => {});
+        if (revision !== this.transitionRevision || !results.isConnected) return;
+
+        apply();
+        await this.$nextTick();
+        if (revision !== this.transitionRevision || !results.isConnected) return;
+
+        const incoming = results.querySelectorAll(this.rows.length ? 'li' : '[data-worklist-empty]');
+        incoming.forEach((row, index) => {
+            row.animate(
+                [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
+                { duration: 120, delay: index * 22, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)', fill: 'backwards' },
             );
         });
+        exit.cancel();
     },
     sync() {
         const url = new URL(location.href);
@@ -82,7 +94,7 @@
                 گلخانه‌ها <x-line-icon name="chevron-left" class="!size-4" />
             </a>
         </div>
-        <nav x-ref="queues" aria-label="فهرست‌های میز کار" class="grid grid-cols-3 gap-1.5 sm:gap-2 xl:grid-cols-1">
+        <nav aria-label="فهرست‌های میز کار" class="grid grid-cols-3 gap-1.5 sm:gap-2 xl:grid-cols-1">
             @foreach ($sections as $key => $item)
                 <button type="button" @click="navigate('{{ $key }}')" :aria-pressed="section === '{{ $key }}'"
                     :class="section === '{{ $key }}' ? 'border-green-800 bg-green-800 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-green-800'"
@@ -115,7 +127,7 @@
             <button x-cloak x-show="section === 'issues' && counts.issues" @click="toggleWithoutAction()" :aria-pressed="withoutAction" class="min-h-11 rounded-lg px-2 text-xs font-semibold text-green-800 hover:bg-green-50 motion-safe:transition-colors motion-safe:duration-150" x-text="withoutAction ? 'نمایش همه مشکلات' : 'فقط بدون اقدام'"></button>
         </div>
         <div x-ref="results" aria-live="polite">
-            <p x-cloak x-show="!rows.length" class="rounded-xl border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-700" x-text="({issues: 'مشکلی با این فیلتر پیدا نشد.', visits: 'هنوز موعد بازدیدی در انتظار انجام نیست.', actions: 'اقدامی در انتظار ثبت نتیجه نیست.'})[section]"></p>
+            <p data-worklist-empty x-cloak x-show="!rows.length" class="rounded-xl border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-700" x-text="({issues: 'مشکلی با این فیلتر پیدا نشد.', visits: 'هنوز موعد بازدیدی در انتظار انجام نیست.', actions: 'اقدامی در انتظار ثبت نتیجه نیست.'})[section]"></p>
             <ul class="divide-y divide-gray-200">
                 <template x-for="item in rows.slice((page - 1) * 4, page * 4)" :key="item.url">
                     <li>
