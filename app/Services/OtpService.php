@@ -82,6 +82,13 @@ class OtpService
                     return false;
                 }
 
+                $remainingSeconds = $data['expires_at'] - now()->getTimestamp();
+                if ($remainingSeconds <= 0) {
+                    Cache::forget($key);
+
+                    return false;
+                }
+
                 if (hash_equals($data['hash'], $this->hash($mobile, $code))) {
                     Cache::forget($key);
 
@@ -97,7 +104,7 @@ class OtpService
                 }
 
                 $data['attempts'] = $attempts;
-                Cache::put($key, $data, max(1, $data['expires_at'] - now()->getTimestamp()));
+                Cache::put($key, $data, $remainingSeconds);
 
                 return false;
             });

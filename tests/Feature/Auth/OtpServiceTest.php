@@ -77,6 +77,19 @@ class OtpServiceTest extends TestCase
         $this->assertFalse($this->otp->verify(self::MOBILE, $code));
     }
 
+    public function test_an_expired_code_is_rejected_even_if_it_remains_in_cache(): void
+    {
+        $this->otp->send(self::MOBILE);
+        $code = $this->sms->lastCode(self::MOBILE);
+        $key = 'otp:code:password_reset:'.self::MOBILE;
+        Cache::put($key, Cache::get($key), OtpService::EXPIRY_SECONDS * 2);
+
+        $this->travel(OtpService::EXPIRY_SECONDS)->seconds();
+
+        $this->assertFalse($this->otp->verify(self::MOBILE, $code));
+        $this->assertNull(Cache::get($key));
+    }
+
     public function test_resend_is_throttled_until_the_cooldown_passes(): void
     {
         $this->otp->send(self::MOBILE);
