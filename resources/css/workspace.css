@@ -637,7 +637,7 @@
 [id^="zone-"] { scroll-margin-top: 110px; }
 [id^="zone-"]:target { outline: 2px solid rgb(var(--theme-primary)/.5); outline-offset: 4px; }
 @media(min-width:640px) { .zone-overview-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media(min-width:1280px) { .zone-overview--owner .zone-overview-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(min-width:1280px) { .zone-overview--owner .zone-overview-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(min-width:1024px) {
  .workspace-sidebar { transition: width .36s var(--ease); overflow-x: hidden; }
  .workspace-main { transition: margin-right .36s var(--ease); }
