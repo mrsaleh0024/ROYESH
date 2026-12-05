@@ -15,7 +15,15 @@
                         <p class="mt-1 break-words text-sm font-bold text-gray-900">{{ $greenhouse?->name ?? 'گلخانه‌ای انتخاب نشده است' }}</p>
                     </div>
                     <x-greenhouse-picker id="sms-greenhouse-picker" title="انتخاب گلخانه برای پیامک" :options="$greenhouses" destination="sms.index" :selected="$greenhouse">
-                        <x-line-icon name="search" class="!size-4" />
+                        @if ($greenhouse)
+                            <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4"/>
+                            </svg>
+                        @else
+                            <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                <circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>
+                            </svg>
+                        @endif
                         {{ $greenhouse ? 'تغییر گلخانه' : 'جست‌وجوی گلخانه' }}
                     </x-greenhouse-picker>
                 </div>
