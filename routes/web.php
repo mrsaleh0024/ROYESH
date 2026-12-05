@@ -79,6 +79,8 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::put('/', 'update')->name('update');
             Route::post('/revise', 'revise')->name('revise');
             Route::post('/finalize', 'finalize')->name('finalize');
+            Route::get('/owners/create', 'createOwner')->name('owners.create');
+            Route::post('/owners', 'storeOwner')->name('owners.store');
             Route::post('/links', 'issue')->name('issue');
             Route::delete('/links/{link}', 'revoke')->whereNumber('link')->withTrashed()->name('revoke');
             Route::post('/links/{link}/sms', 'sms')->whereNumber('link')->name('sms');

@@ -22,6 +22,45 @@ class ReportWorkspaceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_adding_an_owner_from_a_report_creates_and_links_the_customer(): void
+    {
+        $this->withoutVite();
+        $senior = User::factory()->role(Role::SuperAdmin)->create();
+        $historicalCustomer = Customer::create(['full_name' => 'مشتری زمان تهیه گزارش']);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه بدون مالک']);
+        $report = Report::create(['greenhouse_id' => $greenhouse->id, 'customer_id' => $historicalCustomer->id, 'author_id' => $senior->id]);
+        $report->versions()->create([
+            'number' => 1,
+            'report_date' => now()->toDateString(),
+            'content' => ['greenhouse_name' => $greenhouse->name, 'customer_name' => $historicalCustomer->full_name, 'expert_name' => $senior->name],
+            'finalized_at' => now(),
+        ]);
+        $pair = [$greenhouse, $report];
+        $form = route('reports.owners.create', $pair);
+        $store = route('reports.owners.store', $pair);
+        $show = route('reports.show', $pair);
+        $fields = ['full_name' => 'مالک تازه', 'mobile' => '09120000001'];
+
+        $this->actingAs($this->expert($greenhouse, WorkspacePermission::reports()))
+            ->post($store, $fields)->assertForbidden();
+        $this->assertDatabaseCount('customers', 1);
+
+        $this->actingAs($senior);
+        $this->get($show)->assertOk()->assertSee($form);
+        $this->get($form)->assertOk()->assertSee($greenhouse->name)->assertSee($store);
+        $this->from($form)->post($store, ['full_name' => $fields['full_name']])
+            ->assertRedirect($form)->assertSessionHasErrors('mobile');
+        $this->assertDatabaseCount('customers', 1);
+
+        $this->post($store, $fields)->assertRedirect($show.'#report-delivery');
+        $owner = Customer::where('mobile', $fields['mobile'])->sole();
+        $this->assertSame($owner->id, $greenhouse->fresh()->customer_id);
+        $this->get($show)->assertOk()->assertSee($owner->full_name)->assertDontSee($form);
+
+        $other = Greenhouse::create(['name' => 'گلخانه دیگر']);
+        $this->get(route('reports.owners.create', [$other, $report]))->assertNotFound();
+    }
+
     public function test_overview_filters_visible_reports_by_greenhouse_owner_and_latest_report_date(): void
     {
         $this->withoutVite();

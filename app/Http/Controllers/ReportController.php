@@ -12,6 +12,7 @@ use App\Services\ActivityLogger;
 use App\Services\AssistantGateway;
 use App\Services\ReportWorkspace;
 use App\Services\Sms\ReportSmsGateway;
+use App\Services\WorkspaceRecords;
 use App\Support\Mobile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -193,6 +194,46 @@ class ReportController extends Controller
         });
 
         return $this->backToReport($greenhouse, $report, 'گزارش نهایی شد.');
+    }
+
+    public function createOwner(Request $request, Greenhouse $greenhouse, Report $report): View
+    {
+        $this->authorizeReportOwnerCreation($request, $greenhouse, $report);
+
+        return view('workspace.customer-form', [
+            'customer' => new Customer,
+            'ownerGreenhouse' => $greenhouse,
+            'formAction' => route('reports.owners.store', [$greenhouse, $report]),
+            'returnUrl' => route('reports.show', [$greenhouse, $report]).'#report-delivery',
+        ]);
+    }
+
+    public function storeOwner(Request $request, Greenhouse $greenhouse, Report $report, WorkspaceRecords $records): RedirectResponse
+    {
+        $this->authorizeReportOwnerCreation($request, $greenhouse, $report);
+
+        DB::transaction(function () use ($request, $greenhouse, $records): void {
+            $record = Greenhouse::query()->lockForUpdate()->findOrFail($greenhouse->id);
+            $customer = $records->createCustomer($request->user(), $request->all());
+
+            if ($record->customer_id === null && ! $record->additionalOwners()->exists()) {
+                $record->update(['customer_id' => $customer->id]);
+            } else {
+                $record->additionalOwners()->attach($customer->id);
+            }
+
+            $this->audit->log($record, 'owner_added', ['owner_customer_id' => ['old' => null, 'new' => $customer->id]]);
+        }, 3);
+
+        return redirect()->to(route('reports.show', [$greenhouse, $report]).'#report-delivery')
+            ->with('status', 'مشتری ثبت و به گلخانه متصل شد. اکنون می‌توانید او را به‌عنوان گیرنده انتخاب کنید.');
+    }
+
+    private function authorizeReportOwnerCreation(Request $request, Greenhouse $greenhouse, Report $report): void
+    {
+        $this->authorizeReport($request, $greenhouse, Permission::ShareReports, $report);
+        Gate::authorize('create', Customer::class);
+        Gate::authorize('manageOwners', $greenhouse);
     }
 
     public function issue(Request $request, Greenhouse $greenhouse, Report $report): RedirectResponse

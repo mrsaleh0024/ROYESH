@@ -110,7 +110,12 @@
                             </fieldset>
                             <p class="text-xs text-gray-700">هر فردی که لینک را داشته باشد می‌تواند همین نسخه گزارش را باز کند.</p>
                         @else
-                            <p class="text-sm text-gray-700">برای صدور لینک، مالک را در پرونده گلخانه مشخص کنید.</p>
+                            <p class="text-sm text-gray-700">هنوز مالکی به این گلخانه متصل نیست.</p>
+                            @if ($actor->can('create', \App\Models\Customer::class) && $actor->can('manageOwners', $greenhouse))
+                                <a href="{{ route('reports.owners.create', $arguments) }}" class="workspace-button justify-self-start">افزودن مشتری به‌عنوان مالک</a>
+                            @else
+                                <p class="text-sm text-gray-700">برای افزودن مالک با مدیر پنل هماهنگ کنید.</p>
+                            @endif
                         @endif
                         @if ($owners->isNotEmpty())
                             <div class="flex flex-wrap items-end justify-start gap-2">
