@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Report extends Model
 {
@@ -18,6 +19,11 @@ class Report extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(ReportVersion::class);
+    }
+
+    public function latestVersion(): HasOne
+    {
+        return $this->hasOne(ReportVersion::class)->latestOfMany('number');
     }
 
     public function getNumberAttribute(): string

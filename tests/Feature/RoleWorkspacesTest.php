@@ -50,7 +50,7 @@ class RoleWorkspacesTest extends TestCase
             $this->get(route($route))->assertOk();
         }
 
-        $this->get(route('reports.overview'))->assertSee(route('reports.index', $greenhouse));
+        $this->get(route('reports.overview', ['greenhouse' => $greenhouse->id]))->assertSee(route('reports.index', $greenhouse));
         $this->get(route('sms.index'))->assertSee(route('reports.index', $greenhouse));
 
         $this->actingAs($expert)->get(route('greenhouses.index'))->assertOk()->assertDontSee($greenhouse->name);

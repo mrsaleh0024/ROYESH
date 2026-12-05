@@ -5,14 +5,17 @@ namespace App\Http\Controllers;
 use App\Enums\WorkspacePermission;
 use App\Models\Customer;
 use App\Models\Greenhouse;
+use App\Models\Report;
 use App\Services\DashboardFilters;
 use App\Services\WorkspaceRecords;
+use App\Support\JalaliDate;
 use App\Support\Mobile;
 use App\Support\PersianText;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class WorkspaceSectionController extends Controller
 {
@@ -163,11 +166,65 @@ class WorkspaceSectionController extends Controller
         return redirect()->to(route('customers.show', $customer).'#internal-notes')->with('notes_notice', 'یادداشت ذخیره شد.');
     }
 
-    public function reports(Request $request): View
+    public function reports(Request $request, DashboardFilters $directory): View
     {
-        abort_unless(collect(WorkspacePermission::reports())->contains($request->user()->hasWorkspacePermission(...)), 403);
+        $user = $request->user();
+        abort_unless(collect(WorkspacePermission::reports())->contains($user->hasWorkspacePermission(...)), 403);
 
-        return $this->greenhouseLinks($request, 'گزارش‌ها', 'reports.index', 'برای مشاهده گزارش‌ها، گلخانه را انتخاب کنید.');
+        $search = $directory->text($request, 'q');
+        $greenhouses = Greenhouse::withTrashed()->visibleTo($user);
+        $reports = Report::whereIn('greenhouse_id', (clone $greenhouses)->select('id'))
+            ->with(['greenhouse' => fn ($query) => $query->withTrashed()->select('id', 'name', 'deleted_at'), 'latestVersion:id,report_id,number,report_date,finalized_at']);
+        $canFilterCustomer = Gate::allows('viewAny', Customer::class);
+        $customerOptions = $canFilterCustomer ? Customer::visibleTo($user)->orderBy('full_name')->get(['id', 'full_name', 'customer_code']) : collect();
+        $filters = [];
+
+        if ($greenhouseId = $request->integer('greenhouse')) {
+            $filters['greenhouse'] = $greenhouseId;
+            $reports->where('greenhouse_id', $greenhouseId);
+        }
+        if ($canFilterCustomer && ($customerId = $request->integer('customer'))) {
+            $filters['customer'] = $customerId;
+            $customer = $customerOptions->find($customerId);
+            if ($customer) {
+                $reports->where(fn ($query) => $query->where('customer_id', $customer->id)
+                    ->orWhereIn('greenhouse_id', (clone $greenhouses)->forCustomer($customer)->select('id')));
+            } else {
+                $reports->whereRaw('1 = 0');
+            }
+        }
+
+        $dateError = null;
+        $date = $directory->text($request, 'report_date');
+        if ($date !== '') {
+            try {
+                $gregorian = JalaliDate::toGregorian($date, 'report_date');
+                $filters['report_date'] = JalaliDate::fromGregorian($gregorian);
+                $reports->whereHas('latestVersion', fn ($version) => $version->where('report_date', $gregorian));
+            } catch (ValidationException $exception) {
+                $dateError = $exception->errors()['report_date'][0];
+            }
+        }
+
+        $normalized = PersianText::normalize($search);
+        if ($normalized !== '') {
+            $reports->where(function ($query) use ($greenhouses, $normalized): void {
+                $query->whereIn('greenhouse_id', (clone $greenhouses)->whereLike('search_text', '%'.$normalized.'%')->select('id'));
+                if (preg_match('/^(?:rpt)?0*([0-9]{1,18})$/', $normalized, $number)) {
+                    $query->orWhere('id', (int) $number[1]);
+                }
+            });
+        }
+
+        return view('reports.overview', [
+            'search' => $search,
+            'filters' => $filters,
+            'dateError' => $dateError,
+            'canFilterCustomer' => $canFilterCustomer,
+            'customerOptions' => $customerOptions,
+            'greenhouseOptions' => $greenhouses->orderBy('name')->get(['id', 'name', 'greenhouse_code', 'deleted_at']),
+            'reports' => $reports->latest('id')->paginate(20)->appends(array_filter(['q' => $search]) + $filters),
+        ]);
     }
 
     public function sms(Request $request): View

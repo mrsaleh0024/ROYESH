@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Enums\WorkspacePermission;
+use App\Models\Customer;
 use App\Models\Greenhouse;
 use App\Models\Report;
 use App\Models\ReportLink;
@@ -18,6 +19,32 @@ use Tests\TestCase;
 class ReportWorkspaceTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_overview_filters_visible_reports_by_greenhouse_owner_and_latest_report_date(): void
+    {
+        $this->withoutVite();
+        $primary = Customer::create(['full_name' => 'مشتری گزارش']);
+        $owner = Customer::create(['full_name' => 'مالک دوم']);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه نارون', 'customer_id' => $primary->id]);
+        $greenhouse->additionalOwners()->attach($owner);
+        $other = Greenhouse::create(['name' => 'گلخانه سپیدار', 'customer_id' => $primary->id]);
+        $actor = $this->expert($greenhouse, [...WorkspacePermission::reports(), WorkspacePermission::ViewContact]);
+        $record = fn (Greenhouse $greenhouse) => Report::create(['greenhouse_id' => $greenhouse->id, 'customer_id' => $primary->id, 'author_id' => $actor->id]);
+        $report = $record($greenhouse);
+        $olderReport = $record($greenhouse);
+        $restrictedReport = $record($other);
+        foreach ([$report, $olderReport, $restrictedReport] as $item) {
+            $item->versions()->create(['number' => 1, 'report_date' => '2026-12-01', 'content' => []]);
+        }
+        $olderReport->versions()->create(['number' => 2, 'report_date' => '2026-12-03', 'content' => []]);
+
+        $this->actingAs($actor)->get(route('reports.overview', [
+            'greenhouse' => $greenhouse->id, 'customer' => $owner->id, 'report_date' => JalaliDate::fromGregorian('2026-12-01'),
+        ]))->assertOk()->assertSee($report->number)->assertDontSee($olderReport->number)->assertDontSee($restrictedReport->number);
+        $this->get(route('reports.overview', ['q' => $olderReport->number]))->assertOk()->assertSee($olderReport->number)->assertDontSee($report->number);
+        $this->get(route('reports.overview', ['q' => 'نارون']))->assertOk()->assertSee($report->number)->assertSee($olderReport->number);
+        $this->get(route('reports.overview', ['greenhouse' => $other->id]))->assertOk()->assertDontSee($restrictedReport->number)->assertDontSee($other->name);
+    }
 
     public function test_independently_published_version_requires_its_code_and_keeps_archived_content(): void
     {
