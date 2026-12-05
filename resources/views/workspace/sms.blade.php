@@ -9,17 +9,16 @@
             <section class="min-w-0 space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
                 <h2 class="font-bold">نوشتن پیامک</h2>
                 @if (session('greenhouse_notice')) <p role="status" class="rounded-xl bg-gray-50 p-3 text-sm text-green-900">{{ session('greenhouse_notice') }}</p> @endif
-                <form action="{{ route('sms.index') }}" class="flex items-end gap-2">
-                    <label class="min-w-0 flex-1 text-sm font-semibold">گلخانه
-                        <select name="greenhouse" class="mt-2 block w-full rounded-xl border-gray-300" required>
-                            <option value="">انتخاب گلخانه</option>
-                            @foreach ($greenhouses as $option)
-                                <option value="{{ $option->id }}" @selected($greenhouse?->id === $option->id)>{{ $option->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <button class="min-h-11 rounded-xl border border-gray-200 px-3 text-sm font-semibold text-green-900 hover:bg-gray-50">انتخاب</button>
-                </form>
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-gray-600">گلخانه</p>
+                        <p class="mt-1 break-words text-sm font-bold text-gray-900">{{ $greenhouse?->name ?? 'گلخانه‌ای انتخاب نشده است' }}</p>
+                    </div>
+                    <x-greenhouse-picker id="sms-greenhouse-picker" title="انتخاب گلخانه برای پیامک" :options="$greenhouses" destination="sms.index" :selected="$greenhouse">
+                        <x-line-icon name="search" class="!size-4" />
+                        {{ $greenhouse ? 'تغییر گلخانه' : 'جست‌وجوی گلخانه' }}
+                    </x-greenhouse-picker>
+                </div>
                 @if ($greenhouse && $owners->isEmpty())
                     <p class="rounded-xl bg-gray-50 p-3 text-sm text-gray-700">برای این گلخانه مالکی با شماره همراه معتبر ثبت نشده است.</p>
                     <a href="{{ route('greenhouses.show', $greenhouse) }}" class="text-sm font-semibold text-green-900 underline">باز کردن پرونده</a>
@@ -43,10 +42,16 @@
                         </fieldset>
                         @if ($templates->isNotEmpty())
                             <label class="text-sm font-semibold">قالب پیامک
-                                <select class="mt-2 block w-full rounded-xl border-gray-300" x-on:change="if ($event.target.value) body = $event.target.value">
-                                    <option value="">انتخاب قالب</option>
-                                    @foreach ($templates as $template)
-                                        <option value="{{ $template->body }}">{{ $template->name }}</option>
+                                <select name="template_id" class="mt-2 block w-full rounded-xl border-gray-300" x-on:change="if ($event.target.value) body = $event.target.selectedOptions[0].dataset.body">
+                                    <option value="">بدون قالب</option>
+                                    @foreach (['قالب‌های آماده' => $templates->whereNotNull('default_key'), 'قالب‌های سفارشی' => $templates->whereNull('default_key')] as $group => $choices)
+                                        @if ($choices->isNotEmpty())
+                                            <optgroup label="{{ $group }}">
+                                                @foreach ($choices as $template)
+                                                    <option value="{{ $template->id }}" data-body="{{ $template->body }}" @selected((string) old('template_id') === (string) $template->id)>{{ $template->name }}</option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endif
                                     @endforeach
                                 </select>
                             </label>

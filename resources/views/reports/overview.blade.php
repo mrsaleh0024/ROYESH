@@ -4,30 +4,9 @@
         <x-workspace-page-heading title="گزارش‌ها" icon="clipboard-check" :count="$reports->total().' گزارش'" />
         <div class="flex flex-wrap items-center justify-start gap-2 empty:hidden">
             @if (auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::WriteReports))
-                <div x-data="{ query: '' }">
-                    <button type="button" class="workspace-button" @click="query = ''; $refs.picker.showModal()"><span aria-hidden="true" class="text-lg leading-none">+</span> گزارش جدید</button>
-                    <dialog x-ref="picker" @click.self="$el.close()" aria-labelledby="report-picker-title" class="m-auto w-[min(92vw,30rem)] rounded-2xl border border-gray-200 bg-white p-4 text-gray-900 shadow-xl backdrop:bg-gray-900/40 sm:p-5">
-                        <div class="flex items-center justify-between gap-3">
-                            <h2 id="report-picker-title" class="font-bold">انتخاب گلخانه برای گزارش</h2>
-                            <form method="dialog"><button class="workspace-button workspace-button--secondary">بستن</button></form>
-                        </div>
-                        <label class="mt-3 block text-sm font-medium">نام یا کد گلخانه
-                            <input x-model="query" type="search" autofocus class="mt-1 block w-full rounded-xl border-gray-300 focus:border-green-800 focus:ring-green-800">
-                        </label>
-                        <ul class="mt-3 max-h-64 divide-y divide-gray-100 overflow-y-auto">
-                            @forelse ($greenhouseOptions->whereNull('deleted_at') as $option)
-                                <li x-show="$el.textContent.trim().toLowerCase().includes(query.trim().toLowerCase())">
-                                    <a class="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-green-50 focus-visible:outline-green-800" href="{{ route('reports.create', $option) }}">
-                                        <span class="font-semibold">{{ $option->name }}</span>
-                                        <bdi class="text-gray-500">{{ $option->greenhouse_code }}</bdi>
-                                    </a>
-                                </li>
-                            @empty
-                                <li class="px-3 py-2 text-sm text-gray-600">گلخانه فعالی در دسترس نیست.</li>
-                            @endforelse
-                        </ul>
-                    </dialog>
-                </div>
+                <x-greenhouse-picker id="report-greenhouse-picker" title="انتخاب گلخانه برای گزارش" :options="$greenhouseOptions->whereNull('deleted_at')" destination="reports.create">
+                    <span aria-hidden="true" class="text-lg leading-none">+</span> گزارش جدید
+                </x-greenhouse-picker>
             @endif
             @if ($selectedGreenhouse)
                 <a href="{{ route('reports.index', $selectedGreenhouse) }}" class="workspace-button workspace-button--secondary">گزارش‌های این گلخانه <x-line-icon name="chevron-left" class="!size-4" /></a>

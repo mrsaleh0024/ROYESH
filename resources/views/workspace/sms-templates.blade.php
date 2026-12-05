@@ -5,7 +5,12 @@
             <aside class="space-y-3 rounded-2xl border border-gray-200 bg-white p-4">
                 <a class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-green-800 hover:bg-gray-50" href="{{ route('admin.sms-templates') }}">＋ قالب جدید</a>
                 @forelse ($templates as $template)
-                    <a @if ($selected?->id === $template->id) aria-current="page" @endif class="block rounded-xl border border-gray-200 px-4 py-3 text-sm hover:bg-gray-50" href="{{ route('admin.sms-templates', ['template' => $template->id, 'page' => $templates->currentPage()]) }}">{{ $template->name }}</a>
+                    <a @if ($selected?->id === $template->id) aria-current="page" @endif class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 px-4 py-3 text-sm hover:bg-gray-50 aria-[current=page]:border-green-900" href="{{ route('admin.sms-templates', ['template' => $template->id, 'page' => $templates->currentPage()]) }}">
+                        {{ $template->name }}
+                        @if ($template->default_key)
+                            <span class="text-xs text-gray-600">پیش‌فرض</span>
+                        @endif
+                    </a>
                 @empty
                     <p class="text-sm text-gray-600">هنوز قالبی ثبت نشده است.</p>
                 @endforelse

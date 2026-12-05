@@ -263,10 +263,11 @@ class WorkspaceSectionController extends Controller
 
         return view('workspace.sms', [
             'greenhouse' => $greenhouse,
-            'greenhouses' => $visible->orderBy('name')->get(['id', 'name']),
+            'greenhouses' => $request->user()->hasWorkspacePermission(WorkspacePermission::ViewContact)
+                ? $visible->orderBy('name')->get(['id', 'name', 'greenhouse_code']) : collect(),
             'owners' => $owners,
             'history' => $request->user()->hasWorkspacePermission(WorkspacePermission::ViewContact) ? $history : null,
-            'templates' => $greenhouse ? DB::table('sms_templates')->orderBy('name')->get(['id', 'name', 'body']) : collect(),
+            'templates' => $greenhouse ? DB::table('sms_templates')->orderBy('name')->get(['id', 'name', 'body', 'default_key']) : collect(),
         ]);
     }
 }

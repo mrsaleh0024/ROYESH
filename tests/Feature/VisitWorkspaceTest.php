@@ -32,7 +32,9 @@ class VisitWorkspaceTest extends TestCase
         $send = route('greenhouses.schedule.store', $greenhouse);
         $input = ['kind' => 'sms', 'sms_workspace' => 1, 'message' => 'سلام {{customer}}'];
 
-        $this->actingAs($expert)->get($page)->assertOk()->assertSee($second->full_name)->assertDontSee($outside->full_name);
+        $this->actingAs($expert)->get($page)->assertOk()->assertSee($second->full_name)
+            ->assertSee($greenhouse->greenhouse_code)->assertSee('نام یا کد گلخانه')
+            ->assertSee('یادآوری بازدید')->assertSee('ارسال لینک گزارش')->assertDontSee($outside->full_name);
         $this->post($send, $input)->assertSessionHasErrors('recipients');
         $this->post($send, $input + ['recipients' => [$first->id, $outside->id]])->assertSessionHasErrors('recipients');
         $this->assertDatabaseCount('greenhouse_schedules', 0);

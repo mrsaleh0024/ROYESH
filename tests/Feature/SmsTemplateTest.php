@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
@@ -37,9 +38,16 @@ class SmsTemplateTest extends TestCase
         $this->actingAs($expert)->post(route('admin.sms-templates.store'), $template)->assertForbidden();
         $this->actingAs($admin)->post(route('admin.sms-templates.store'), ['body' => '{{unknown}}'] + $template)
             ->assertSessionHasErrors('body');
-        $this->post(route('admin.sms-templates.store'), $template)->assertRedirect(route('admin.sms-templates', ['template' => 1]));
-        $this->get(route('admin.sms-templates', ['template' => 1]))->assertOk()->assertSee($template['body']);
-        $this->put(route('admin.sms-templates.update', 1), ['body' => '{{visit}}'] + $template)->assertRedirect();
-        $this->assertDatabaseHas('sms_templates', ['id' => 1, 'body' => '{{visit}}']);
+        $this->post(route('admin.sms-templates.store'), $template)->assertRedirect();
+        $id = DB::table('sms_templates')->whereNull('default_key')->sole()->id;
+        $this->get(route('admin.sms-templates', ['template' => $id]))->assertOk()->assertSee($template['body']);
+        $this->put(route('admin.sms-templates.update', $id), ['body' => '{{visit}}'] + $template)->assertRedirect();
+        $this->assertDatabaseHas('sms_templates', ['id' => $id, 'body' => '{{visit}}']);
+
+        $default = DB::table('sms_templates')->where('default_key', 'report-ready')->sole();
+        $this->assertStringContainsString('{{report}}', $default->body);
+        $this->put(route('admin.sms-templates.update', $default->id), ['name' => $default->name, 'body' => 'گزارش شما: {{report}}'])
+            ->assertRedirect();
+        $this->assertDatabaseHas('sms_templates', ['default_key' => 'report-ready', 'body' => 'گزارش شما: {{report}}']);
     }
 }

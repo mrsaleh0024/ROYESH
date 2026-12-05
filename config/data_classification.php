@@ -193,7 +193,7 @@ return [
             'scheduled_at' => 'internal', 'processed_at' => 'internal', 'created_at' => 'internal', 'updated_at' => 'internal',
         ],
         'sms_templates' => [
-            'id' => 'internal', 'name' => 'internal', 'body' => 'internal',
+            'id' => 'internal', 'name' => 'internal', 'body' => 'internal', 'default_key' => 'internal',
             'created_at' => 'internal', 'updated_at' => 'internal',
         ],
         'customer_user' => [
