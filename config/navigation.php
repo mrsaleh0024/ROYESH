@@ -14,6 +14,7 @@ return [
     ],
     'settings' => [
         ['label' => 'قالب‌های پیامک', 'route' => 'admin.sms-templates', 'roles' => ['super_admin']],
+        ['label' => 'تنظیمات پیامک', 'route' => 'admin.sms-settings', 'roles' => ['super_admin']],
         ['label' => 'مدیریت دستیار', 'route' => 'admin.assistant', 'roles' => ['super_admin']],
         ['label' => 'منابع بانک دانش', 'route' => 'assistant.sources', 'roles' => null, 'permission' => WorkspacePermission::ManageAssistantSources],
         ['label' => 'مدیریت کارشناسان', 'route' => 'admin.experts', 'roles' => ['super_admin']],

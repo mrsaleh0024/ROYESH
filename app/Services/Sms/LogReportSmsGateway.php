@@ -8,6 +8,11 @@ use RuntimeException;
 
 class LogReportSmsGateway implements ReportSmsGateway
 {
+    public function test(): void
+    {
+        Log::info('[SMS:log] Settings test');
+    }
+
     public function sendReport(string $mobile, string $message): bool
     {
         if (! app()->environment(['local', 'testing'])) {

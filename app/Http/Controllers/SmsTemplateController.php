@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Sms\LogReportSmsGateway;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,17 @@ class SmsTemplateController extends Controller
             'selected' => $selected,
             'variables' => self::VARIABLES,
         ]);
+    }
+
+    public function testLog(LogReportSmsGateway $gateway): RedirectResponse
+    {
+        try {
+            $gateway->test();
+        } catch (\RuntimeException) {
+            return back()->withErrors(['connection' => 'ثبت پیام آزمایشی در لاگ انجام نشد.']);
+        }
+
+        return back()->with('sms_notice', 'پیام آزمایشی در لاگ سرور ثبت شد.');
     }
 
     public function save(Request $request, ?int $template = null): RedirectResponse

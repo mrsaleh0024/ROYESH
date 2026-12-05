@@ -355,6 +355,20 @@ class ReportController extends Controller
         return view('reports.branding', ['assets' => json_decode(DB::table('report_branding')->where('id', 1)->value('assets') ?? '{}', true)]);
     }
 
+    public function brandingAsset(string $asset): StreamedResponse
+    {
+        $assets = json_decode(DB::table('report_branding')->where('id', 1)->value('assets') ?? '{}', true);
+        $file = $assets[$asset] ?? null;
+        $storage = Storage::disk('local');
+        abort_unless($file && $storage->exists($file['path']), 404);
+
+        return $storage->response($file['path'], null, [
+            'Cache-Control' => 'private, no-store',
+            'Content-Type' => $file['mime'],
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function updateBranding(Request $request): RedirectResponse
     {
         $rules = [];

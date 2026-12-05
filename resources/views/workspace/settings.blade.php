@@ -6,6 +6,8 @@
                 (empty($item['roles']) || auth()->user()->hasAnyRole($item['roles']))
                 && (empty($item['permission']) || auth()->user()->hasWorkspacePermission($item['permission'])));
             $details = [
+                'admin.sms-templates' => ['layers', 'ساخت و پیش‌نمایش متن‌های آمادهٔ پیامک'],
+                'admin.sms-settings' => ['layers', 'مشاهدهٔ روش ارسال و آزمون ثبت در لاگ'],
                 'admin.assistant' => ['bot', 'پیکربندی و بررسی اتصال دستیار'],
                 'assistant.sources' => ['database', 'مدیریت منابع مورد استفادهٔ دستیار'],
                 'admin.experts' => ['users', 'حساب کارشناسان، دسترسی‌ها و ارجاع گلخانه‌ها'],

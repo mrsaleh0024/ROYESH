@@ -210,6 +210,7 @@ class ReportWorkspaceTest extends TestCase
         $this->actingAs($senior)->get(route('admin.report-branding'))->assertOk();
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jrD8AAAAASUVORK5CYII=');
         $this->put(route('admin.report-branding.update'), ['logo' => UploadedFile::fake()->createWithContent('logo.png', $png)])->assertSessionHasNoErrors();
+        $this->get(route('admin.report-branding.asset', 'logo'))->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->post(route('reports.store', $greenhouse), [
             'customer_name' => 'مشتری',
             'report_date' => '1405/09/10',
@@ -225,6 +226,7 @@ class ReportWorkspaceTest extends TestCase
         $link = ReportLink::sole();
         $nonAdmin = $this->expert($greenhouse, [WorkspacePermission::WriteReports]);
         $this->actingAs($nonAdmin)->put(route('admin.report-branding.update'), ['remove_logo' => 1])->assertForbidden();
+        $this->get(route('admin.report-branding.asset', 'logo'))->assertForbidden();
 
         auth()->logout();
         $url = route('public-reports.show', $link->token);

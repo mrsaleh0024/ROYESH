@@ -150,11 +150,14 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/sms-templates', [SmsTemplateController::class, 'index'])->name('admin.sms-templates');
         Route::post('/sms-templates', [SmsTemplateController::class, 'save'])->name('admin.sms-templates.store');
         Route::put('/sms-templates/{template}', [SmsTemplateController::class, 'save'])->whereNumber('template')->name('admin.sms-templates.update');
+        Route::view('/sms-settings', 'workspace.sms-settings')->name('admin.sms-settings');
+        Route::post('/sms-settings/test', [SmsTemplateController::class, 'testLog'])->middleware('throttle:5,1')->name('admin.sms-settings.test');
         Route::get('/assistant', [AssistantController::class, 'settings'])->name('admin.assistant');
         Route::get('/assistant/health', [AssistantController::class, 'health'])->name('admin.assistant.health');
         Route::put('/assistant', [AssistantController::class, 'saveSettings'])->name('admin.assistant.update');
         Route::post('/assistant/test', [AssistantController::class, 'test'])->middleware('throttle:5,1')->name('admin.assistant.test');
         Route::get('/report-branding', [ReportController::class, 'branding'])->name('admin.report-branding');
+        Route::get('/report-branding/{asset}', [ReportController::class, 'brandingAsset'])->whereIn('asset', ['logo', 'stamp', 'signature'])->name('admin.report-branding.asset');
         Route::put('/report-branding', [ReportController::class, 'updateBranding'])->name('admin.report-branding.update');
         Route::get('/experts', ExpertManager::class)->name('admin.experts');
         Route::get('/activity', WorkspaceActivityController::class)->name('admin.activity');
