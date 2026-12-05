@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="mx-auto w-full min-w-0 space-y-4 px-4 py-6 sm:px-6">
         <a href="{{ $greenhouse->trashed() ? route('dashboard') : route('greenhouses.show', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">{{ $greenhouse->name }}</a>
-        <header class="flex flex-wrap items-center justify-between gap-3">
+        <header class="grid gap-3">
             <h1 class="text-2xl font-bold">گزارش‌های تخصصی</h1>
             <div class="flex flex-wrap items-center gap-2">
                 @if (auth()->user()->isSeniorExpert())

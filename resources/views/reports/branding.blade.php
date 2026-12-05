@@ -71,7 +71,7 @@
                     @endif
                 </fieldset>
             @endforeach
-            <div class="flex justify-end border-t border-gray-200 py-4">
+            <div class="flex justify-start border-t border-gray-200 py-4">
                 <button class="min-h-11 w-full rounded-lg bg-green-700 px-5 text-sm font-bold text-white hover:bg-green-600 sm:w-auto {{ $focus }}">ذخیره سربرگ</button>
             </div>
         </form>

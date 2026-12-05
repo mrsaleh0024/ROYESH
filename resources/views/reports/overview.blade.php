@@ -1,7 +1,8 @@
 <x-app-layout title="گزارش‌ها">
     <div class="space-y-5 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
         @php($selectedGreenhouse = $greenhouseOptions->find($filters['greenhouse'] ?? null))
-        <x-workspace-page-heading title="گزارش‌ها" icon="clipboard-check" :count="$reports->total().' گزارش'">
+        <x-workspace-page-heading title="گزارش‌ها" icon="clipboard-check" :count="$reports->total().' گزارش'" />
+        <div class="flex flex-wrap items-center justify-start gap-2 empty:hidden">
             @if (auth()->user()->hasWorkspacePermission(\App\Enums\WorkspacePermission::WriteReports))
                 <div x-data="{ query: '' }">
                     <button type="button" class="workspace-button" @click="query = ''; $refs.picker.showModal()"><span aria-hidden="true" class="text-lg leading-none">+</span> گزارش جدید</button>
@@ -29,9 +30,9 @@
                 </div>
             @endif
             @if ($selectedGreenhouse)
-                <a href="{{ route('reports.index', $selectedGreenhouse) }}" class="workspace-button workspace-button--secondary ms-auto">گزارش‌های این گلخانه <x-line-icon name="chevron-left" class="!size-4" /></a>
+                <a href="{{ route('reports.index', $selectedGreenhouse) }}" class="workspace-button workspace-button--secondary">گزارش‌های این گلخانه <x-line-icon name="chevron-left" class="!size-4" /></a>
             @endif
-        </x-workspace-page-heading>
+        </div>
 
         <div class="flex max-w-lg items-center gap-2">
             <x-directory-search :action="route('reports.overview')" id="report-search" label="جست‌وجوی گزارش‌ها"
@@ -67,7 +68,7 @@
                             @endif
                             <x-jalali-calendar name="report_date" label="تاریخ گزارش" :value="$filters['report_date'] ?? ''" clearable />
                         </div>
-                        <div class="flex flex-wrap items-center justify-end gap-3">
+                        <div class="flex flex-wrap items-center justify-start gap-3">
                             <a href="{{ route('reports.overview', array_filter(['q' => $search])) }}" class="inline-flex min-h-11 items-center text-sm text-green-900 hover:underline">پاک کردن فیلترها</a>
                             <button class="workspace-button" type="submit">اعمال فیلترها</button>
                         </div>

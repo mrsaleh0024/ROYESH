@@ -12,7 +12,7 @@
         <a href="{{ route('reports.index', $greenhouse) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-green-800">گزارش‌های {{ $greenhouse->name }}</a>
         @include('reports.feedback')
         <section class="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <h1 class="text-xl font-bold">گزارش <bdi>{{ $report->number }}</bdi></h1>
                 <span class="rounded-full bg-green-50 px-3 py-1 text-sm font-semibold text-green-900">{{ $version->finalized_at ? 'نهایی' : 'پیش‌نویس' }}</span>
             </div>
@@ -23,7 +23,7 @@
                     @endforeach
                 </nav>
             @endif
-            <div class="flex flex-wrap justify-end gap-2">
+            <div class="flex flex-wrap justify-start gap-2">
                 @if (!$version->finalized_at && !$greenhouse->trashed())
                     @if ($actor->hasWorkspacePermission($permissions::WriteReports))
                         <a href="{{ route('reports.edit', $arguments) }}" class="{{ $button }}">ویرایش پیش‌نویس</a>
@@ -61,12 +61,12 @@
                     <div class="space-y-1">
                         <label for="report-public-url-{{ $link->id }}" class="sr-only">نشانی لینک گزارش</label>
                         <div class="flex gap-2">
-                            <input x-ref="url" id="report-public-url-{{ $link->id }}" type="text" value="{{ $link->publicUrl() }}" readonly dir="ltr" class="block w-full min-w-0 rounded-xl border-gray-300 bg-gray-50 px-3 py-2 text-left text-sm text-gray-800">
                             <button type="button" class="{{ $button }} shrink-0" @click="try { await navigator.clipboard.writeText($refs.url.value); copied = 'لینک کپی شد.' } catch { $refs.url.select(); copied = 'لینک انتخاب شد. آن را کپی کنید.' }">کپی لینک</button>
+                            <input x-ref="url" id="report-public-url-{{ $link->id }}" type="text" value="{{ $link->publicUrl() }}" readonly dir="ltr" class="block w-full min-w-0 rounded-xl border-gray-300 bg-gray-50 px-3 py-2 text-left text-sm text-gray-800">
                         </div>
                         <p x-cloak x-show="copied" x-text="copied" role="status" class="text-xs text-green-900"></p>
                     </div>
-                    <div class="flex flex-wrap justify-end gap-2">
+                    <div class="flex flex-wrap justify-start gap-2">
                         <a href="{{ route('public-reports.show', $link->token, false) }}" target="_blank" rel="noopener noreferrer" class="{{ $button }}">{{ $link->recipient_id ? 'باز کردن لینک' : 'مشاهده گزارش بدون کلید' }}</a>
                         @if (!$greenhouse->trashed() && ($link->recipient_id === null || (\App\Support\Mobile::isValid($owners->get($link->recipient_id)['mobile'] ?? '') && $owners->get($link->recipient_id)['mobile'] === $link->mobile)))
                         <form method="POST" action="{{ route('reports.sms', [...$arguments, $link->id]) }}" x-on:submit="if (!confirm('پیامک گزارش برای این گیرنده ارسال شود؟')) $event.preventDefault()">
@@ -113,7 +113,7 @@
                             <p class="text-sm text-gray-700">برای صدور لینک، مالک را در پرونده گلخانه مشخص کنید.</p>
                         @endif
                         @if ($owners->isNotEmpty())
-                            <div class="flex flex-wrap items-end justify-end gap-2">
+                            <div class="flex flex-wrap items-end justify-start gap-2">
                                 <label class="grid gap-1 text-sm font-medium">اعتبار لینک
                                     <select name="days" class="min-h-11 rounded-xl border-gray-300 text-sm">
                                         @foreach ([1 => 'یک روز', 7 => 'هفت روز', 30 => 'سی روز'] as $days => $label)

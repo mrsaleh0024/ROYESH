@@ -89,7 +89,7 @@
                                     <p x-text="suggestion?.['{{ $field }}']" class="whitespace-pre-wrap break-words text-gray-700"></p>
                                 </div>
                             @endforeach
-                            <div class="flex flex-wrap justify-end gap-2">
+                            <div class="flex flex-wrap justify-start gap-2">
                                 <button type="button" class="workspace-button workspace-button--secondary" @click="suggestion = null">کنار گذاشتن</button>
                                 <button type="button" class="workspace-button" @click="
                                     if (!confirm('متن پیشنهادی جایگزین قسمت‌های متناظر فرم شود؟')) return;
@@ -180,7 +180,7 @@
                     </label>
                 </div>
             </details>
-            <button type="submit" class="workspace-button ms-auto flex w-full sm:w-fit">ذخیره پیش‌نویس</button>
+            <button type="submit" class="workspace-button flex w-full sm:w-fit">ذخیره پیش‌نویس</button>
         </form>
     </div>
 </x-app-layout>
