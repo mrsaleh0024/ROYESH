@@ -66,7 +66,7 @@ class DemoSeeder extends Seeder
 
     private function account(string $mobile, string $name, Role $role, UserStatus $status = UserStatus::Active): User
     {
-        $user = new User(['mobile' => $mobile, 'name' => $name, 'password' => $status === UserStatus::Active ? 'RoyeshDemo2026!' : null]);
+        $user = new User(['mobile' => $mobile, 'name' => $name, 'password' => $status === UserStatus::Active ? 'HookaroDemo2026!' : null]);
         $user->forceFill(['status' => $status, 'mobile_verified_at' => $status === UserStatus::Active ? now() : null])->save();
         $user->assignRole($role->value);
 

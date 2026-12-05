@@ -9,7 +9,7 @@ Set-Location -LiteralPath $PSScriptRoot
 if ($Mode -ne 'db') {
     # Keep the lock for the lifetime of this PowerShell process, including startup.
     $newDevInstance = $false
-    $devInstance = [Threading.Mutex]::new($true, 'Local\ROYESH.Dev.8000', [ref]$newDevInstance)
+    $devInstance = [Threading.Mutex]::new($true, 'Local\Hookaro.Dev.8000', [ref]$newDevInstance)
     if (-not $newDevInstance) {
         Write-Error 'Hookaro is already starting or running. Use the existing dev window.'
     }
