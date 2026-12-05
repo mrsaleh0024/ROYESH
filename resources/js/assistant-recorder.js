@@ -129,9 +129,15 @@ export default (cancelEndpoint, unavailable) => ({
         this.noticeIsError = false;
         this.notice = 'در حال ارسال و پردازش پیام…';
         try {
-            const response = await fetch(form.action, { method: 'POST', body: data, signal: request.signal });
+            const response = await fetch(form.action, { method: 'POST', body: data, signal: request.signal, headers: { Accept: 'application/json', 'X-Assistant-Fragment': '1' } });
+            if (response.status === 422) {
+                this.noticeIsError = true;
+                this.notice = Object.values((await response.json()).errors ?? {}).flat()[0] ?? 'پیام یا پیوست را بررسی کنید.';
+                this.sending = false;
+                return;
+            }
             if (!response.ok) throw new Error();
-            if (!this.cancelling && !request.signal.aborted) window.location.assign(response.url);
+            if (!this.cancelling && !request.signal.aborted) this.$dispatch('assistant-response', response);
         } catch {
             if (!request.signal.aborted && !this.cancelling) {
                 this.noticeIsError = true;
@@ -142,13 +148,14 @@ export default (cancelEndpoint, unavailable) => ({
     },
     async cancel(form) {
         this.cancelling = true;
-        const { request_id, _token } = form.elements;
+        const { request_id, _token, parent_message_id } = form.elements;
         const body = new URLSearchParams({ request_id: request_id.value, _token: _token.value });
+        if (parent_message_id.value) body.set('parent_message_id', parent_message_id.value);
         try {
             const response = await fetch(cancelEndpoint, { method: 'POST', body, headers: { Accept: 'application/json' } });
             if (!response.ok) throw new Error();
             this.sendRequest?.abort();
-            window.location.reload();
+            this.$dispatch('assistant-reload', response.headers.get('X-Assistant-Turn'));
         } catch {
             this.noticeIsError = true;
             this.notice = 'لغو ارسال انجام نشد. دوباره تلاش کنید.';

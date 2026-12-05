@@ -1,40 +1,25 @@
 <div class="mx-auto grid max-w-3xl gap-4">
     @if ($messagePage?->hasPages())
-        {{ $messagePage->links() }}
+        <div data-message-pagination>{{ $messagePage->links() }}</div>
     @endif
     @foreach ($messagePage ?? [] as $turn)
         @php
             $versionCount = count($turn);
-            $target = request()->integer('turn_message');
-            $activeVersion = $versionCount - 1;
-            foreach ($turn as $index => $variant) {
-                if (in_array($target, array_column($variant, 'id'), true)) {
-                    $activeVersion = $index;
-                    break;
-                }
-            }
         @endphp
-        <div class="min-w-0" x-data="{ version: {{ $activeVersion }}, switchVersion(index, direction) {
-            this.version = index;
-            this.$nextTick(() => {
-                const active = $el.children[index];
-                (active?.querySelector('[data-version-' + direction + ']:not(:disabled)')
-                    ?? active?.querySelector('.assistant-message-versions button:not(:disabled)'))?.focus();
-            });
-        } }">
-            @foreach ($turn as $versionIndex => $variant)
-                <div class="grid min-w-0 gap-4" data-version="{{ $versionIndex }}" x-show="version === {{ $versionIndex }}" @style(['display: none' => $activeVersion !== $versionIndex])>
-                    @foreach ($variant as $message)
-                        @include('assistant.conversation-message')
-                    @endforeach
-                </div>
-            @endforeach
-        </div>
+        @foreach ($turn as $versionIndex => $variant)
+            @continue(!isset($activePath[$variant[0]->id]))
+            <div class="grid min-w-0 gap-4">
+                @foreach ($variant as $message)
+                    @include('assistant.conversation-message')
+                @endforeach
+            </div>
+        @endforeach
     @endforeach
     <form method="POST" action="{{ $conversation ? route('assistant.conversations.send', $conversation) : route('assistant.conversations.store') }}" enctype="multipart/form-data"
-        x-data="assistantRecorder(@js($conversation ? route('assistant.conversations.cancel', $conversation) : null), @js($unavailableGreenhouse))" @submit.prevent="send($el)"
+        x-data="assistantRecorder(@js($conversation ? route('assistant.conversations.cancel', $conversation) : null), @js($unavailableGreenhouse))" @submit.prevent="send($el)" :aria-busy="sending"
         class="assistant-composer grid gap-2 rounded-[1.6rem] border border-green-950/15 bg-white p-2 shadow-sm focus-within:border-green-900/50">
         @csrf
+        <input type="hidden" name="parent_message_id" value="{{ $branchLeaf }}" />
         @if(!$conversation)
             <input type="hidden" name="greenhouse_id" value="{{ $greenhouse?->id }}" />
         @endif

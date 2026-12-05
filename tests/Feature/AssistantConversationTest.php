@@ -221,6 +221,41 @@ class AssistantConversationTest extends TestCase
         Http::assertSentCount(3);
     }
 
+    public function test_revisions_keep_both_continuations_and_limit_edits_across_versions(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $actor = User::factory()->role(Role::SuperAdmin)->create();
+        $this->fakeDraft([]);
+        $conversation = $this->start($actor);
+        $send = route('assistant.conversations.send', $conversation);
+        $messages = DB::table('assistant_messages')->where('conversation_id', $conversation)->where('role', 'user');
+
+        $this->post($send, ['request_id' => (string) Str::uuid(), 'text' => 'Original prompt'])->assertRedirect();
+        $original = (clone $messages)->latest('id')->value('id');
+        $this->post($send, ['request_id' => (string) Str::uuid(), 'text' => 'Original continuation', 'parent_message_id' => $original])->assertRedirect();
+
+        $edit = route('assistant.conversations.edit', [$conversation, $original]);
+        $this->post($edit, ['request_id' => (string) Str::uuid(), 'text' => 'Revised prompt'])->assertRedirect();
+        $revision = (clone $messages)->latest('id')->value('id');
+        $this->post($send, ['request_id' => (string) Str::uuid(), 'text' => 'Revised continuation', 'parent_message_id' => $revision])->assertRedirect();
+
+        $this->get(route('assistant.conversations.show', ['conversation' => $conversation, 'branch' => $original]))
+            ->assertOk()->assertSee('Original continuation')->assertDontSee('Revised continuation');
+        $this->get(route('assistant.conversations.show', ['conversation' => $conversation, 'branch' => $revision]), ['X-Assistant-Fragment' => '1'])
+            ->assertOk()->assertDontSee('<html', false)->assertSee('Revised continuation')->assertDontSee('Original continuation');
+        Http::assertSent(fn ($request) => str_contains($request['input'][0]['content'][0]['text'], 'Revised continuation')
+            && str_contains($request['input'][0]['content'][0]['text'], 'Revised prompt')
+            && ! str_contains($request['input'][0]['content'][0]['text'], 'Original continuation'));
+
+        $editRevision = route('assistant.conversations.edit', [$conversation, $revision]);
+        for ($number = 2; $number <= 6; $number++) {
+            $this->post($editRevision, ['request_id' => (string) Str::uuid(), 'text' => 'Revision '.$number])->assertRedirect();
+        }
+        $this->postJson($edit, ['request_id' => (string) Str::uuid(), 'text' => 'Seventh edit'])
+            ->assertUnprocessable()->assertJsonValidationErrors('text');
+        $this->assertSame(9, $messages->count());
+    }
+
     public function test_reports_popup_shares_history_and_adds_report_writing_context(): void
     {
         $this->seed(RoleSeeder::class);

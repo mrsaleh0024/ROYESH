@@ -24,6 +24,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AssistantConversationController extends Controller
 {
+    private const MAX_EDITS = 6;
+
     private const FIELDS = [
         'customer' => ['full_name', 'mobile', 'phone', 'email', 'address', 'notes'],
         'greenhouse' => ['name', 'province', 'city', 'address', 'contact_mobile', 'customer_code'],
@@ -43,10 +45,15 @@ class AssistantConversationController extends Controller
         $search = is_string($q) ? mb_substr(trim($q), 0, 150) : '';
 
         $pageScope = app(AssistantPageContext::class)->resolve($request, $this->pageContext($request)['context'] ?? null, $greenhouse);
-        $page = $conversation === null ? null : $this->messageTurns($request, $conversation);
-        $latestDraft = $thread === null ? null : $this->latestDraft($conversation, $thread->greenhouse_id);
+        $tree = $thread ? $this->messageTree(DB::table('assistant_messages')->where('conversation_id', $conversation)) : [];
+        $path = $this->branchPath($tree, $request->integer('branch') ?: $request->integer('turn_message'));
+        $leaf = end($path) ?: null;
+        $page = $thread ? $this->messageTurns($request, $conversation, $tree, $path) : null;
+        $latestDraft = $leaf ? $this->latestDraft($conversation, $thread->greenhouse_id, $leaf) : null;
 
-        return response()->view('assistant.conversation', [
+        $view = $request->hasHeader('X-Assistant-Fragment') ? 'assistant.conversation-workspace' : 'assistant.conversation';
+
+        return response()->view($view, [
             'conversation' => $conversation,
             'pageContext' => $this->pageContext($request)['context'] ?? null,
             'pageScope' => $pageScope,
@@ -55,6 +62,11 @@ class AssistantConversationController extends Controller
             'unavailableGreenhouse' => $thread?->greenhouse_id !== null && ! $greenhouse,
             'records' => $this->greenhouseMatches($request, $search),
             'messagePage' => $page,
+            'activePath' => array_fill_keys($path, true),
+            'branchLeaf' => $leaf,
+            'maxEdits' => self::MAX_EDITS,
+            'revisionCounts' => array_map('count', $tree['revisions'] ?? []),
+            'revisionRoots' => $tree['roots'] ?? [],
             'latestDraft' => $latestDraft,
             'conversations' => DB::table('assistant_conversations')->where('user_id', $request->user()->id)
                 ->whereExists(DB::table('assistant_messages')->select('id')->whereColumn('conversation_id', 'assistant_conversations.id'))
@@ -65,10 +77,13 @@ class AssistantConversationController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    private function messageTurns(Request $request, int $conversation): LengthAwarePaginator
+    private function messageTurns(Request $request, int $conversation, array $tree, array $path): LengthAwarePaginator
     {
         $query = DB::table('assistant_messages')->where('conversation_id', $conversation);
-        $turns = array_reverse(array_values($this->turnVersions($query)));
+        $turns = array_reverse(array_map(
+            fn (int $id): array => array_map(fn (int $sibling): array => $tree['messages'][$sibling], $tree['children'][$tree['parents'][$id]]),
+            $path,
+        ));
         $pageName = 'messages_page';
         $perPage = 15;
         $page = LengthAwarePaginator::resolveCurrentPage($pageName);
@@ -99,21 +114,60 @@ class AssistantConversationController extends Controller
 
         return (new LengthAwarePaginator($groups, count($turns), $perPage, $page, [
             'path' => $request->url(), 'pageName' => $pageName,
-        ]))->appends($request->except('turn_message'));
+        ]))->appends(['branch' => end($path)] + $request->except('turn_message'));
     }
 
-    private function turnVersions(Builder $query): array
+    private function messageTree(Builder $query): array
     {
-        $rows = (clone $query)->orderBy('id')->get(['id', 'request_id', 'content->revises as revises']);
-        $turns = [];
-        $roots = [];
+        $rows = $query->orderBy('id')->get([
+            'id', 'role', 'request_id', 'content->revises as revises', 'content->parent_message_id as parent_message_id',
+        ]);
+        $tree = ['users' => [], 'parents' => [], 'children' => [], 'messages' => [], 'roots' => [], 'revisions' => [], 'latest' => 0];
         foreach ($rows as $row) {
-            $root = $roots[$row->request_id] ?? $roots[$row->revises] ?? $row->request_id;
-            $roots[$row->request_id] = $root;
-            $turns[$root][$row->request_id][] = $row->id;
+            if ($row->role === 'user') {
+                $original = $tree['users'][$row->revises] ?? null;
+                $parent = $original === null
+                    ? (int) ($row->parent_message_id ?? $tree['latest'])
+                    : $tree['parents'][$original];
+                $root = $tree['roots'][$original] ?? $row->id;
+                $tree['users'][$row->request_id] = $row->id;
+                $tree['parents'][$row->id] = $parent;
+                $tree['children'][$parent][] = $row->id;
+                $tree['roots'][$row->id] = $root;
+                $tree['revisions'][$root][] = $row->id;
+                $tree['latest'] = $row->id;
+            }
+            $user = $tree['users'][$row->request_id] ?? null;
+            if ($user !== null) {
+                $tree['messages'][$user][] = $row->id;
+            }
         }
 
-        return $turns;
+        return $tree;
+    }
+
+    private function branchPath(array $tree, int $target, bool $includeContinuation = true): array
+    {
+        if (! isset($tree['parents'][$target])) {
+            foreach ($tree['messages'] ?? [] as $user => $messages) {
+                if (in_array($target, $messages, true)) {
+                    $target = $user;
+                    break;
+                }
+            }
+        }
+        $leaf = isset($tree['parents'][$target]) ? $target : ($tree['latest'] ?? 0);
+        while ($includeContinuation && isset($tree['children'][$leaf])) {
+            $leaf = last($tree['children'][$leaf]);
+        }
+
+        $path = [];
+        while ($leaf !== 0) {
+            $path[] = $leaf;
+            $leaf = $tree['parents'][$leaf];
+        }
+
+        return array_reverse($path);
     }
 
     public function panel(Request $request, ?int $greenhouse = null): Response
@@ -186,6 +240,7 @@ class AssistantConversationController extends Controller
     {
         return $request->validate([
             'request_id' => ['required', 'uuid'],
+            'parent_message_id' => ['nullable', 'integer', 'min:1'],
             'text' => ['nullable', 'required_without_all:image,audio', 'string', 'max:8000'],
             'image' => ['nullable', File::types(['jpg', 'jpeg', 'png', 'webp'])->max('5mb')],
             'audio' => ['nullable', File::types(['mp3', 'mp4', 'm4a', 'wav', 'webm'])->max('20mb')],
@@ -202,6 +257,11 @@ class AssistantConversationController extends Controller
         }
 
         $content = ['text' => $data['text'] ?? '', 'greenhouse_id' => $thread->greenhouse_id];
+        if (isset($data['parent_message_id'])) {
+            $parent = $this->message($conversation, $data['parent_message_id']);
+            abort_unless($parent->role === 'user', 422);
+            $content['parent_message_id'] = $parent->id;
+        }
         try {
             foreach (['image', 'audio'] as $kind) {
                 if ($file = $request->file($kind)) {
@@ -268,7 +328,10 @@ class AssistantConversationController extends Controller
     public function cancel(Request $request, int $conversation): RedirectResponse|Response
     {
         $this->conversation($request, $conversation);
-        $data = $request->validate(['request_id' => ['required', 'uuid']]);
+        $data = $request->validate([
+            'request_id' => ['required', 'uuid'],
+            'parent_message_id' => ['nullable', 'integer', 'min:1'],
+        ]);
         DB::transaction(function () use ($conversation, $data): void {
             DB::table('assistant_conversations')->where('id', $conversation)->lockForUpdate()->first();
             $turn = DB::table('assistant_messages')->where('conversation_id', $conversation)
@@ -280,11 +343,22 @@ class AssistantConversationController extends Controller
                 $message = DB::table('assistant_messages')->lockForUpdate()->find($message->id);
                 $this->updateContent($message->id, $this->content($message) + ['cancelled' => true]);
             } else {
-                $this->append($conversation, $data['request_id'], 'user', ['cancelled' => true]);
+                $content = ['cancelled' => true];
+                if (isset($data['parent_message_id'])) {
+                    $parent = $this->message($conversation, $data['parent_message_id']);
+                    abort_unless($parent->role === 'user', 422);
+                    $content['parent_message_id'] = $parent->id;
+                }
+                $this->append($conversation, $data['request_id'], 'user', $content);
             }
         }, 3);
 
-        return $request->expectsJson() ? response()->noContent() : to_route('assistant.conversations.show', $conversation);
+        $cancelled = DB::table('assistant_messages')->where('conversation_id', $conversation)
+            ->where('request_id', $data['request_id'])->where('role', 'user')->value('id');
+
+        return $request->expectsJson()
+            ? response()->noContent(headers: ['X-Assistant-Turn' => (string) $cancelled])
+            : $this->backToConversation($conversation, $cancelled);
     }
 
     public function edit(Request $request, int $conversation, int $message, AssistantIntakeGateway $gateway): RedirectResponse
@@ -306,6 +380,9 @@ class AssistantConversationController extends Controller
                 $currentText = $content['display_text'] ?? $content['text'] ?? '';
                 if ($data['text'] === $currentText) {
                     return;
+                }
+                if (count($content['display_versions'] ?? []) >= self::MAX_EDITS) {
+                    throw ValidationException::withMessages(['text' => 'هر پیام را حداکثر ۶ بار می‌توانید ویرایش کنید.']);
                 }
                 $content['display_versions'][] = $currentText;
                 $content['display_text'] = $data['text'];
@@ -371,10 +448,10 @@ class AssistantConversationController extends Controller
         }, 3);
     }
 
-    private function latestDraft(int $conversation, ?int $greenhouseId): ?int
+    private function latestDraft(int $conversation, ?int $greenhouseId, int $leaf): ?int
     {
         $latest = DB::table('assistant_messages')->where('conversation_id', $conversation)
-            ->where('role', 'user')->latest('id')->first();
+            ->where('role', 'user')->where('id', $leaf)->first();
         if (! $latest || ($this->content($latest)['greenhouse_id'] ?? null) !== $greenhouseId) {
             return null;
         }
@@ -396,7 +473,9 @@ class AssistantConversationController extends Controller
                 if (isset($content['results'])) {
                     return;
                 }
-                abort_unless($this->latestDraft($conversation, $thread->greenhouse_id) === $message, 409, 'این پیش‌نویس به آخرین پیام و گلخانهٔ گفتگو تعلق ندارد.');
+                $tree = $this->messageTree(DB::table('assistant_messages')->where('conversation_id', $conversation));
+                $path = $this->branchPath($tree, $message);
+                abort_unless($this->latestDraft($conversation, $thread->greenhouse_id, end($path)) === $message, 409, 'این پیش‌نویس به آخرین پیام و گلخانهٔ گفتگو تعلق ندارد.');
                 $data = $request->validate([
                     'selected' => ['required', 'array', 'list', 'min:1', 'max:3'],
                     'selected.*' => ['required', 'string', 'distinct', Rule::in(array_keys($content['draft']))],
@@ -453,15 +532,11 @@ class AssistantConversationController extends Controller
         $greenhouse = $this->linkedGreenhouse($request, $thread);
         abort_if($thread->greenhouse_id !== null && ! $greenhouse, 403);
         abort_unless(($content['greenhouse_id'] ?? null) === $thread->greenhouse_id, 409);
-        $historyQuery = DB::table('assistant_messages')->where('conversation_id', $conversation)->where('id', '<=', $message->id);
+        $historyQuery = DB::table('assistant_messages')->where('conversation_id', $conversation);
+        $tree = $this->messageTree(clone $historyQuery);
         $historyIds = [];
-        foreach ($this->turnVersions($historyQuery) as $variants) {
-            if (isset($variants[$message->request_id])) {
-                $historyIds[] = $message->id;
-                break;
-            }
-
-            array_push($historyIds, ...end($variants));
+        foreach ($this->branchPath($tree, $message->id, false) as $ancestor) {
+            array_push($historyIds, ...$tree['messages'][$ancestor]);
         }
         $history = $historyQuery->whereIntegerInRaw('id', array_slice($historyIds, -24))->get()->keyBy('id');
         $history = collect(array_slice($historyIds, -24))->map(fn (int $id): ?object => $history->get($id))
@@ -555,6 +630,16 @@ class AssistantConversationController extends Controller
             $thread = DB::table('assistant_conversations')->where('id', $conversation)->lockForUpdate()->first();
             if (! $thread) {
                 return false;
+            }
+            if (isset($content['revises'])) {
+                $tree = $this->messageTree(DB::table('assistant_messages')->where('conversation_id', $conversation));
+                if (isset($tree['users'][$requestId])) {
+                    return false;
+                }
+                $original = $tree['users'][$content['revises']];
+                if (count($tree['revisions'][$tree['roots'][$original]]) > self::MAX_EDITS) {
+                    throw ValidationException::withMessages(['text' => 'هر پیام را حداکثر ۶ بار می‌توانید ویرایش کنید.']);
+                }
             }
             if ($role === 'assistant') {
                 $source = DB::table('assistant_messages')->where('conversation_id', $conversation)

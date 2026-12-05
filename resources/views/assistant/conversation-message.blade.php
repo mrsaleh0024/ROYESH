@@ -57,7 +57,7 @@
             <button type="button" class="assistant-icon-button assistant-message-action" aria-label="کپی پیام" title="کپی پیام"
                 @click="Promise.resolve().then(() => navigator.clipboard.writeText([displayVersions[displayIndex], @js($transcript)].filter(Boolean).join('\n'))).then(() => copied = 'کپی شد').catch(() => copied = 'کپی انجام نشد')"><x-assistant-icon name="copy" /></button>
         @endif
-        @if(!$unavailableGreenhouse && (filled($messageText) || isset($message->content['audio']) || isset($message->content['image'])))
+        @if(!$unavailableGreenhouse && ($message->role === 'user' ? $revisionCounts[$revisionRoots[$message->id]] <= $maxEdits : count($displayVersions) <= $maxEdits) && (filled($messageText) || isset($message->content['audio']) || isset($message->content['image'])))
             <button type="button" class="assistant-icon-button assistant-message-action" aria-label="ویرایش پیام" title="ویرایش پیام" :aria-expanded="editing"
                 x-ref="editButton" aria-controls="edit-message-{{ $message->id }}" @click="editing = true; $refs.edit.value = displayVersions[displayIndex]; $nextTick(() => $refs.edit.focus())"><x-assistant-icon name="edit" /></button>
         @endif
@@ -72,14 +72,23 @@
             <form method="POST" action="{{ route('assistant.conversations.cancel', $conversation) }}">
                 @csrf
                 <input type="hidden" name="request_id" value="{{ $message->request_id }}" />
+                <input type="hidden" name="context" value="{{ $pageContext }}" />
                 <button class="assistant-icon-button assistant-message-action" aria-label="لغو ارسال" title="لغو ارسال"><x-assistant-icon name="stop" /></button>
             </form>
         @endif
         @if($message->role === 'user' && $versionCount > 1)
             <div dir="ltr" class="assistant-message-versions inline-flex items-center" aria-label="نسخه‌های پیام">
-                <button type="button" class="assistant-icon-button assistant-message-action" data-version-previous aria-label="نسخهٔ قبلی" title="نسخهٔ قبلی" :disabled="version === 0" @click="switchVersion(version - 1, 'previous')"><x-assistant-icon name="previous" /></button>
+                @if($versionIndex > 0)
+                    <a class="assistant-icon-button assistant-message-action" data-chat-link href="{{ request()->fullUrlWithQuery(['branch' => $turn[$versionIndex - 1][0]->id, 'turn_message' => $turn[$versionIndex - 1][0]->id]) }}#message-{{ $turn[$versionIndex - 1][0]->id }}" aria-label="نسخهٔ قبلی" title="نسخهٔ قبلی"><x-assistant-icon name="previous" /></a>
+                @else
+                    <button type="button" class="assistant-icon-button assistant-message-action" aria-label="نسخهٔ قبلی" disabled><x-assistant-icon name="previous" /></button>
+                @endif
                 <bdi class="px-0.5 tabular-nums" aria-live="polite">{{ $versionIndex + 1 }} / {{ $versionCount }}</bdi>
-                <button type="button" class="assistant-icon-button assistant-message-action" data-version-next aria-label="نسخهٔ بعدی" title="نسخهٔ بعدی" :disabled="version === {{ $versionCount - 1 }}" @click="switchVersion(version + 1, 'next')"><x-assistant-icon name="next" /></button>
+                @if($versionIndex < $versionCount - 1)
+                    <a class="assistant-icon-button assistant-message-action" data-chat-link href="{{ request()->fullUrlWithQuery(['branch' => $turn[$versionIndex + 1][0]->id, 'turn_message' => $turn[$versionIndex + 1][0]->id]) }}#message-{{ $turn[$versionIndex + 1][0]->id }}" aria-label="نسخهٔ بعدی" title="نسخهٔ بعدی"><x-assistant-icon name="next" /></a>
+                @else
+                    <button type="button" class="assistant-icon-button assistant-message-action" aria-label="نسخهٔ بعدی" disabled><x-assistant-icon name="next" /></button>
+                @endif
             </div>
         @elseif(count($displayVersions) > 1)
             <div dir="ltr" class="assistant-message-versions inline-flex items-center" aria-label="نسخه‌های پاسخ">
