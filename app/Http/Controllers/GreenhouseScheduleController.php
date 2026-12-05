@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\WorkspacePermission;
 use App\Models\Greenhouse;
 use App\Models\GreenhouseSchedule;
+use App\Models\ReportLink;
 use App\Services\ActivityLogger;
 use App\Services\GreenhouseScheduler;
 use App\Services\WorkspaceRecords;
@@ -30,25 +31,69 @@ class GreenhouseScheduleController extends Controller
         $this->authorizeKind($request, $greenhouse, $isEvent);
         [$data, $scheduledAt] = $this->scheduleInput($request, $greenhouse, $isEvent, $sendNow);
 
-        $item = $isEvent ? $records->recordEvent($actor, $greenhouse, $data['title'], $scheduledAt) : DB::transaction(function () use ($greenhouse, $actor, $kind, $data, $scheduledAt): GreenhouseSchedule {
-            $item = $greenhouse->schedules()->create([
-                'actor_id' => $actor->id, 'customer_id' => $greenhouse->customer_id,
-                'kind' => $kind, 'status' => 'pending',
-                'message' => $data['message'] ?? null, 'scheduled_at' => $scheduledAt->utc(),
+        if ($isEvent) {
+            $records->recordEvent($actor, $greenhouse, $data['title'], $scheduledAt);
+
+            return redirect()->to(route('greenhouses.show', $greenhouse).'#greenhouse-history')
+                ->with('greenhouse_notice', 'رویداد ثبت شد.');
+        }
+
+        $selection = $request->validate([
+            'recipients' => [$request->boolean('sms_workspace') ? 'required' : 'sometimes', 'array', 'list', 'min:1', 'max:50'],
+            'recipients.*' => ['required', 'integer', 'distinct'],
+            'visit_label' => ['nullable', 'string', 'max:100'],
+            'report_url' => ['nullable', 'url:http,https', 'max:255'],
+        ]);
+        $greenhouse->loadMissing(['customer', 'additionalOwners']);
+        $owners = $greenhouse->additionalOwners->concat([$greenhouse->customer])->filter()->keyBy('id');
+        $recipients = $selection['recipients'] ?? [$greenhouse->customer_id];
+        if (filled($selection['report_url'] ?? null) && str_contains($data['message'], '{{report}}')) {
+            $link = ReportLink::available()->where('token', basename(parse_url($selection['report_url'], PHP_URL_PATH) ?? ''))
+                ->whereHas('version.report', fn ($report) => $report->where('greenhouse_id', $greenhouse->id))->first();
+            if (! $link || $link->publicUrl() !== $selection['report_url']
+                || count($recipients) !== 1 || (int) $recipients[0] !== $link->recipient_id) {
+                throw ValidationException::withMessages(['report_url' => 'لینک فعال گزارش همین گلخانه را برای مالک تعیین‌شدهٔ آن انتخاب کنید.']);
+            }
+        }
+        $messages = [];
+        foreach ($recipients as $id) {
+            $owner = $owners->get($id);
+            if (! $owner || ! Mobile::isValid(Mobile::normalize($owner->mobile))) {
+                throw ValidationException::withMessages(['recipients' => 'فقط مالک همین گلخانه با شماره همراه معتبر را انتخاب کنید.']);
+            }
+            $message = strtr($data['message'], [
+                '{{customer}}' => $owner->full_name,
+                '{{greenhouse}}' => $greenhouse->name,
+                '{{visit}}' => $selection['visit_label'] ?? '{{visit}}',
+                '{{report}}' => $selection['report_url'] ?? '{{report}}',
             ]);
+            if (preg_match('/\{\{[^{}]*\}\}/u', $message) || mb_strlen($message) > 1000) {
+                throw ValidationException::withMessages(['message' => 'متغیرهای پیام را تکمیل کنید. متن نهایی حداکثر ۱۰۰۰ نویسه باشد.']);
+            }
+            $messages[$id] = $message;
+        }
+
+        $items = DB::transaction(function () use ($greenhouse, $actor, $kind, $messages, $scheduledAt) {
+            $items = $greenhouse->schedules()->createMany(collect($messages)->map(fn ($message, $id) => [
+                'actor_id' => $actor->id, 'customer_id' => $id,
+                'kind' => $kind, 'status' => 'pending',
+                'message' => $message, 'scheduled_at' => $scheduledAt->utc(),
+            ])->values()->all());
             app(ActivityLogger::class)->log($greenhouse, match ($kind) {
                 'reminder' => 'greenhouse_reminder_scheduled',
                 'sms' => 'greenhouse_sms_requested',
             }, actor: $actor);
 
-            return $item;
+            return $items;
         });
         if ($sendNow) {
-            $scheduler->process($item);
+            $items->each($scheduler->process(...));
         }
 
-        return redirect()->to(route('greenhouses.show', $greenhouse).'#greenhouse-history')
-            ->with('greenhouse_notice', GreenhouseSchedule::KINDS[$kind].' · '.GreenhouseSchedule::STATUSES[$item->refresh()->status]);
+        return ($request->boolean('sms_workspace')
+            ? to_route('sms.index', ['greenhouse' => $greenhouse->id])
+            : redirect()->to(route('greenhouses.show', $greenhouse).'#greenhouse-history'))
+            ->with('greenhouse_notice', $sendNow ? 'نتیجهٔ ارسال آزمایشی در تاریخچه ثبت شد.' : 'یادآوری ثبت شد.');
     }
 
     public function update(Request $request, Greenhouse $greenhouse, int $schedule): RedirectResponse
@@ -77,7 +122,6 @@ class GreenhouseScheduleController extends Controller
                 $item->update($data + [
                     'scheduled_at' => $scheduledAt->utc(),
                     'actor_id' => $request->user()->id,
-                    'customer_id' => $isEvent ? null : $greenhouse->customer_id,
                 ]);
             }
 
@@ -117,9 +161,6 @@ class GreenhouseScheduleController extends Controller
         );
         if (! $sendNow && $scheduledAt->isPast()) {
             throw ValidationException::withMessages(['schedule_date' => 'زمان برنامه باید در آینده باشد.'])->errorBag($errorBag);
-        }
-        if (! $isEvent && ! Mobile::isValid(Mobile::normalize($greenhouse->customer?->mobile))) {
-            throw ValidationException::withMessages(['message' => 'شماره همراه معتبر برای مالک ثبت نشده است.'])->errorBag($errorBag);
         }
 
         return [array_intersect_key($data, array_flip(['title', 'message'])), $scheduledAt];

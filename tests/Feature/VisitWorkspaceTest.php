@@ -19,6 +19,29 @@ class VisitWorkspaceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_sms_workspace_personalizes_messages_for_linked_owners_only(): void
+    {
+        $this->withoutVite();
+        $first = Customer::create(['full_name' => 'مالک اول', 'mobile' => '09123456789']);
+        $second = Customer::create(['full_name' => 'مالک دوم', 'mobile' => '09123456788']);
+        $outside = Customer::create(['full_name' => 'مالک دیگر', 'mobile' => '09123456787']);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه پیامک', 'customer_id' => $first->id]);
+        $greenhouse->additionalOwners()->attach($second);
+        $expert = $this->expert($greenhouse, [WorkspacePermission::ViewContact, WorkspacePermission::ShareReports]);
+        $page = route('sms.index', ['greenhouse' => $greenhouse]);
+        $send = route('greenhouses.schedule.store', $greenhouse);
+        $input = ['kind' => 'sms', 'sms_workspace' => 1, 'message' => 'سلام {{customer}}'];
+
+        $this->actingAs($expert)->get($page)->assertOk()->assertSee($second->full_name)->assertDontSee($outside->full_name);
+        $this->post($send, $input)->assertSessionHasErrors('recipients');
+        $this->post($send, $input + ['recipients' => [$first->id, $outside->id]])->assertSessionHasErrors('recipients');
+        $this->assertDatabaseCount('greenhouse_schedules', 0);
+        $this->post($send, $input + ['recipients' => [$first->id, $second->id]])->assertRedirect($page);
+        $messages = $greenhouse->schedules()->orderBy('customer_id')->get();
+        $this->assertSame(['سلام مالک اول', 'سلام مالک دوم'], $messages->pluck('message')->all());
+        $this->assertSame(['simulated', 'simulated'], $messages->pluck('status')->all());
+    }
+
     public function test_record_events_and_simulated_owner_messages_respect_access_and_schedule(): void
     {
         $this->withoutVite();

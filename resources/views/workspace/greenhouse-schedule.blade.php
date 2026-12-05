@@ -1,5 +1,8 @@
 <section data-error-scope id="greenhouse-history" aria-labelledby="greenhouse-history-heading" class="min-w-0 scroll-mt-24 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
     <h2 id="greenhouse-history-heading" class="text-lg font-bold">برنامه‌ریزی پرونده</h2>
+    @if ($canSendSms)
+        <a class="inline-flex min-h-11 items-center rounded-xl border border-gray-200 px-3 text-sm font-semibold text-green-900 hover:bg-gray-50" href="{{ route('sms.index', ['greenhouse' => $greenhouse->id]) }}">ارسال به مالکان و انتخاب قالب</a>
+    @endif
     @if (session('greenhouse_notice'))
         <p role="status" class="rounded-xl bg-green-50 p-3 text-green-900">{{ session('greenhouse_notice') }}</p>
     @endif

@@ -39,4 +39,9 @@ class GreenhouseSchedule extends Model
     {
         return $this->belongsTo(Greenhouse::class);
     }
+
+    public function recipient(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id')->withTrashed();
+    }
 }

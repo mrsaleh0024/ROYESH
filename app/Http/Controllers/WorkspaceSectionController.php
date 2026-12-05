@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\WorkspacePermission;
 use App\Models\Customer;
 use App\Models\Greenhouse;
+use App\Models\GreenhouseSchedule;
 use App\Models\Report;
 use App\Services\DashboardFilters;
 use App\Services\WorkspaceRecords;
@@ -244,16 +245,28 @@ class WorkspaceSectionController extends Controller
     {
         abort_unless($request->user()->hasWorkspacePermission(WorkspacePermission::ShareReports), 403);
 
-        return $this->greenhouseLinks($request, 'پیامک', 'reports.index', 'برای ارسال لینک گزارش با پیامک، گلخانه و سپس گزارش را انتخاب کنید.');
-    }
+        $visible = Greenhouse::visibleTo($request->user());
+        $greenhouse = $request->filled('greenhouse') ? (clone $visible)->findOrFail($request->integer('greenhouse')) : null;
+        $owners = collect();
+        if ($greenhouse) {
+            Gate::authorize('viewContact', $greenhouse);
+            $greenhouse->load(['customer', 'additionalOwners']);
+            $owners = $greenhouse->additionalOwners->concat([$greenhouse->customer])->filter()
+                ->unique('id')->filter(fn (Customer $owner) => Mobile::isValid(Mobile::normalize($owner->mobile)));
+        }
 
-    private function greenhouseLinks(Request $request, string $title, string $destination, ?string $description = null): View
-    {
-        return view('workspace.greenhouses', [
-            'title' => $title,
-            'destination' => $destination,
-            'description' => $description,
-            'greenhouses' => Greenhouse::visibleTo($request->user())->orderBy('name')->orderBy('id')->paginate(15),
+        $history = GreenhouseSchedule::query()->whereIn('kind', ['sms', 'reminder'])
+            ->with(['greenhouse:id,name', 'recipient:id,full_name'])
+            ->whereIn('greenhouse_id', (clone $visible)->select('id'))
+            ->when($greenhouse, fn ($query) => $query->where('greenhouse_id', $greenhouse->id))
+            ->latest('id')->simplePaginate(20)->withQueryString();
+
+        return view('workspace.sms', [
+            'greenhouse' => $greenhouse,
+            'greenhouses' => $visible->orderBy('name')->get(['id', 'name']),
+            'owners' => $owners,
+            'history' => $request->user()->hasWorkspacePermission(WorkspacePermission::ViewContact) ? $history : null,
+            'templates' => $greenhouse ? DB::table('sms_templates')->orderBy('name')->get(['id', 'name', 'body']) : collect(),
         ]);
     }
 }

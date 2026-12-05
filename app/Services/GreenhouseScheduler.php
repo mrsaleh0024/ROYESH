@@ -3,17 +3,19 @@
 namespace App\Services;
 
 use App\Enums\WorkspacePermission;
+use App\Models\Customer;
 use App\Models\Greenhouse;
 use App\Models\GreenhouseSchedule;
 use App\Models\User;
 use App\Services\Sms\LogReportSmsGateway;
 use App\Support\Mobile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Throwable;
 
 class GreenhouseScheduler
 {
-    public function __construct(private LogReportSmsGateway $gateway) {}
+    public function __construct(private LogReportSmsGateway $gateway, private ActivityLogger $audit) {}
 
     public function processDue(): void
     {
@@ -33,12 +35,14 @@ class GreenhouseScheduler
         }
 
         $item->refresh();
-        $greenhouse = Greenhouse::with('customer')->find($item->greenhouse_id);
+        $greenhouse = Greenhouse::find($item->greenhouse_id);
         $actor = User::find($item->actor_id);
-        $mobile = Mobile::normalize($greenhouse?->customer?->mobile);
+        $owner = Customer::find($item->customer_id);
+        $mobile = Mobile::normalize($owner?->mobile);
         $status = 'cancelled';
         if ($greenhouse && $actor && $actor->hasWorkspacePermission(WorkspacePermission::ShareReports)
-            && Gate::forUser($actor)->allows('viewContact', $greenhouse) && $greenhouse->customer_id === $item->customer_id
+            && $owner && Gate::forUser($actor)->allows('viewContact', $greenhouse)
+            && ($greenhouse->customer_id === $owner->id || $greenhouse->additionalOwners()->whereKey($owner->id)->exists())
             && Mobile::isValid($mobile)) {
             try {
                 $this->gateway->simulate($mobile);
@@ -48,6 +52,11 @@ class GreenhouseScheduler
             }
         }
 
-        $item->update(['status' => $status, 'processed_at' => now()]);
+        DB::transaction(function () use ($item, $status, $greenhouse, $actor): void {
+            $item->update(['status' => $status, 'processed_at' => now()]);
+            if ($greenhouse) {
+                $this->audit->log($greenhouse, 'greenhouse_sms_'.$status, actor: $actor, anonymous: $actor === null);
+            }
+        });
     }
 }
