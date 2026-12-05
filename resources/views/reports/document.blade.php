@@ -8,11 +8,14 @@
             <h2 id="report-document-heading">گزارش تخصصی گلخانه</h2>
             <p><bdi>{{ $number }}</bdi> · نسخه {{ $version->number }}</p>
         </div>
-        @if (isset($document['branding']['logo']))
-            <img class="report-brand-image" src="{{ $assetUrl('logo') }}" alt="لوگو">
-        @else
-            <img class="report-default-logo" src="{{ asset(config('branding.logo')) }}" alt="{{ config('branding.name') }}" width="96" height="34">
-        @endif
+        <div class="report-document-brand">
+            @if (isset($document['branding']['logo']))
+                <img class="report-brand-image" src="{{ $assetUrl('logo') }}" alt="">
+            @else
+                <img class="report-default-logo" src="{{ asset(config('branding.logo')) }}" alt="" width="96" height="34">
+            @endif
+            <span>{{ config('branding.name') }}</span>
+        </div>
     </header>
     <dl class="report-metadata">
         <div><dt>گلخانه</dt><dd>{{ $document['greenhouse_name'] }}</dd></div>

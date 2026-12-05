@@ -16,6 +16,13 @@
     .report-assets a { display: inline-flex; align-items: center; min-height: 2.75rem; color: #166534; text-decoration: underline; }
     .report-brand-image { width: auto; max-width: min(35%, 7rem); max-height: 4.5rem; object-fit: contain; }
     .report-default-logo { flex: none; max-width: 35%; height: auto; object-fit: contain; }
+    .report-document-brand { display: grid; flex: none; justify-items: center; gap: .2rem; max-width: 30%; font-size: .75rem; font-weight: 750; }
+    .report-document-brand img { max-width: 100%; }
+    @media (max-width: 360px) {
+        .report-document-header { gap: .5rem; }
+        .report-document h2 { font-size: 1.1rem; }
+        .report-metadata { gap: .5rem; }
+    }
     .report-signoff { display: flex; gap: 1rem; margin-block-start: 1.5rem; }
     @page { size: A4; margin: 15mm; }
     @media print {
