@@ -8,6 +8,7 @@ use App\Http\Controllers\GreenhouseScheduleController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PublicReportController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SmsTemplateController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\WorkspaceActivityController;
 use App\Http\Controllers\WorkspaceSectionController;
@@ -146,6 +147,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     })->name('logout');
 
     Route::middleware('role:super_admin')->prefix('admin')->group(function () {
+        Route::get('/sms-templates', [SmsTemplateController::class, 'index'])->name('admin.sms-templates');
+        Route::post('/sms-templates', [SmsTemplateController::class, 'save'])->name('admin.sms-templates.store');
+        Route::put('/sms-templates/{template}', [SmsTemplateController::class, 'save'])->whereNumber('template')->name('admin.sms-templates.update');
         Route::get('/assistant', [AssistantController::class, 'settings'])->name('admin.assistant');
         Route::get('/assistant/health', [AssistantController::class, 'health'])->name('admin.assistant.health');
         Route::put('/assistant', [AssistantController::class, 'saveSettings'])->name('admin.assistant.update');
