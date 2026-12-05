@@ -58,7 +58,7 @@
                             @endforeach
                         </select>
                     </label>
-                    <div class="sm:col-span-2 rounded-xl border border-green-100 bg-green-50/60 p-3">
+                    <div class="sm:col-span-2 rounded-xl border border-gray-200 bg-gray-50 p-3">
                         <button type="button" class="workspace-button workspace-button--secondary" :disabled="preparing"
                                 data-draft-url="{{ route('reports.visit-draft', [$greenhouse, 0]) }}"
                                 @click="

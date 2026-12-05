@@ -59,7 +59,7 @@
                         <div class="grid min-w-0 gap-2 border-t border-gray-100 pt-3">
                             <h3 class="text-xs font-bold text-gray-700">شواهد و منابع</h3>
                             <template x-for="card in turn.result.cards" :key="card.number">
-                                <details :data-evidence="index + '-' + card.number" class="min-w-0 rounded-xl border border-green-100 bg-green-50/60">
+                                <details :data-evidence="index + '-' + card.number" class="min-w-0 rounded-xl border border-gray-200 bg-gray-50">
                                     <summary class="min-h-11 cursor-pointer break-words px-3 py-2 text-sm font-semibold leading-7 text-green-800">
                                         <span class="ms-1" x-text="'[' + card.number + ']'"></span>
                                         <span x-text="card.title || ({issue: 'مشکل و اقدام', visit: 'بازدید', report: 'گزارش', lab: 'آزمایش'}[card.kind] ?? 'شاهد')"></span>

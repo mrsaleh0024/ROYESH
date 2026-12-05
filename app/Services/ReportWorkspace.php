@@ -150,9 +150,18 @@ class ReportWorkspace
 
     public function visitContent(Visit $visit): array
     {
+        $summary = trim((string) $visit->summary);
+        $summaryLines = array_map(trim(...), preg_split('/\R/u', $summary));
         $observations = $visit->entries()->where('kind', 'observation')->get(['title', 'description'])
-            ->map(fn (VisitEntry $entry) => implode(' — ', array_filter([$entry->title, $entry->description])))->join("\n");
-        $findings = implode("\n\n", array_filter([$visit->summary, $observations]));
+            ->map(function (VisitEntry $entry): string {
+                $parts = [trim((string) $entry->title), trim((string) $entry->description)];
+
+                return implode(' — ', array_unique(array_filter($parts, fn (string $part): bool => $part !== '')));
+            })
+            ->reject(fn (string $observation): bool => $observation === '' || $observation === $summary || in_array($observation, $summaryLines, true))
+            ->uniqueStrict()
+            ->join("\n");
+        $findings = implode("\n\n", array_filter([$summary, $observations], fn (string $part): bool => $part !== ''));
 
         return [
             'findings' => mb_substr($findings, 0, 30000),

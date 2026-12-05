@@ -172,6 +172,27 @@ class ReportWorkspaceTest extends TestCase
         $this->assertDatabaseHas('activities', ['event' => 'report_link_opened', 'actor_id' => null, 'greenhouse_id' => $greenhouse->id]);
     }
 
+    public function test_visit_findings_include_each_observation_once(): void
+    {
+        $this->withoutVite();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه']);
+        $actor = $this->expert($greenhouse, [WorkspacePermission::WriteReports, WorkspacePermission::ViewVisits]);
+        $visit = $greenhouse->visits()->create([
+            'type' => 'initial', 'status' => 'completed', 'expert_id' => $actor->id,
+            'summary' => "بازدید امروز\nافت رطوبت",
+        ]);
+        $visit->entries()->createMany([
+            ['kind' => 'observation', 'title' => 'افت رطوبت'],
+            ['kind' => 'observation', 'title' => 'برگ‌های زرد', 'description' => 'برگ‌های زرد'],
+            ['kind' => 'observation', 'title' => 'برگ‌های زرد'],
+            ['kind' => 'observation', 'title' => 'بستر مرطوب', 'description' => 'در بخش دوم'],
+        ]);
+
+        $this->actingAs($actor)->getJson(route('reports.visit-source', [$greenhouse, $visit]))
+            ->assertOk()
+            ->assertJsonPath('findings', "بازدید امروز\nافت رطوبت\n\nبرگ‌های زرد\nبستر مرطوب — در بخش دوم");
+    }
+
     public function test_report_permissions_and_visit_references_are_limited_to_the_assigned_greenhouse(): void
     {
         $this->withoutVite();
