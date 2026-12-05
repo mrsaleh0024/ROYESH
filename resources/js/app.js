@@ -3,6 +3,7 @@ import dashboardSearch from './dashboard-search';
 import formAccordion from './form-accordion';
 import jalaliCalendar from './jalali-calendar';
 import assistantChat from './assistant-chat';
+import assistantHistory from './assistant-history';
 import assistantHealth from './assistant-health';
 import assistantRecorder, { assistantAudio, greenhousePicker } from './assistant-recorder';
 // Livewire 3 ships Alpine and starts it for us, so app.js must NOT start a
@@ -22,6 +23,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('formAccordion', formAccordion);
     window.Alpine.data('jalaliCalendar', jalaliCalendar);
     window.Alpine.data('assistantChat', assistantChat);
+    window.Alpine.data('assistantHistory', assistantHistory);
     window.Alpine.data('assistantHealth', assistantHealth);
     window.Alpine.data('assistantRecorder', assistantRecorder);
     window.Alpine.data('assistantAudio', assistantAudio);

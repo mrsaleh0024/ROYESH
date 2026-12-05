@@ -299,12 +299,15 @@ class AssistantConversationTest extends TestCase
         $path = Storage::disk('local')->allFiles('assistant/'.$conversation)[0];
 
         $this->actingAs($visitor)->patch(route('assistant.conversations.rename', $conversation), ['title' => 'نام تازه'])->assertNotFound();
-        $this->delete(route('assistant.conversations.destroy', $conversation))->assertNotFound();
+        $this->deleteJson(route('assistant.conversations.destroy', $conversation))->assertNotFound();
         Storage::disk('local')->assertExists($path);
 
         $this->actingAs($owner)->patch(route('assistant.conversations.rename', $conversation), ['title' => 'نام تازه'])->assertRedirect();
         $this->get(route('assistant.general'))->assertSee('نام تازه');
-        $this->delete(route('assistant.conversations.destroy', $conversation))->assertRedirect(route('assistant.general'));
+        $this->patchJson(route('assistant.conversations.rename', $conversation), ['title' => ''])->assertUnprocessable();
+        $this->patchJson(route('assistant.conversations.rename', $conversation), ['title' => 'نام نهایی'])->assertOk()->assertJsonPath('title', 'نام نهایی');
+        $this->assertDatabaseHas('assistant_conversations', ['id' => $conversation, 'title' => 'نام نهایی']);
+        $this->deleteJson(route('assistant.conversations.destroy', $conversation))->assertOk()->assertJsonPath('deleted', true);
         $this->assertDatabaseCount('assistant_conversations', 0);
         $this->assertDatabaseCount('assistant_messages', 0);
         Storage::disk('local')->assertMissing($path);

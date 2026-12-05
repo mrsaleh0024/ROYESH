@@ -1,5 +1,5 @@
 <x-app-layout title="دستیار هوش مصنوعی">
-    <div x-data class="assistant-conversation-page space-y-3 px-3 pb-8 pt-4 sm:px-5">
+    <div x-data="assistantHistory(@js($conversation !== null))" class="assistant-conversation-page space-y-3 px-3 pb-8 pt-4 sm:px-5">
         <header class="assistant-full-heading flex min-h-12 items-center gap-3">
             <button type="button" class="assistant-icon-button bg-green-950/[.055]" @click="$refs.history.showModal()" aria-haspopup="dialog" aria-controls="assistant-history" aria-label="تاریخچه گفتگوها" title="تاریخچه گفتگوها">
                 <x-assistant-icon name="history" />
@@ -13,37 +13,39 @@
                     <div class="flex items-center gap-2 font-bold text-green-950"><x-line-icon name="bot" /> <h2 id="assistant-history-title">تاریخچهٔ هوکارو</h2></div>
                     <button type="button" autofocus @click="$refs.history.close()" class="assistant-icon-button" title="بستن تاریخچه" aria-label="بستن تاریخچه"><x-assistant-icon name="close" /></button>
                 </header>
-                <a href="{{ route('assistant.general') }}" data-embedded-href="{{ route('assistant.panel', array_filter(['greenhouse' => $greenhouse?->id, 'context' => $pageContext, 'new' => 1])) }}" x-init="if (window.self !== window.top) $el.href = $el.dataset.embeddedHref" @if(!$conversation) @click.prevent="$refs.history.close()" @endif class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-green-950/15 bg-white px-3 text-sm font-bold text-green-950 hover:bg-green-50">
+                <a x-ref="newThread" href="{{ route('assistant.general') }}" data-embedded-href="{{ route('assistant.panel', array_filter(['greenhouse' => $greenhouse?->id, 'context' => $pageContext, 'new' => 1])) }}" x-init="if (window.self !== window.top) $el.href = $el.dataset.embeddedHref" @click="if (!activeConversation) { $event.preventDefault(); $refs.history.close() }" class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-green-950/15 bg-white px-3 text-sm font-bold text-green-950 hover:bg-green-50">
                     <x-assistant-icon name="plus" /> گفتگوی جدید
                 </a>
+                <p x-cloak x-show="notice" x-text="notice" role="status" class="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-950"></p>
+                <p x-cloak x-show="error" x-text="error" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"></p>
                 <nav class="mt-3 grid gap-1" aria-label="تاریخچه گفتگو">
                     @foreach ($conversations as $thread)
                         @php
                             $preview = trim((string) (json_decode($thread->first_message ?? '{}', true)['text'] ?? ''));
                         @endphp
-                        <div x-data="{ renaming: false }" class="rounded-xl border border-transparent hover:border-green-950/10 aria-[current=page]:bg-green-50" @if($thread->id === $conversation) aria-current="page" @endif>
+                        <div x-data="{ renaming: false }" data-assistant-thread class="rounded-xl border border-transparent hover:border-green-950/10 aria-[current=page]:bg-green-50" @if($thread->id === $conversation) aria-current="page" @endif>
                             <div class="flex min-w-0 items-center gap-0.5 px-1">
                                 <a href="{{ route('assistant.conversations.show', $thread->id) }}" class="grid min-w-0 flex-1 gap-0.5 rounded-lg px-2 py-2 text-sm text-green-950 focus-visible:outline">
-                                    <span class="truncate" dir="auto">{{ $thread->title ?? ($preview !== '' ? \Illuminate\Support\Str::limit($preview, 55) : 'گفتگو '.$thread->id) }}</span>
+                                    <span data-thread-title class="truncate" dir="auto">{{ $thread->title ?? ($preview !== '' ? \Illuminate\Support\Str::limit($preview, 55) : 'گفتگو '.$thread->id) }}</span>
                                     <bdi class="justify-self-start text-xs text-gray-600">{{ \App\Support\JalaliDate::fromGregorian(\Illuminate\Support\Carbon::parse($thread->updated_at)->tz('Asia/Tehran')) }}</bdi>
                                 </a>
-                                <button type="button" class="assistant-icon-button assistant-compact-action" aria-label="تغییر نام گفتگو" title="تغییر نام گفتگو" :aria-expanded="renaming" @click="renaming = !renaming; if (renaming) $nextTick(() => $refs.title.focus())"><x-assistant-icon name="edit" /></button>
-                                <form method="POST" action="{{ route('assistant.conversations.destroy', $thread->id) }}" @submit="if (!window.confirm('این گفتگو و پیوست‌های آن حذف شوند؟')) $event.preventDefault()">
+                                <button type="button" class="assistant-icon-button assistant-compact-action" data-rename-thread :disabled="busy" aria-label="تغییر نام گفتگو" title="تغییر نام گفتگو" :aria-expanded="renaming" @click="renaming = !renaming; if (renaming) $nextTick(() => $refs.title.focus())"><x-assistant-icon name="edit" /></button>
+                                <form method="POST" action="{{ route('assistant.conversations.destroy', $thread->id) }}" @submit.prevent="deleteThread($el)">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="assistant-icon-button assistant-compact-action hover:!bg-red-50 hover:!text-red-800" aria-label="حذف گفتگو" title="حذف گفتگو"><x-assistant-icon name="trash" /></button>
+                                    <button class="assistant-icon-button assistant-compact-action hover:!bg-red-50 hover:!text-red-800" :disabled="busy" aria-label="حذف گفتگو" title="حذف گفتگو"><x-assistant-icon name="trash" /></button>
                                 </form>
                             </div>
-                            <form x-cloak x-show="renaming" x-transition.opacity.duration.120ms @keydown.escape.stop="renaming = false" method="POST" action="{{ route('assistant.conversations.rename', $thread->id) }}" class="flex items-center gap-1 px-2 pb-2">
+                            <form x-cloak x-show="renaming" x-transition.opacity.duration.120ms @keydown.escape.stop="renaming = false" @submit.prevent="if (await renameThread($el)) { renaming = false; $el.closest('[data-assistant-thread]').querySelector('[data-rename-thread]').focus() }" method="POST" action="{{ route('assistant.conversations.rename', $thread->id) }}" class="flex items-center gap-1 px-2 pb-2">
                                 @csrf
                                 @method('PATCH')
                                 <input x-ref="title" name="title" aria-label="نام گفتگو" value="{{ $thread->title ?? \Illuminate\Support\Str::limit($preview, 95) }}" required maxlength="100" class="min-w-0 flex-1 rounded-lg border-gray-300 text-sm" />
-                                <button class="workspace-button workspace-button--secondary">ذخیره</button>
+                                <button :disabled="busy" class="workspace-button workspace-button--secondary">ذخیره</button>
                             </form>
                         </div>
                     @endforeach
                 </nav>
-                {{ $conversations->links() }}
+                <div data-history-pagination>{{ $conversations->links() }}</div>
               </div>
             </dialog>
             <section class="assistant-conversation-body min-w-0 rounded-2xl bg-white p-3 sm:p-5" aria-label="پیام‌ها">

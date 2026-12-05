@@ -623,20 +623,28 @@ class AssistantConversationController extends Controller
         return $this->finishSend($request, $message->conversation_id, $message, $inserted, $gateway);
     }
 
-    public function rename(Request $request, int $conversation): RedirectResponse
+    public function rename(Request $request, int $conversation): RedirectResponse|JsonResponse
     {
         $this->conversation($request, $conversation);
         $data = $request->validate(['title' => ['required', 'string', 'max:100']]);
         DB::table('assistant_conversations')->where('id', $conversation)->update(['title' => $data['title']]);
 
+        if ($request->expectsJson()) {
+            return response()->json(['title' => $data['title']]);
+        }
+
         return back()->with('assistant_history_notice', 'نام گفتگو تغییر کرد.');
     }
 
-    public function destroy(Request $request, int $conversation): RedirectResponse
+    public function destroy(Request $request, int $conversation): RedirectResponse|JsonResponse
     {
         $this->conversation($request, $conversation);
         DB::table('assistant_conversations')->where('id', $conversation)->delete();
         Storage::disk('local')->deleteDirectory('assistant/'.$conversation);
+
+        if ($request->expectsJson()) {
+            return response()->json(['deleted' => true]);
+        }
 
         return to_route('assistant.general')->with('assistant_history_notice', 'گفتگو حذف شد.');
     }
