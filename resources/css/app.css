@@ -70,7 +70,7 @@
     border-radius: .7rem;
     color: rgb(var(--theme-primary-dark));
 }
-.assistant-icon-button:hover { background: rgb(var(--theme-primary) / .09); }
+.assistant-icon-button:hover { background: rgb(var(--theme-text) / .09); }
 .assistant-icon-button:focus-visible { outline: 2px solid rgb(var(--theme-primary)); outline-offset: 2px; }
 .assistant-icon-button:disabled { opacity: .45; cursor: default; }
 .assistant-send-button { border-radius: 50%; color: white; background: rgb(var(--theme-primary-dark)); }
@@ -112,7 +112,7 @@
     border-radius: 1rem;
     background: var(--assistant-bubble);
 }
-.assistant-message-outgoing { --assistant-bubble: #eaf2ed; }
+.assistant-message-outgoing { --assistant-bubble: #f3efe8; }
 .assistant-message-incoming { --assistant-bubble: #f4f5f3; }
 .assistant-message::before {
     position: absolute;
@@ -171,11 +171,11 @@
     overflow: hidden;
     border: 0;
     border-radius: 9999px;
-    background: rgb(var(--theme-primary) / 0.12);
+    background: rgb(var(--theme-text) / 0.12);
     accent-color: rgb(var(--theme-primary));
 }
 
-.record-progress::-webkit-progress-bar { background: rgb(var(--theme-primary) / 0.12); }
+.record-progress::-webkit-progress-bar { background: rgb(var(--theme-text) / 0.12); }
 .record-progress::-webkit-progress-value { background: rgb(var(--theme-primary)); border-radius: 9999px; }
 .record-progress::-moz-progress-bar { background: rgb(var(--theme-primary)); border-radius: 9999px; }
 
@@ -293,7 +293,7 @@
     min-height: 3.4rem;
     max-height: 12rem;
     field-sizing: content;
-    border: 1px solid rgb(var(--theme-primary) / .22);
+    border: 1px solid rgb(var(--theme-text) / .22);
     border-radius: .7rem;
     background: rgb(var(--theme-white) / .72);
     padding: .45rem .65rem;
@@ -301,8 +301,8 @@
     resize: vertical;
 }
 .assistant-edit-textarea:focus { outline: 2px solid rgb(var(--theme-primary) / .52); outline-offset: 1px; }
-.assistant-icon-button.assistant-edit-save { background: #e1eee6; color: #16452e; }
-.assistant-icon-button.assistant-edit-save:hover { background: #d2e5d9; }
+.assistant-icon-button.assistant-edit-save { background: #f3efe8; color: #16452e; }
+.assistant-icon-button.assistant-edit-save:hover { background: #e9e3da; }
 @media (pointer: coarse) {
     .assistant-icon-button.assistant-message-action { width: 2.5rem; min-width: 2.5rem; height: 2.75rem; min-height: 2.75rem; }
 }
