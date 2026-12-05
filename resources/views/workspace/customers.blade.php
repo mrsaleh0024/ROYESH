@@ -62,9 +62,7 @@
                             @if($customer->mobile)
                                 <span class="inline-flex items-center gap-1.5 text-gray-700"><x-assistant-icon name="phone" class="!size-4" /><bdi>{{ $customer->mobile }}</bdi></span>
                             @endif
-                            @if(isset($filterOptions['status'][$customer->status]))
-                                <span class="rounded-full px-2 py-1 text-xs {{ $customer->status === 'active' ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-700' }}">{{ $filterOptions['status'][$customer->status] }}</span>
-                            @endif
+                            <span class="rounded-full px-2 py-1 text-xs {{ $customer->has_linked_greenhouse ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-700' }}">{{ $filterOptions['status'][$customer->has_linked_greenhouse ? 'active' : 'inactive'] }}</span>
                         </div>
                     </a>
                 </li>

@@ -14,6 +14,7 @@ use App\Support\PersianText;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -89,7 +90,18 @@ class WorkspaceSectionController extends Controller
             });
         }
 
-        $customers->where(array_diff_key($selected, ['sort' => true]));
+        $linkedGreenhouses = Greenhouse::withTrashed()->selectRaw('1')
+            ->where(fn ($owners) => $owners->whereColumn('greenhouses.customer_id', 'customers.id')
+                ->orWhereExists(DB::table('customer_greenhouse')->selectRaw('1')
+                    ->whereColumn('customer_greenhouse.greenhouse_id', 'greenhouses.id')
+                    ->whereColumn('customer_greenhouse.customer_id', 'customers.id')));
+
+        $customers->addSelect(['has_linked_greenhouse' => (clone $linkedGreenhouses)->limit(1)]);
+        match ($selected['status'] ?? null) {
+            'active' => $customers->whereExists($linkedGreenhouses),
+            'inactive' => $customers->whereNotExists($linkedGreenhouses),
+            default => null,
+        };
         match ($selected['sort'] ?? null) {
             'updated' => $customers->latest('updated_at')->orderByDesc('id'),
             'newest' => $customers->latest('id'),
@@ -144,6 +156,7 @@ class WorkspaceSectionController extends Controller
 
         return view('workspace.customer', [
             'customer' => $customer,
+            'hasLinkedGreenhouse' => Greenhouse::withTrashed()->forCustomer($customer)->exists(),
             'canSeeNotes' => $user->hasWorkspacePermission(WorkspacePermission::ViewInternalNotes),
             'canSeePlans' => $canSeePlans,
             'greenhouses' => Greenhouse::visibleTo($user)->forCustomer($customer)

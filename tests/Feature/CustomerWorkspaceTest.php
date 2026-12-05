@@ -45,14 +45,44 @@ class CustomerWorkspaceTest extends TestCase
         foreach ([$company, $individual] as $customer) {
             $expert->assignedGreenhouses()->attach(Greenhouse::create(['name' => $customer->full_name, 'customer_id' => $customer->id]));
         }
+        Greenhouse::create(['name' => 'گلخانه خصوصی', 'customer_id' => $hidden->id]);
 
         $this->actingAs($expert)->get(route('customers.index', [
-            'q' => 'بهار', 'customer_type' => 'individual', 'status' => 'inactive', 'sort' => 'newest',
+            'q' => 'مرکز', 'customer_type' => 'individual', 'status' => 'active', 'sort' => 'newest',
         ]))->assertOk()
             ->assertSee(route('customers.show', $company))
             ->assertDontSee(route('customers.show', $individual))
             ->assertDontSee($hidden->full_name)
             ->assertDontSee('نوع مشتری');
+
+        $this->get(route('customers.index', ['q' => 'بهار', 'status' => 'active']))
+            ->assertOk()->assertSee(route('customers.show', $company))->assertDontSee($hidden->full_name);
+    }
+
+    public function test_customer_status_follows_shared_greenhouse_assignment(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $this->actingAs(User::factory()->role(Role::SuperAdmin)->create());
+        $customer = Customer::create(['full_name' => 'مالک آزمایشی', 'status' => 'active', 'mobile' => '09123456784']);
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه آزمایشی']);
+        $profile = route('customers.show', $customer);
+        $inactive = route('customers.index', ['status' => 'inactive']);
+        $active = route('customers.index', ['status' => 'active']);
+
+        $this->get($inactive)->assertOk()->assertSee($profile);
+        $this->get($active)->assertOk()->assertDontSee($profile);
+
+        $greenhouse->additionalOwners()->attach($customer);
+        $greenhouse->delete();
+
+        $this->get($active)->assertOk()->assertSee($profile);
+        $this->get($inactive)->assertOk()->assertDontSee($profile);
+        $this->get($profile)->assertOk()->assertSee('>فعال</dd>', false);
+
+        $greenhouse->additionalOwners()->detach($customer);
+
+        $this->get($inactive)->assertOk()->assertSee($profile);
+        $this->get($profile)->assertOk()->assertSee('>غیرفعال</dd>', false);
     }
 
     public function test_senior_can_register_and_edit_an_unassigned_customer(): void

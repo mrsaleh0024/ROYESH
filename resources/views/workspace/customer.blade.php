@@ -18,6 +18,7 @@
                 </div>
                 <dl class="mt-4 grid grid-cols-2 gap-4 text-sm">
                     <div><dt class="text-gray-600">کد مشتری</dt><dd class="mt-1 font-semibold"><bdi>{{ $customer->customer_code }}</bdi></dd></div>
+                    <div><dt class="text-gray-600">وضعیت</dt><dd class="mt-1 font-semibold">{{ $hasLinkedGreenhouse ? 'فعال' : 'غیرفعال' }}</dd></div>
                     @foreach (['موبایل' => $customer->mobile, 'تلفن' => $customer->phone] as $label => $number)
                         <div>
                             <dt class="text-gray-600">{{ $label }}</dt>
