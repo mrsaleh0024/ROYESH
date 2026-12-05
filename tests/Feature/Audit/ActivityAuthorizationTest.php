@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Activity;
 use App\Models\Greenhouse;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -13,6 +14,21 @@ use Tests\TestCase;
 class ActivityAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_admin_can_filter_sms_results_in_activity_history(): void
+    {
+        $this->withoutVite();
+        $this->seed(RoleSeeder::class);
+        $admin = User::factory()->role(Role::SuperAdmin)->create();
+        $greenhouse = Greenhouse::create(['name' => 'گلخانه']);
+        $audit = app(ActivityLogger::class);
+        $audit->log($greenhouse, 'greenhouse_sms_failed', actor: $admin);
+        $audit->log($greenhouse, 'report_finalized', actor: $admin);
+
+        $this->actingAs($admin)->get(route('admin.activity', ['group' => 'sms']))
+            ->assertOk()->assertSee('ارسال ناموفق پیامک گلخانه')->assertSee($admin->name)
+            ->assertDontSee('نهایی‌سازی گزارش');
+    }
 
     public function test_only_senior_expert_can_view_audit_and_neither_role_can_change_it(): void
     {

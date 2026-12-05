@@ -304,7 +304,7 @@ class ReportController extends Controller
     {
         $this->authorizeReport($request, $greenhouse, Permission::ShareReports, $report);
         try {
-            [$delivered, $number] = DB::transaction(function () use ($gateway, $greenhouse, $report, $link): array {
+            [$delivered, $number] = DB::transaction(function () use ($gateway, $greenhouse, $report, $link, $request): array {
                 $this->lock($report);
                 $link = $this->activeLinks($report)->with('version')->available()->findOrFail($link);
                 $greenhouse = Greenhouse::whereKey($greenhouse->id)->lockForUpdate()->firstOrFail();
@@ -323,8 +323,32 @@ class ReportController extends Controller
                 if ($link->recipient_id === null) {
                     $message .= "\nکلید مشاهده: {$link->code}";
                 }
-                $delivered = $gateway->sendReport($link->mobile, $message);
-                $link->update(['last_sms_at' => now()]);
+                try {
+                    $delivered = $gateway->sendReport($link->mobile, $message);
+                } catch (\RuntimeException $exception) {
+                    if ($exception::class !== \RuntimeException::class) {
+                        throw $exception;
+                    }
+                    $delivered = null;
+                }
+                $now = now();
+                $greenhouse->schedules()->create([
+                    'actor_id' => $request->user()->id,
+                    'customer_id' => $link->recipient_id ?? $report->customer_id,
+                    'kind' => 'sms',
+                    'title' => 'پیامک گزارش '.$report->number,
+                    'status' => match ($delivered) {
+                        true => 'sent', false => 'simulated', null => 'failed'
+                    },
+                    'scheduled_at' => $now,
+                    'processed_at' => $now,
+                ]);
+                if ($delivered === null) {
+                    $this->audit->log($greenhouse, 'report_sms_failed', description: $report->number.'/'.$link->version->number);
+
+                    return [null, $link->version->number];
+                }
+                $link->update(['last_sms_at' => $now]);
                 $this->audit->log($greenhouse, $delivered ? 'report_sms_sent' : 'report_sms_logged', description: $report->number.'/'.$link->version->number);
 
                 return [$delivered, $link->version->number];
@@ -334,6 +358,10 @@ class ReportController extends Controller
                 throw $exception;
             }
 
+            return back()->withErrors(['link' => 'ثبت ارسال پیامک انجام نشد.']);
+        }
+
+        if ($delivered === null) {
             return back()->withErrors(['link' => 'ثبت ارسال پیامک انجام نشد.']);
         }
 

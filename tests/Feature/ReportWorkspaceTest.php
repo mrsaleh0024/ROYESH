@@ -138,6 +138,7 @@ class ReportWorkspaceTest extends TestCase
         $this->actingAs($actor);
         Log::spy();
         $this->post(route('reports.sms', [...$pair, $link->id]))->assertSessionHas('status', 'پیامک آزمایشی در لاگ ثبت شد.');
+        $this->assertDatabaseHas('greenhouse_schedules', ['kind' => 'sms', 'status' => 'simulated', 'message' => null]);
         Log::shouldHaveReceived('info')->once()->with('[SMS:log] Report', ['mobile' => '0912***6789']);
 
         auth()->logout();

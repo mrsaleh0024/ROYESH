@@ -102,7 +102,7 @@
                                     <span class="font-semibold">{{ $item->recipient?->full_name ?? 'گیرندهٔ پیشین' }}</span>
                                     <span class="rounded-lg bg-gray-50 px-2 py-1 text-xs text-green-900">{{ \App\Models\GreenhouseSchedule::STATUSES[$item->status] }}</span>
                                 </div>
-                                <p class="mt-1 text-gray-700">{{ $item->greenhouse?->name }} · <bdi>{{ \App\Support\JalaliDate::fromGregorian($time) }} {{ $time->format('H:i') }}</bdi></p>
+                                <p class="mt-1 text-gray-700">{{ $item->title ? $item->title.' · ' : '' }}{{ $item->greenhouse?->name }} · <bdi>{{ \App\Support\JalaliDate::fromGregorian($time) }} {{ $time->format('H:i') }}</bdi></p>
                                 @if ($item->status === 'failed')
                                     <p class="mt-1 text-red-800">ارسال آزمایشی انجام نشد.</p>
                                 @elseif ($item->status === 'cancelled')

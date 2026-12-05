@@ -29,7 +29,7 @@ class GreenhouseScheduleController extends Controller
         $isEvent = $kind === 'event';
         $sendNow = $kind === 'sms';
         $this->authorizeKind($request, $greenhouse, $isEvent);
-        [$data, $scheduledAt] = $this->scheduleInput($request, $greenhouse, $isEvent, $sendNow);
+        [$data, $scheduledAt] = $this->scheduleInput($request, $isEvent, $sendNow);
 
         if ($isEvent) {
             $records->recordEvent($actor, $greenhouse, $data['title'], $scheduledAt);
@@ -118,7 +118,7 @@ class GreenhouseScheduleController extends Controller
             if ($cancel) {
                 $item->update(['status' => 'cancelled', 'processed_at' => now()]);
             } else {
-                [$data, $scheduledAt] = $this->scheduleInput($request, $greenhouse, $isEvent, sendNow: false, errorBag: 'schedule'.$item->id);
+                [$data, $scheduledAt] = $this->scheduleInput($request, $isEvent, sendNow: false, errorBag: 'schedule'.$item->id);
                 $item->update($data + [
                     'scheduled_at' => $scheduledAt->utc(),
                     'actor_id' => $request->user()->id,
@@ -142,7 +142,7 @@ class GreenhouseScheduleController extends Controller
     /**
      * @return array{array{title?: string, message?: string}, Carbon}
      */
-    private function scheduleInput(Request $request, Greenhouse $greenhouse, bool $isEvent, bool $sendNow, string $errorBag = 'default'): array
+    private function scheduleInput(Request $request, bool $isEvent, bool $sendNow, string $errorBag = 'default'): array
     {
         $data = $request->validateWithBag($errorBag, [
             'title' => [$isEvent ? 'required' : 'prohibited', 'string', 'max:120'],
