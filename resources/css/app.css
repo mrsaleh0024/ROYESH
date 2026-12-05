@@ -24,13 +24,21 @@
     }
 }
 
-/* Edit these five values to change the site's light theme. */
+/* Shared palette for brand, surfaces, and interactive states. */
 :root {
     --theme-white: 255 255 255;
-    --theme-background: 248 250 249;
+    --theme-background: 248 246 242;
+    --theme-warm-hover: 242 236 226;
+    --theme-warm-line: 113 93 66;
     --theme-primary: 51 102 89;
     --theme-primary-dark: 31 73 61;
     --theme-text: 61 61 61;
+}
+
+@media (hover: hover) {
+    .workspace-shell :is(.hover\:bg-green-50, .hover\:bg-green-100, .hover\:bg-gray-50, .hover\:bg-gray-100):hover {
+        background-color: var(--surface-hover);
+    }
 }
 
 .assistant-dialog {
@@ -71,7 +79,7 @@
     border-radius: .7rem;
     color: rgb(var(--theme-primary-dark));
 }
-.assistant-icon-button:hover { background: rgb(var(--theme-primary) / .09); }
+.assistant-icon-button:hover { background: var(--surface-hover); }
 .assistant-icon-button:focus-visible { outline: 2px solid rgb(var(--theme-primary)); outline-offset: 2px; }
 .assistant-icon-button:disabled { opacity: .45; cursor: default; }
 .assistant-send-button { border-radius: 50%; color: white; background: rgb(var(--theme-primary-dark)); }
@@ -114,7 +122,7 @@
     background: var(--assistant-bubble);
 }
 .assistant-message-outgoing { --assistant-bubble: #eaf2ed; }
-.assistant-message-incoming { --assistant-bubble: #f4f5f3; }
+.assistant-message-incoming { --assistant-bubble: rgb(var(--theme-background)); }
 .assistant-message::before {
     position: absolute;
     z-index: -1;
@@ -303,7 +311,7 @@
 }
 .assistant-edit-textarea:focus { outline: 2px solid rgb(var(--theme-primary) / .52); outline-offset: 1px; }
 .assistant-icon-button.assistant-edit-save { background: #e1eee6; color: #16452e; }
-.assistant-icon-button.assistant-edit-save:hover { background: #d2e5d9; }
+.assistant-icon-button.assistant-edit-save:hover { background: var(--surface-hover); }
 @media (pointer: coarse) {
     .assistant-icon-button.assistant-message-action { width: 2.5rem; min-width: 2.5rem; height: 2.75rem; min-height: 2.75rem; }
 }
