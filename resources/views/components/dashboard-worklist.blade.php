@@ -11,7 +11,7 @@
     $focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700';
 @endphp
 
-<section id="worklist" x-data="{
+<section id="worklist" data-dashboard-entry style="--entry-order: 8" x-data="{
     section: @js($section), expert: @js((string) ($work['expert']?->id ?? '')), withoutAction: @js($work['withoutAction']),
     page: @js($work['page']), counts: {}, rows: [], queues: {}, transitionRevision: 0,
     init() { this.queues = Object.freeze(JSON.parse(this.$refs.data.textContent)); this.refresh(false) },

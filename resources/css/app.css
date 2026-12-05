@@ -3,6 +3,26 @@
 @tailwind components;
 @tailwind utilities;
 
+@media screen and (prefers-reduced-motion: no-preference) {
+    :where([data-page-entry], .workspace-main:not([data-dashboard-page]) > :is(header, section, article, div, form, nav)):not(:focus-within) {
+        animation: page-entry 150ms ease-out;
+    }
+
+    [data-dashboard-entry]:not(:focus-within) {
+        animation: dashboard-entry 150ms cubic-bezier(.2, .75, .25, 1) calc(var(--entry-order, 0) * 16ms) backwards;
+    }
+
+    @keyframes page-entry {
+        from { opacity: .88; }
+        to { opacity: 1; }
+    }
+
+    @keyframes dashboard-entry {
+        from { opacity: .82; translate: 0 6px; }
+        to { opacity: 1; translate: none; }
+    }
+}
+
 /* Edit these five values to change the site's light theme. */
 :root {
     --theme-white: 255 255 255;

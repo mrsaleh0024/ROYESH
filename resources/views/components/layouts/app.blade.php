@@ -11,7 +11,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="flex min-h-full flex-col bg-gray-100 font-sans text-gray-800 antialiased">
+    <body data-page-entry class="flex min-h-full flex-col bg-gray-100 font-sans text-gray-800 antialiased">
         {{ $slot }}
 
         @livewireScripts

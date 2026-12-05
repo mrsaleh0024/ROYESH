@@ -17,7 +17,7 @@
                 <x-brand />
             </a>
 
-            <div class="auth-card w-full {{ $maxWidth ?? 'max-w-md' }} rounded-xl bg-white p-6 sm:p-8">
+            <div data-page-entry class="auth-card w-full {{ $maxWidth ?? 'max-w-md' }} rounded-xl bg-white p-6 sm:p-8">
                 {{ $slot }}
             </div>
         </div>

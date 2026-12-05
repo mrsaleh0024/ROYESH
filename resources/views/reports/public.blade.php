@@ -21,6 +21,10 @@
         .unlock button { width: 100%; margin-block-start: .75rem; }
         .print-button { margin-block-end: .75rem; }
         .error { color: #991b1b; font-size: .9rem; }
+        @media screen and (prefers-reduced-motion: no-preference) {
+            main:not(:focus-within) { animation: report-entry 150ms ease-out; }
+            @keyframes report-entry { from { opacity: .88; } to { opacity: 1; } }
+        }
         @media print { body { background: white; } main { padding: 0; width: auto; } }
     </style>
 </head>

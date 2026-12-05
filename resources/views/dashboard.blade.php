@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="mx-auto w-full min-w-0 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
-        <header class="rounded-2xl border border-green-100 bg-green-50 p-4 sm:p-6">
+        <header data-dashboard-entry class="rounded-2xl border border-green-100 bg-green-50 p-4 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
                     <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">داشبورد</h1>

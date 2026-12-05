@@ -17,7 +17,7 @@
         <div x-data="{ menuOpen: false, collapsed: false, desktop: window.innerWidth >= 1024 }" x-on:resize.window="desktop = window.innerWidth >= 1024; if (desktop) menuOpen = false" :class="{ 'sidebar-is-collapsed': collapsed }" class="workspace-shell min-h-screen">
             <livewire:layout.navigation />
 
-            <main id="main-content" class="workspace-main">
+            <main id="main-content" class="workspace-main" @if (request()->routeIs('dashboard')) data-dashboard-page @endif>
                 <x-workspace-breadcrumbs />
 
                 @isset($header)

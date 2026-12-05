@@ -12,6 +12,7 @@
         'schedule' => ['برنامهٔ پیشِ رو', ['visits', 'events']],
         'recent' => ['تازه‌های پنل', ['greenhouses', 'reports', 'activities']],
     ];
+    $entryOrder = 1;
 @endphp
 
 @foreach ($groups as $group => [$heading, $sections])
@@ -20,13 +21,13 @@
     @endphp
     @continue($visibleSections === [])
     <section aria-labelledby="overview-{{ $group }}" class="mt-6 sm:mt-8">
-        <h2 id="overview-{{ $group }}" class="mb-3 text-lg font-bold text-gray-900">{{ $heading }}</h2>
+        <h2 id="overview-{{ $group }}" data-dashboard-entry style="--entry-order: {{ $entryOrder++ }}" class="mb-3 text-lg font-bold text-gray-900">{{ $heading }}</h2>
         <div class="grid gap-3 {{ $group === 'schedule' ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3' }}">
             @foreach ($visibleSections as $section)
                 @php
                     [$label, $icon, $empty] = $headings[$section];
                 @endphp
-                <section aria-labelledby="overview-{{ $section }}" class="min-w-0 rounded-2xl border border-gray-200 bg-white">
+                <section aria-labelledby="overview-{{ $section }}" data-dashboard-entry style="--entry-order: {{ $entryOrder++ }}" class="min-w-0 rounded-2xl border border-gray-200 bg-white">
                     <header class="flex items-center gap-2.5 rounded-t-2xl border-b border-green-100 bg-green-50 px-4 py-3">
                         <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-green-800"><x-line-icon :name="$icon" /></span>
                         <h3 id="overview-{{ $section }}" class="text-sm font-bold text-gray-900">{{ $label }}</h3>
